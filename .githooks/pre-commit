@@ -1,7 +1,8 @@
 #!/bin/sh
-# 公开仓提交前：公私分流检查 + 方案页主题核对（宪章《方案页》F4）+ 规则检测（rulecheck.py）+ md 导出校验（docs/设计/仓库与文档/分层规格.html 第五节）
+# 公开仓提交前：公私分流检查 + 方案页主题核对（宪章《方案页》F4）+ 规则检测（rulecheck.py）+ F5 历史检查（只提示）+ md 导出校验（docs/设计/仓库与文档/分层规格.html 第五节）
 root="$(git rev-parse --show-toplevel)" || exit 2
 python3 -I "$root/global/engine/privacy/check.py" --mode public --repo "$root" || exit 1
 python3 -I "$root/global/engine/docs/theme.py" --check --repo "$root" || exit 1
 python3 -I "$root/global/engine/eval/rulecheck.py" --repo "$root" || exit 1
+python3 -I "$root/global/engine/docs/f5check.py" --repo "$root"
 exec python3 -I "$root/global/engine/docs/export_md.py" --check --repo "$root"

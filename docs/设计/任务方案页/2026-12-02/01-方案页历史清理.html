@@ -78,7 +78,7 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 <article data-export>
 <h1>#1 方案页历史清理（F5）</h1>
 <section class="meta">
-<p>状态：进行中，清理已完成，待做防复发与收尾。</p>
+<p>状态：进行中，清理与防复发已完成，提示模式试跑到 2026-12-09。</p>
 <p>本页负责《通用层搭建》总步骤第 ④ 步的方案与推进；所依据的规则是宪章《方案页》F5。任务类型「规则存量整改」的推进步骤先在本任务手动跑一遍，跑完再沉淀成模板，归总步骤第 ⑬ 步。</p>
 </section>
 <div class="tabs" data-noexport><button type="button" data-for="plan" class="on">方案</button><button type="button" data-for="progress">推进步骤</button><button type="button" data-for="review">审查清单</button></div>
@@ -117,6 +117,8 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 <tr><td>6</td><td>不防复发</td><td>第 8 步</td></tr>
 <tr><td>7</td><td>其他会话同时在改</td><td>开工前 <code>git status</code> 查目标文件</td></tr>
 <tr><td>8</td><td>两家模型共同盲区</td><td>机器检查＋用户抽样兜底</td></tr>
+<tr><td>9</td><td>宽口径扫描误命中多，不能直接当提交检查</td><td>提交检查只用高精度模式、只查新增行，先提示后拦</td></tr>
+<tr><td>10</td><td>转述用户意见时把自己的推断当成用户原话</td><td>派单只引用户原话或标明「Claude 推断」</td></tr>
 </tbody>
 </table>
 
@@ -138,8 +140,9 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 <li class="st-done">用户定版。<strong>完成</strong></li>
 <li class="st-done">执行：改源 HTML，导出 md。<strong>完成：6 个源页</strong></li>
 <li class="st-done">验证：重扫对账、diff 审计、pre-commit。<strong>完成：保留项全部仍在、无意外命中；diff 只含定版改动</strong></li>
-<li class="st-next">防复发：扫描脚本接进提交检查。<strong>下一步</strong></li>
-<li class="st-todo">收尾：提交、更新总步骤状态，经验写回第三节。<strong>待开始</strong></li>
+<li class="st-done">防复发：扫描脚本接进提交检查。<strong>完成：<code>global/engine/docs/f5check.py</code> 接进两仓 pre-commit，只查新增行的「来源：」「用户＋日期＋定／指出」「更正：原写」，提示不拦</strong></li>
+<li class="st-done">收尾：提交、更新总步骤状态，经验写回第三节。<strong>完成</strong></li>
+<li class="st-todo">复核提示模式：看一周内的误报，定是否改为拦截。<strong>待开始，2026-12-09</strong></li>
 </ol>
 </section>
 
