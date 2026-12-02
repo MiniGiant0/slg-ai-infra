@@ -208,7 +208,7 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 <thead><tr><th>检查</th><th>什么时候</th><th>做什么</th><th>结论</th></tr></thead>
 <tbody>
 <tr><td>当场验证</td><td>改规则、加规则时</td><td>用户与 AI 逻辑分析（成立条件、反例、与其他规则是否冲突、挂哪道题）；脚本检测（被测条目都挂了题、规则 ID 不悬空、导出一致、机制题全过）。不调模型</td><td>两项都过即验证通过，修改规则表标「已验证」</td></tr>
-<tr><td>夜跑检查</td><td>每夜 closeday</td><td>需要模型的行为题全量跑：Codex 作答、Claude 判分，每题 3 遍；新题和当天改过的题另做反跑（删掉规则后题要挂，挂不了就重写题）</td><td>过了不再处理；不过的在 closeday 报告里给出结论（规则、题、答卷原文），要修的再走一遍当场验证。closeday 建成前，行为题按需手动跑（<code>behavior.py</code>）</td></tr>
+<tr><td>夜跑检查</td><td>每夜 closeday</td><td>需要模型的行为题全量跑，Claude、Codex 交叉作答，遍数、过线、作答型号见《closeday 搭建》；新题和当天改过的题另做反跑（删掉规则后题要挂，挂不了就重写题）</td><td>过了不再处理；不过的在 closeday 报告里给出结论（规则、题、答卷原文），要修的再走一遍当场验证。closeday 建成前，行为题按需手动跑（<code>behavior.py</code>）</td></tr>
 </tbody>
 </table>
 
@@ -341,9 +341,6 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 <h3>八、待定</h3>
 <ul>
 <li>规则 ID 前缀登记与统一规则（现有 G、F、P、K、T，rulecheck 写死这五个）：见总步骤第 ③ 步「文档生成规则」。</li>
-<li>夜跑过线：每题 3 遍里过几遍算过。</li>
-<li>夜跑作答模型：用户提 Codex <code>gpt-6.1-terra</code>；日常 Codex 配的是 <code>gpt-6.1-sol</code>（推理强度 low），用 terra 测不代表日常表现。</li>
-<li>夜跑是否也测 Claude 作答（行为组·二）：只测 Codex 时，Claude 守规则无人测。</li>
 </ul>
 </section>
 </section>
