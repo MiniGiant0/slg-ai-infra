@@ -15,6 +15,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import re
 import sys
@@ -46,11 +47,14 @@ class Tree(HTMLParser):
         self.root = Node("#root", [])
         self.cur = self.root
         self.meta_export = None
+        self.skill_desc = None
 
     def handle_starttag(self, tag, attrs):
         a = dict(attrs)
         if tag == "meta" and a.get("name") == "sai-export":
             self.meta_export = a.get("content")
+        if tag == "meta" and a.get("name") == "sai-skill-description":
+            self.skill_desc = a.get("content")
         n = Node(tag, attrs, self.cur)
         self.cur.children.append(n)
         if tag not in VOID:
@@ -240,7 +244,26 @@ def export_one(repo: Path, html_path: Path) -> tuple[Path, str] | None:
     if repo.resolve() not in target.parents:
         raise ExportError(f"{rel_src}: 导出目标不在仓库内")
     body = "\n\n".join(b for b in blocks(art, rel_src) if b.strip())
-    return target, HEADER.format(src=rel_src) + "\n\n" + body + "\n"
+    front = ""
+    if target.name == "SKILL.md":
+        # 技能文件第一行必须是 frontmatter，生成物声明放在它后面
+        if not p.skill_desc:
+            raise ExportError(f"{rel_src}: 导出 SKILL.md 需要 <meta name=\"sai-skill-description\">")
+        front = f"---\nname: {target.parent.name}\ndescription: {json.dumps(p.skill_desc, ensure_ascii=False)}\n---\n\n"
+    return target, front + HEADER.format(src=rel_src) + "\n\n" + body + "\n"
+
+
+def header_line(text: str) -> str:
+    """生成物声明所在行：有 frontmatter 时跳过它。"""
+    lines = text.split("\n")
+    if lines and lines[0] == "---":
+        try:
+            end = lines.index("---", 1)
+        except ValueError:
+            return lines[0]
+        rest = [x for x in lines[end + 1:] if x.strip()]
+        return rest[0] if rest else ""
+    return lines[0] if lines else ""
 
 
 def walk_files(repo: Path, suffix: str):
@@ -283,7 +306,7 @@ def main() -> int:
     for md in walk_files(repo, ".md"):
         if md.resolve() not in produced:
             rel = md.relative_to(repo).as_posix()
-            first = md.read_text("utf-8", errors="replace").split("\n", 1)[0]
+            first = header_line(md.read_text("utf-8", errors="replace"))
             if HEADER_RX.match(first):
                 if a.check:
                     errs.append(f"{rel}: 有生成物声明但源 HTML 已不存在（运行导出会删除）")

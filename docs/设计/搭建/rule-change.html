@@ -202,7 +202,6 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 <li>规则 ID 前缀统一与登记，待《通用层搭建》总步骤第 ③ 步。</li>
 <li>项目层规则放在私有仓 <code>projects/&lt;项目&gt;/</code>，rulecheck 目前不扫；第一个项目接入时扩展。</li>
 <li>技能装到本机（Claude、Codex 的用户级技能目录）的时机。</li>
-<li>SKILL.md 第一行必须是 frontmatter，与《文档格式规格》「导出物第一行写明源 HTML」冲突。</li>
 </ul>
 </section>
 
@@ -213,7 +212,7 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 <li class="st-done">确认范围：做什么、不做什么、对设计的要求。<strong>完成</strong></li>
 <li class="st-done">穷举 10 个以上真实场景，用户审。<strong>完成</strong></li>
 <li class="st-done">由场景推导设计：操作集、技能步骤、改动单格式、辅助脚本。<strong>完成</strong></li>
-<li class="st-doing">写技能文件，挂题。<strong>当前：技能正文与题草稿已写；导出到 SKILL.md 待定</strong></li>
+<li class="st-doing">写技能文件，挂题。<strong>当前：技能正文、SKILL.md 导出、题草稿已写</strong></li>
 <li class="st-todo">试用：《通用层搭建》修改规则表里 G3、P19、F3 三行「待改」。<strong>待开始</strong></li>
 <li class="st-todo">F3 改完后，本页修改规则表逐行复核，收尾。<strong>待开始</strong></li>
 </ol>
@@ -243,7 +242,7 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 <table>
 <thead><tr><th>规则</th><th>改什么</th><th>来源</th><th>状态</th></tr></thead>
 <tbody>
-<tr><td>（暂无）</td><td></td><td></td><td></td></tr>
+<tr><td>文档格式规格·四</td><td>「导出物第一行写明源 HTML」加例外：SKILL.md 第一行是 frontmatter，生成物声明紧随其后；<code>export_md.py</code> 已按此实现</td><td>用户回复1：先登记、脚本现在改，条文由 rule-change 第一批试用时改</td><td>待改</td></tr>
 </tbody>
 </table>
 </section>
