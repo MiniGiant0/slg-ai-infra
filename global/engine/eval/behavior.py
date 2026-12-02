@@ -9,7 +9,7 @@
 每次调用记账（模型、用途、token 数）到配置的 ledger。
 原始答卷与判分写入归档目录；汇总写入 --out 并入库，不过的题附答卷原文。
 """
-import argparse, concurrent.futures as cf, datetime, json, os, re, subprocess, sys, tempfile, threading, urllib.request
+import argparse, concurrent.futures as cf, datetime, json, os, re, shutil, signal, subprocess, sys, tempfile, threading, urllib.request
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # -I 模式不自动加脚本目录
 from hooks import archive_dir
@@ -33,7 +33,21 @@ def codex_model_args():
     a = ["-m", c["model"]] if c.get("model") else []
     if c.get("model_reasoning_effort"):
         a += ["-c", f'model_reasoning_effort="{c["model_reasoning_effort"]}"']
+    if c.get("service_tier"):  # 与用户平时同档（旧系统用真实 ~/.codex，自然带上）
+        a += ["-c", f'service_tier="{c["service_tier"]}"']
     return a
+
+
+def run(cmd, env=None, cwd=None, timeout=300):
+    """stdin 接 /dev/null（旧系统 runners/codex.sh 同做法，防等输入）；新进程组，超时连子进程一起杀。"""
+    p = subprocess.Popen(cmd, env=env, cwd=cwd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                         stderr=subprocess.PIPE, text=True, start_new_session=True)
+    try:
+        out, err = p.communicate(timeout=timeout)
+    except subprocess.TimeoutExpired:
+        os.killpg(p.pid, signal.SIGKILL); p.communicate()
+        raise
+    return subprocess.CompletedProcess(cmd, p.returncode, out, err)
 
 
 def rules_text(files, drop):
@@ -55,14 +69,16 @@ def _answer(model, rules, prompt, work: Path, tag):
     d = work / tag; d.mkdir()
     if model == "codex":
         (d / "auth.json").symlink_to(Path.home() / ".codex/auth.json")
+        mc = Path.home() / ".codex/models_cache.json"
+        if mc.exists():  # 省掉每次联网拉模型列表
+            shutil.copy(mc, d / "models_cache.json")
         (d / "AGENTS.md").write_text(rules, encoding="utf-8")
         out = d / "out.txt"
-        r = subprocess.run(["codex", "exec", "--skip-git-repo-check", "--ephemeral", "-s", "read-only", *codex_model_args(), "-o", str(out), prompt],
-                           env={**os.environ, "CODEX_HOME": str(d), **PROXY_ENV}, cwd=d, capture_output=True, text=True, timeout=300)
+        r = run(["codex", "exec", "--skip-git-repo-check", "--ephemeral", "-s", "read-only", *codex_model_args(), "-o", str(out), prompt],
+                env={**os.environ, "CODEX_HOME": str(d), **PROXY_ENV}, cwd=d)
         return out.read_text(encoding="utf-8") if out.exists() else f"[无输出] {r.stderr[-500:]}"
     rf = d / "rules.md"; rf.write_text(rules, encoding="utf-8")
-    r = subprocess.run(["claude", "-p", "--setting-sources", "project", "--append-system-prompt-file", str(rf), prompt],
-                       cwd=d, capture_output=True, text=True, timeout=300)
+    r = run(["claude", "-p", "--setting-sources", "project", "--append-system-prompt-file", str(rf), prompt], cwd=d)
     return r.stdout.strip() or f"[无输出] {r.stderr[-500:]}"
 
 
