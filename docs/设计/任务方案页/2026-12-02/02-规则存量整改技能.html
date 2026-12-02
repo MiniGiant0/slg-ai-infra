@@ -78,7 +78,7 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 <article data-export>
 <h1>#2 规则存量整改技能</h1>
 <section class="meta">
-<p>状态：进行中，技能结构已定版，待定技能名。</p>
+<p>状态：进行中，技能结构与技能名已定，实施待开始。</p>
 <p>本页负责《通用层搭建》总步骤第 ⑯ 步：把《#1 方案页历史清理》的推进封装成技能，作为 noidle-mode 路由后「规则存量整改」这类任务的执行路径。路由器归第 ⑬ 步，不在本页。</p>
 </section>
 <div class="tabs" data-noexport><button type="button" data-for="plan" class="on">方案</button><button type="button" data-for="progress">推进步骤</button><button type="button" data-for="review">审查清单</button></div>
@@ -236,8 +236,8 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 <table>
 <thead><tr><th>仓</th><th>文件</th><th>增改</th><th>作用</th></tr></thead>
 <tbody>
-<tr><td>公开</td><td><code>docs/设计/技能/&lt;技能名&gt;.html</code> → <code>global/skills/&lt;技能名&gt;/SKILL.md</code></td><td>增</td><td>流程骨架的唯一所有者</td></tr>
-<tr><td>公开</td><td><code>docs/设计/技能/&lt;技能名&gt;附件.html</code></td><td>增</td><td>专用件格式、派单、抽查字段、工具用法</td></tr>
+<tr><td>公开</td><td><code>docs/设计/技能/rule-retrofit.html</code> → <code>global/skills/rule-retrofit/SKILL.md</code></td><td>增</td><td>流程骨架的唯一所有者</td></tr>
+<tr><td>公开</td><td><code>docs/设计/技能/rule-retrofit附件.html</code></td><td>增</td><td>专用件格式、派单、抽查字段、工具用法</td></tr>
 <tr><td>公开</td><td><code>global/engine/docs/retrofit.py</code>；<code>f5check.py</code></td><td>增；删</td><td>共享脚本；F5 检查迁入后删旧脚本</td></tr>
 <tr><td>两仓</td><td><code>.githooks/pre-commit</code></td><td>改</td><td>切换 F5 调用，保持提示</td></tr>
 <tr><td>私有</td><td><code>personal/整改记录/</code></td><td>增</td><td>运行数据；#1 迁入</td></tr>
@@ -255,8 +255,7 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 <table>
 <thead><tr><th>#</th><th>事项</th><th>何时定</th></tr></thead>
 <tbody>
-<tr><td>1</td><td>技能名（英文目录名）</td><td>实施前，先列命名标准请用户确认</td></tr>
-<tr><td>2</td><td>运行目录的状态字段与任务卡对齐：任务卡接入前运行目录自持状态，接入后状态、执行记录、证据索引归任务卡，重叠字段改指针</td><td>任务卡体系落地时</td></tr>
+<tr><td>1</td><td>运行目录的状态字段与任务卡对齐：任务卡接入前运行目录自持状态，接入后状态、执行记录、证据索引归任务卡，重叠字段改指针</td><td>任务卡体系落地时</td></tr>
 </tbody>
 </table>
 </section>
@@ -268,7 +267,7 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 <li class="st-done">确认做什么、不做什么、对设计的要求。<strong>完成：D1～D12、N1～N7；定版由 Claude 定，歧义条目交用户</strong></li>
 <li class="st-done">穷举 10 个以上真实场景，请用户审。<strong>完成：16 个</strong></li>
 <li class="st-done">由场景推导技能结构：操作集、步骤、专用件接口、产出存放（Codex 出，Claude 审）。<strong>完成：一轮交流后无分歧，Claude 定版</strong></li>
-<li class="st-doing">定技能名：先定命名标准。<strong>进行中</strong></li>
+<li class="st-done">定技能名。<strong>完成：<code>rule-retrofit</code></strong></li>
 <li class="st-todo">实施：技能源 HTML 与附件、共享脚本首批、F5 检查迁入、两仓钩子、本页与 #1 页改指针。<strong>待开始</strong></li>
 <li class="st-todo">#1 产出迁入私有仓运行目录，作存放格式验收。<strong>待开始</strong></li>
 <li class="st-todo">F4 只读回放，走查通用性，问题回改。<strong>待开始</strong></li>
