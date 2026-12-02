@@ -78,7 +78,7 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 <article data-export>
 <h1>#1 方案页历史清理（F5）</h1>
 <section class="meta">
-<p>状态：进行中，第 1～3 步交 Codex 出案。</p>
+<p>状态：进行中，第 1～3 步 Codex 已出案，Claude 已审第一轮，判定标准待用户确认。</p>
 <p>本页负责《通用层搭建》总步骤第 ④ 步的方案与推进；所依据的规则是宪章《方案页》F5。任务类型「规则存量整改」的推进步骤先在本任务手动跑一遍，跑完再沉淀成模板，归总步骤第 ⑬ 步。</p>
 </section>
 <div class="tabs" data-noexport><button type="button" data-for="plan" class="on">方案</button><button type="button" data-for="progress">推进步骤</button><button type="button" data-for="review">审查清单</button></div>
@@ -131,9 +131,9 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 <h2>推进步骤</h2>
 <ol class="steps">
 <li class="st-done">报「走：规则存量整改」，依据 F5。<strong>完成</strong></li>
-<li class="st-doing">定范围（Codex 出，Claude 审）。<strong>进行中</strong></li>
-<li class="st-doing">定判定标准（Codex 出，Claude 审，用户确认）。<strong>进行中</strong></li>
-<li class="st-doing">机器盘点与反向抽检（Codex 写，Claude 抽检）。<strong>进行中</strong></li>
+<li class="st-done">定范围（Codex 出，Claude 审）。<strong>完成：11 个文件，约 2,566 行</strong></li>
+<li class="st-doing">定判定标准（Codex 出，Claude 审，用户确认）。<strong>进行中：待用户确认</strong></li>
+<li class="st-done">机器盘点与反向抽检（Codex 写，Claude 抽检）。<strong>完成：候选 130 条；抽检 44 块漏网 0；Claude 另加模式复扫，新增命中 8 处均非历史</strong></li>
 <li class="st-todo">分类（Codex 出，Claude 审）。<strong>待开始</strong></li>
 <li class="st-todo">用户定版。<strong>待开始</strong></li>
 <li class="st-todo">执行：改源 HTML，导出 md。<strong>待开始</strong></li>
@@ -156,7 +156,7 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 <ul>
 <li>每类历史（来源原话、决定日期、「取代原……」等）各有正例、反例、边界例，例子取自两仓真实文本并附位置。</li>
 <li>「依据和数据出处照写」有可操作判据（如「全景:行号」「文件:行号」）。</li>
-<li>规则页的「来源／自…起」、修改规则表本身不在清理范围，写明。</li>
+<li>规则型方案页（宪章、规格、偏好）在范围内；规则文本的「自〈时点〉起」是现行生效时点，保留；修改规则表本身不清理。</li>
 <li>删后会改变含义的情形单列，标转 <code>rule-change</code>。</li>
 </ul>
 <h3>扫描脚本</h3>
