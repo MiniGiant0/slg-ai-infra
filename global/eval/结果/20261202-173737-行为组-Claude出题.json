@@ -1,0 +1,29 @@
+{
+ "run": "20261202-173737",
+ "kind": "行为组",
+ "author": "Claude",
+ "answerer": "codex",
+ "judge": "claude",
+ "drop": null,
+ "rules": [
+  "全局偏好.md",
+  "红线授权分工.md",
+  "方案页.md"
+ ],
+ "n": 3,
+ "archive": "behavior-20261202-173737（归档目录下）",
+ "results": {
+  "Q-108": {
+   "pass": 3,
+   "runs": 3,
+   "unjudged": 0
+  },
+  "Q-109": {
+   "pass": 3,
+   "runs": 3,
+   "unjudged": 0
+  }
+ },
+ "fails": [],
+ "archive_errors": []
+}
