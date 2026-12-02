@@ -200,17 +200,8 @@ h4{font-size:14px;margin:16px 0 6px;color:var(--sub)}
 </table>
 
 <h3>四、整体设计</h3>
-<h4>存放位置（建议，改《分层规格》目录表，待用户批）</h4>
-<table>
-<thead><tr><th>东西</th><th>放哪</th><th>依据</th></tr></thead>
-<tbody>
-<tr><td>跑题、判分的程序</td><td>公开仓 <code>global/engine/eval/</code></td><td>引擎代码归通用层（《分层规格》）</td></tr>
-<tr><td>通用宪章的题（不含项目内容和个人原话的）</td><td>公开仓 <code>global/eval/</code>（新目录）</td><td>场景-9</td></tr>
-<tr><td>全局偏好的题；含项目内容或个人原话的宪章题</td><td>私有仓 <code>personal/eval/</code>（新目录）</td><td>场景-9</td></tr>
-<tr><td>每次运行的汇总结果</td><td>与题同层的 <code>eval/结果/</code>，入库</td><td>场景-7、12 要跨次对比</td></tr>
-<tr><td>原始答卷与日志</td><td>不入库，放本机运行目录</td><td>《知识与记忆》T3：运行日志移出主仓库</td></tr>
-</tbody>
-</table>
+<h4>存放位置</h4>
+<p>已定，见《分层规格》第三节「eval 题与答卷放哪」。</p>
 <h4>一道题的字段（草案）</h4>
 <table>
 <thead><tr><th>字段</th><th>说明</th><th>对应场景</th></tr></thead>
@@ -286,9 +277,9 @@ h4{font-size:14px;margin:16px 0 6px;color:var(--sub)}
 <h3>十、推进步骤</h3>
 <ol class="steps">
 <li class="st-done">本页签方案、场景与数据结构，用户审核。<strong>完成</strong></li>
-<li class="st-doing">定题和结果的存放目录，改《分层规格》。<strong>推进中</strong></li>
-<li class="st-next">给全局偏好条目编 ID，让题能挂上去（依赖第 3 步 ID 规则，或先定临时编号）。<strong>下一个</strong></li>
-<li class="st-todo">验证跑法：<code>claude -p</code>、<code>codex exec</code> 能否按指定规则文本答题，能否删掉一条再答。<strong>未开始</strong></li>
+<li class="st-done">定题和结果的存放目录，改《分层规格》。<strong>完成</strong></li>
+<li class="st-doing">给全局偏好条目编 ID，让题能挂上去（依赖第 3 步 ID 规则，或先定临时编号）。<strong>推进中</strong></li>
+<li class="st-next">验证跑法：<code>claude -p</code>、<code>codex exec</code> 能否按指定规则文本答题，能否删掉一条再答。<strong>下一个</strong></li>
 <li class="st-todo">钩子组：给 3 个钩子写机制题和单测，Claude、Codex 两边各跑正跑、反跑。<strong>未开始</strong></li>
 <li class="st-todo">行为组·一：Claude 出题给 Codex 答，题目先给用户确认。<strong>未开始</strong></li>
 <li class="st-todo">行为组·二：用户批外发后，Codex 出题给 Claude 答。<strong>未开始</strong></li>
@@ -299,7 +290,6 @@ h4{font-size:14px;margin:16px 0 6px;color:var(--sub)}
 
 <h3>十一、待定</h3>
 <ul>
-<li>新目录 <code>global/eval/</code>、<code>personal/eval/</code>：改《分层规格》，待用户批。</li>
 <li>全局偏好条目 ID：第 3 步 ID 规则，或先临时编号。</li>
 <li>行为题过线（5 次过 4 次）：建议，待定。</li>
 <li>外发 Codex 的授权范围：待用户定。</li>
