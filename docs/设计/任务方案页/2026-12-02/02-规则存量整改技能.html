@@ -78,7 +78,7 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 <article data-export>
 <h1>#2 规则存量整改技能</h1>
 <section class="meta">
-<p>状态：进行中，范围待用户确认。</p>
+<p>状态：进行中，范围已确认，真实场景待用户审。</p>
 <p>本页负责《通用层搭建》总步骤第 ⑯ 步：把《#1 方案页历史清理》的推进封装成技能，作为 noidle-mode 路由后「规则存量整改」这类任务的执行路径。路由器归第 ⑬ 步，不在本页。</p>
 </section>
 <div class="tabs" data-noexport><button type="button" data-for="plan" class="on">方案</button><button type="button" data-for="progress">推进步骤</button><button type="button" data-for="review">审查清单</button></div>
@@ -87,16 +87,16 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 <h2>一、任务类型与样例</h2>
 <p>规则存量整改：新规则生效后，把已有内容批量改到合规。已跑完的样例是 <a href="01-方案页历史清理.html">#1 方案页历史清理</a>（F5），推进骨架、风险表和 eval 思路见该页。同类任务：总步骤 ⑤ 宪章去掉项目引用、⑨ 规则 ID 前缀统一、F4 步骤列表统一主题样式。</p>
 
-<h2>二、范围（草案，待用户确认）</h2>
+<h2>二、范围</h2>
 <h3>做什么</h3>
 <table>
 <thead><tr><th>#</th><th>做什么</th><th>对设计的要求</th></tr></thead>
 <tbody>
 <tr><td>D1</td><td>入口：被路由进来或用户直接点名，第 0 步报「走：规则存量整改」并写依据的规则</td><td>依据的规则写成规则 ID；没有可引用的现行规则就停下，转 <code>rule-change</code> 先立规则</td></tr>
 <tr><td>D2</td><td>推进骨架：定范围 → 定判定标准 → 机器盘点＋反向抽检 → 逐条分类 → 用户定版 → 执行 → 验证 → 防复发 → 收尾</td><td>每步写明谁做、产出什么文件、防什么；每步产出落盘，会话断开可从下一步续跑</td></tr>
-<tr><td>D3</td><td>用户闸门：范围、判定标准（含用户定的边界）、定版、防复发由提示转拦截</td><td>串行，每轮只抛一个决定；范围先出、先定，再派读大量文件的子线程</td></tr>
+<tr><td>D3</td><td>用户闸门：范围、判定标准（含用户定的边界）、防复发由提示转拦截；定版由 Claude 定，规则或判定标准有歧义的条目交用户</td><td>串行，每轮只抛一个决定；范围先出、先定，再派读大量文件的子线程。分歧与歧义分开：两家判得不同而标准能判的是分歧，按 D5 由 Claude 定；规则或标准能读出两种意思、或出现标准没覆盖的新类型是歧义，只停这几条交用户，其余照常推进</td></tr>
 <tr><td>D4</td><td>规则专用件与通用件分开</td><td>专用件：范围判定依据、判据表、扫描模式、防复发高精度模式；通用件：<code>find</code> 全集＋排除理由、块切分扫描框架、分层抽检、分类记录字段、对账公式。换一条规则只换专用件</td></tr>
-<tr><td>D5</td><td>双模型分工：Codex 出设计和分类，Claude 先写审查清单再看产出，分歧单列，交用户时附最终结果和差异点</td><td>模型与推理档做成参数；审查轮次有上限；沟通记录按「初判 → 审查意见 → 终判」留痕</td></tr>
+<tr><td>D5</td><td>双模型分工：Codex 出设计和分类，Claude 先写审查清单再看产出；无分歧的条目 Claude 直接定版，有分歧的双方交流最多 2 轮后由 Claude 定版</td><td>模型与推理档做成参数；沟通记录按「初判 → 审查意见 → 终判＋依据」留痕；交付附「Claude 定的有分歧条目」清单供用户事后抽查，不阻塞执行</td></tr>
 <tr><td>D6</td><td>派单转述规则</td><td>派单只引用户原话；Claude 的推断标「Claude 推断」</td></tr>
 <tr><td>D7</td><td>改义拦截：删改会改变规则含义的条目，转 <code>rule-change</code>，本流程不改</td><td>判据可操作（如比较适用主体、权限、例外、触发条件、生效窗口、动作）</td></tr>
 <tr><td>D8</td><td>验证：重扫对账、残留只剩保留项、diff 审计、pre-commit</td><td>对账公式固定（删＋移＋改写＋保留＝候选总数）；「移」逐条核对目标位置</td></tr>
@@ -121,7 +121,28 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 </table>
 
 <h2>三、真实场景</h2>
-<p>待写：范围确认后穷举 10 个以上，请用户审。</p>
+<p>出处标「推测」的是没有实际发生过、按规则推出来的场景。</p>
+<table>
+<thead><tr><th>#</th><th>场景</th><th>出处</th><th>技能要做的操作</th></tr></thead>
+<tbody>
+<tr><td>S1</td><td>F5 方案页历史清理：两仓 11 页，候选 130 条，要改 12 条；语义型违规，正则抓不全</td><td><a href="01-方案页历史清理.html">#1</a></td><td>全流程基准：宽口径盘点＋反向抽检＋逐条分类＋双审</td></tr>
+<tr><td>S2</td><td>F4 步骤列表统一主题样式：结构型违规，<code>theme.py --check</code> 能精确判定</td><td>提交 edc6314</td><td>判据即检查脚本，扫描结果就是结论；跳过反向抽检和逐条双审，走轻量档</td></tr>
+<tr><td>S3</td><td>⑤ 通用宪章去掉项目引用：删引用可能改变适用主体</td><td>《通用层搭建》总步骤 ⑤</td><td>改义条目多，逐条做改义比较，改义的转 <code>rule-change</code></td></tr>
+<tr><td>S4</td><td>⑨ 规则 ID 前缀统一：<code>rulecheck</code> 写死五个前缀</td><td>《通用层搭建》待办「规则 ID 前缀登记」</td><td>重命名型：按词边界查全部引用；检查脚本与内容同一批改</td></tr>
+<tr><td>S5</td><td>rule-change 第 5 步新增「同一改动已有待改行就改那一行」：已有的修改规则表里是否要合并重复行</td><td>《rule-change 搭建》修改规则表第 2 行；总步骤 ⑮</td><td>第 0 步先判新规则要不要回溯存量，不回溯就到此为止</td></tr>
+<tr><td>S6</td><td>隐私词表新增一个词，公开仓已有内容要替换</td><td>推测；依据两仓 pre-commit 的隐私检查</td><td>候选清单本身含私有词，中间产物不能落公开仓</td></tr>
+<tr><td>S7</td><td>范围大，读文件分档会拦停派出去的子线程</td><td>#1 教训</td><td>范围先出、先定，大档先报用户再派</td></tr>
+<tr><td>S8</td><td>派单时把 Claude 的推断写成「用户补充过」，导致范围整页排错</td><td>#1 风险 #10</td><td>派单模板只引用户原话，推断标「Claude 推断」</td></tr>
+<tr><td>S9</td><td>判定标准对某条读出两种意思</td><td>本页 D3</td><td>只停这几条交用户，其余照常推进</td></tr>
+<tr><td>S10</td><td>Codex 与 Claude 对 3 条判得不同，交流 2 轮后收敛</td><td>#1 分类记录「双方沟通记录」C015、C084、C123</td><td>记初判、审查意见、终判＋依据；Claude 定版，进事后抽查清单</td></tr>
+<tr><td>S11</td><td>删掉一条后规则含义可能变（初判转 <code>rule-change</code>，六项比较全不变后改判为删）</td><td>#1 判定标准的改义比较；C123</td><td>六项比较（主体、权限、例外、触发、生效窗口、动作）</td></tr>
+<tr><td>S12</td><td>其他会话同时在改目标文件</td><td>#1 风险 #7</td><td>开工前与执行前各查一次 <code>git status</code></td></tr>
+<tr><td>S13</td><td>会话中途断开，换会话接着做</td><td>推测；依据 D2</td><td>每步产出落盘，按产出判断已到哪一步</td></tr>
+<tr><td>S14</td><td>防复发提示模式试跑期满，定是否转拦截</td><td>#1 推进步骤末条</td><td>统计试跑期内的提示与误报，交用户定</td></tr>
+<tr><td>S15</td><td>新规则只涉及零星几处</td><td>本页 N5</td><td>入口判门槛，不够就直接改，不走全流程</td></tr>
+<tr><td>S16</td><td>上一次整改的中间产物悬在两仓外未入库</td><td>#1 产出现状</td><td>产出按固定位置存放，收尾核对</td></tr>
+</tbody>
+</table>
 
 <h2>四、设计</h2>
 <p>待写：由场景推导操作集，再定技能结构、专用件接口、产出存放和文件清单。</p>
@@ -134,9 +155,8 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 <thead><tr><th>#</th><th>事项</th><th>何时定</th></tr></thead>
 <tbody>
 <tr><td>1</td><td>技能名（英文目录名）</td><td>设计阶段，先列命名标准请用户确认</td></tr>
-<tr><td>2</td><td>审查轮次上限：#1 方案页写「最多 3 轮」，#1 实际 2 轮</td><td>设计阶段</td></tr>
-<tr><td>3</td><td>第二样例选 ⑤ 还是 F4 回放</td><td>eval 阶段</td></tr>
-<tr><td>4</td><td>#1 产出文件的最终去处</td><td>设计阶段，随 D10 一起定</td></tr>
+<tr><td>2</td><td>第二样例选 ⑤ 还是 F4 回放</td><td>eval 阶段</td></tr>
+<tr><td>3</td><td>#1 产出文件的最终去处</td><td>设计阶段，随 D10 一起定</td></tr>
 </tbody>
 </table>
 </section>
@@ -145,8 +165,8 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 <h2>推进步骤</h2>
 <ol class="steps">
 <li class="st-done">读材料、建任务页骨架。<strong>完成</strong></li>
-<li class="st-doing">确认做什么、不做什么、对设计的要求。<strong>进行中</strong></li>
-<li class="st-todo">穷举 10 个以上真实场景，请用户审。<strong>待开始</strong></li>
+<li class="st-done">确认做什么、不做什么、对设计的要求。<strong>完成：D1～D12、N1～N7；定版由 Claude 定，歧义条目交用户</strong></li>
+<li class="st-doing">穷举 10 个以上真实场景，请用户审。<strong>进行中：16 个待审</strong></li>
 <li class="st-todo">由场景推导技能结构：操作集、步骤、专用件接口、产出存放。<strong>待开始</strong></li>
 <li class="st-todo">写技能源 HTML，导出 SKILL.md。<strong>待开始</strong></li>
 <li class="st-todo">第二样例走查通用性，问题回改。<strong>待开始</strong></li>
