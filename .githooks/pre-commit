@@ -4,5 +4,5 @@ root="$(git rev-parse --show-toplevel)" || exit 2
 python3 -I "$root/global/engine/privacy/check.py" --mode public --repo "$root" || exit 1
 python3 -I "$root/global/engine/docs/theme.py" --check --repo "$root" || exit 1
 python3 -I "$root/global/engine/eval/rulecheck.py" --repo "$root" || exit 1
-python3 -I "$root/global/engine/docs/f5check.py" --repo "$root"
+python3 -I "$root/global/engine/docs/retrofit.py" guard --profile f5 --mode warn --repo "$root"
 exec python3 -I "$root/global/engine/docs/export_md.py" --check --repo "$root"
