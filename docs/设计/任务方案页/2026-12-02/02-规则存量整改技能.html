@@ -78,7 +78,7 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 <article data-export>
 <h1>#2 规则存量整改技能</h1>
 <section class="meta">
-<p>状态：进行中，范围已确认，真实场景待用户审。</p>
+<p>状态：进行中，场景已定，技能结构设计中。</p>
 <p>本页负责《通用层搭建》总步骤第 ⑯ 步：把《#1 方案页历史清理》的推进封装成技能，作为 noidle-mode 路由后「规则存量整改」这类任务的执行路径。路由器归第 ⑬ 步，不在本页。</p>
 </section>
 <div class="tabs" data-noexport><button type="button" data-for="plan" class="on">方案</button><button type="button" data-for="progress">推进步骤</button><button type="button" data-for="review">审查清单</button></div>
@@ -157,6 +157,7 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 <tr><td>1</td><td>技能名（英文目录名）</td><td>设计阶段，先列命名标准请用户确认</td></tr>
 <tr><td>2</td><td>第二样例选 ⑤ 还是 F4 回放</td><td>eval 阶段</td></tr>
 <tr><td>3</td><td>#1 产出文件的最终去处</td><td>设计阶段，随 D10 一起定</td></tr>
+<tr><td>4</td><td>场景审核改由 Claude 和 Codex 定（定法同 D3、D5）的适用范围：本任务、本技能，还是全局偏好「定业务边界与架构」</td><td>用户定；涉及规则的按 F1</td></tr>
 </tbody>
 </table>
 </section>
@@ -166,8 +167,8 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 <ol class="steps">
 <li class="st-done">读材料、建任务页骨架。<strong>完成</strong></li>
 <li class="st-done">确认做什么、不做什么、对设计的要求。<strong>完成：D1～D12、N1～N7；定版由 Claude 定，歧义条目交用户</strong></li>
-<li class="st-doing">穷举 10 个以上真实场景，请用户审。<strong>进行中：16 个待审</strong></li>
-<li class="st-todo">由场景推导技能结构：操作集、步骤、专用件接口、产出存放。<strong>待开始</strong></li>
+<li class="st-done">穷举 10 个以上真实场景，请用户审。<strong>完成：16 个</strong></li>
+<li class="st-doing">由场景推导技能结构：操作集、步骤、专用件接口、产出存放（Codex 出，Claude 审）。<strong>进行中</strong></li>
 <li class="st-todo">写技能源 HTML，导出 SKILL.md。<strong>待开始</strong></li>
 <li class="st-todo">第二样例走查通用性，问题回改。<strong>待开始</strong></li>
 <li class="st-todo">出埋错题与反跑设计，交总步骤 ⑫。<strong>待开始</strong></li>
@@ -182,6 +183,19 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 <ul>
 <li>技能正文不出现 F5 专用的判据、正则或页面名；F5 的东西只在专用件样例里。</li>
 <li>用第二样例代入每一步，都能说出该步的专用件是什么。</li>
+</ul>
+<h3>技能结构设计</h3>
+<ul>
+<li>每个操作能追到场景编号；S1～S16 每个场景至少被一个操作覆盖，没覆盖的写理由。</li>
+<li>入口先判两件事：新规则要不要回溯存量（S5），量是否够走本流程（S15），门槛给出可操作判据。</li>
+<li>按违规形态分档（语义型、结构型、重命名型或其他），每档走哪些步、跳过哪步及理由；分档依据不是只有 #1 一个样例。</li>
+<li>专用件逐个列名字、格式、谁出；拿 S2、S3、S4 代入，每个专用件都填得出。</li>
+<li>通用件做成共享脚本时写明位置与参数；宽口径扫描不当提交检查用。</li>
+<li>用户闸门只剩范围、判定标准、歧义条目、防复发转拦截；Claude 定版的条件和事后抽查清单格式写清。</li>
+<li>产出存放有固定位置；含私有词的产物不进公开仓；私有仓不手写 md；给出 #1 产出的去处。</li>
+<li>续跑：从已落盘的产出能判断到了哪一步。</li>
+<li>技能文本篇幅上限有数值和依据。</li>
+<li>不越界：不含路由器、不改规则文本、不建 eval 跑测框架。</li>
 </ul>
 <h3>#1 教训是否落地</h3>
 <ul>
