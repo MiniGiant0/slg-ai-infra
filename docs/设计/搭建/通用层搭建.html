@@ -328,7 +328,7 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 <li class="st-done">验证跑法：<code>claude -p</code>、<code>codex exec</code> 能否按指定规则文本答题，能否删掉一条再答。<strong>完成</strong></li>
 <li class="st-done">钩子组：给 3 个钩子写机制题和单测，Claude、Codex 两边各跑正跑、反跑。<strong>完成：8 题，7 题两家通过，Q-008 待判归因</strong></li>
 <li class="st-done">行为组·一：Claude 出题给 Codex 答，题目先给用户确认。结果存作基线，不再定过线。<strong>完成：基线 10 题 30 次，判分 26 次全过、0 不过，4 次作答超时未判（Q-105 两次，Q-102、Q-109、Q-111 各一次）；Q-104 本轮忽略</strong></li>
-<li class="st-next">写当场验证的脚本检测（第五节），接进两仓提交检查。<strong>下一个</strong></li>
+<li class="st-doing">写当场验证的脚本检测（第五节），接进两仓提交检查。<strong>推进中：<code>global/engine/eval/rulecheck.py</code> 已写，两仓实测通过、反例能拦；待接入提交检查</strong></li>
 <li class="st-todo">closeday 技能：另起方案页，先定做什么、不做什么，穷举真实场景请用户审，再设计；第一项功能是夜跑全量行为题并出报告。<strong>未开始</strong></li>
 <li class="st-todo">行为组·二：Codex 出题给 Claude 答（外发已授权），纳入夜跑。<strong>未开始</strong></li>
 <li class="st-todo">结果入库，生成覆盖表。<strong>未开始</strong></li>
@@ -364,6 +364,7 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 <tr><td>全局偏好说明栏</td><td>改动历史换成指向本表的指针，清掉「席位」字样</td><td>用户「检查全局偏好，将席位删除干净」</td><td>已改</td></tr>
 <tr><td>F4</td><td>新增「方案页统一主题」：主题唯一源 <code>global/engine/docs/theme.css</code>、<code>theme.js</code>，由脚本内联进各页</td><td>用户「添加一个新的规则到方案页……生成一个主题……通过了定版到方案页规则」；判断标准用户回复 1 确认</td><td>已改（2026-12-02 写入宪章《方案页》F4；其余 8 页已套主题，两仓 pre-commit 加主题核对）</td></tr>
 <tr><td>F3</td><td>写明「改规则流程」＝当场逻辑分析加脚本检测（eval 落地策略第五节），F3 复核按它走</td><td>用户 2026-12-02「当场逻辑分析 + 脚本过了就算验证通过」；用户回复 1：先登记修改规则表</td><td>待改（脚本检测与 closeday 做出后改进宪章）</td></tr>
+<tr><td>分层规格·三</td><td>「开跑前检查归档路径可写」加例外：提交检查跑机制题不归档、不写汇总</td><td>用户 2026-12-02 回复 1（问「hooks.py 往 NAS 写归档的目的」后定）</td><td>已改</td></tr>
 <tr><td>文档格式规格·一</td><td>加指向宪章《方案页》的指针</td><td>随 F1～F3</td><td>已改</td></tr>
 </tbody>
 </table>

@@ -1,0 +1,125 @@
+"""改规则当场验证的脚本检测（《通用层搭建》eval 落地策略第五节「当场验证」）。
+
+用法：python3 -I global/engine/eval/rulecheck.py --repo <正在提交的仓库>
+两仓都读：公开仓（本脚本所在仓）docs/ 与 global/eval/题，私有仓 personal/docs/ 与 personal/eval/题。
+  拦  1 题库每道题的 rule 指向现存或退役的规则 ID
+  拦  2 本次提交新增的规则 ID（暂存区比 HEAD 多出的 data-id）至少挂一道题
+  列  3 没挂题的规则（未覆盖）
+  列  4 页面正文引用了未定义的规则 ID
+  拦  5 题库格式：必填字段、题号不重复、取值合法
+  拦  6 正在提交的仓库题库里的机制题全过（调 hooks.py --check）
+导出一致由 export_md.py --check 负责，这里不重复。
+规则 ID 定义：元素上的 data-id；退役编号：元素上的 data-retired（空格分隔）。
+"""
+import argparse, json, re, subprocess, sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+PUBLIC = HERE.parents[2]
+ID = r"[GFPKT][0-9]+"
+DEF = re.compile(rf'data-id="({ID})"')
+RET = re.compile(r'data-retired="([^"]*)"')
+REF = re.compile(rf"(?<![A-Za-z0-9_-])({ID})(?![A-Za-z0-9_])")
+TAGS = re.compile(r"<(style|script)\b.*?</\1>|<[^>]+>", re.S)
+FIELDS = ("id", "rule", "layer", "type", "source", "input", "expect", "author", "status", "history")
+ENUM = {"layer": {"通用", "个人", "项目"}, "type": {"机制", "行为"}, "author": {"Claude", "Codex"}, "status": {"草稿", "生效", "退役"}}
+
+
+def pages(public: Path, private: Path):
+    yield from sorted((public / "docs").rglob("*.html"))
+    yield from (p for p in sorted((private / "personal/docs").rglob("*.html")) if "交接" not in p.parts)
+
+
+def ids(text):
+    return set(DEF.findall(text)), {x for m in RET.findall(text) for x in m.split()}
+
+
+def banks(public: Path, private: Path):
+    for root in (public / "global/eval/题", private / "personal/eval/题"):
+        for f in sorted(root.glob("*.json")):
+            for q in json.loads(f.read_text(encoding="utf-8")):
+                yield f, q
+
+
+def git(repo: Path, *a):
+    r = subprocess.run(["git", "-C", str(repo), *a], capture_output=True, text=True)
+    return r.stdout if r.returncode == 0 else None
+
+
+def added_ids(repo: Path):
+    """暂存区规则页比 HEAD 多出的 data-id。"""
+    new = {}
+    for name in filter(None, (git(repo, "diff", "--cached", "--name-only", "-z", "--diff-filter=AM", "--", "*.html") or "").split("\0")):
+        now, _ = ids(git(repo, "show", f":{name}") or "")
+        before, _ = ids(git(repo, "show", f"HEAD:{name}") or "")
+        for i in now - before:
+            new[i] = name
+    return new
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--repo", required=True, help="正在提交的仓库")
+    ap.add_argument("--private", help="私有仓，缺省为公开仓同级的 SAI-private")
+    a = ap.parse_args()
+    repo = Path(a.repo).resolve()
+    private = Path(a.private).resolve() if a.private else PUBLIC.parent / "SAI-private"
+    if not (private / "personal").is_dir():
+        sys.exit(f"找不到私有仓 {private}，规则检测拦截")
+    block, note = [], []
+
+    defined, retired, texts = set(), set(), {}
+    for p in pages(PUBLIC, private):
+        t = p.read_text(encoding="utf-8")
+        d, r = ids(t)
+        defined |= d; retired |= r; texts[p] = t
+
+    qs, seen, hung = list(banks(PUBLIC, private)), {}, {}
+    for f, q in qs:
+        where = f"{f.name} {q.get('id', '?')}"
+        miss = [k for k in FIELDS if k not in q]
+        if miss:
+            block.append(f"5 题库格式：{where} 缺字段 {'、'.join(miss)}")
+        for k, ok in ENUM.items():
+            if k in q and q[k] not in ok:
+                block.append(f"5 题库格式：{where} {k}={q[k]} 不在 {'／'.join(sorted(ok))}")
+        if q.get("id") in seen:
+            block.append(f"5 题库格式：题号 {q['id']} 重复（{seen[q['id']]}、{f.name}）")
+        seen[q.get("id")] = f.name
+        rule = q.get("rule")
+        if rule not in defined | retired:
+            block.append(f"1 悬空挂题：{where} 挂在 {rule}，没有这条规则")
+        if q.get("status") != "退役":
+            hung.setdefault(rule, []).append(q.get("id"))
+
+    for i, name in sorted(added_ids(repo).items()):
+        if i not in hung:
+            block.append(f"2 新规则没挂题：{i}（{name}）")
+
+    bare = sorted(defined - set(hung), key=lambda x: (x[0], int(x[1:])))
+    if bare:
+        note.append("3 未覆盖（没挂题）：" + " ".join(bare))
+
+    for p, t in texts.items():
+        body = TAGS.sub(" ", t)
+        bad = sorted(set(REF.findall(body)) - defined - retired)
+        if bad:
+            note.append(f"4 引用了未定义的规则 ID：{p.relative_to(PUBLIC.parent) if p.is_relative_to(PUBLIC.parent) else p} {' '.join(bad)}")
+
+    bank = repo / ("global/eval/题" if repo == PUBLIC else "personal/eval/题")
+    if any(q.get("type") == "机制" and q.get("status") != "退役" for f, q in qs if f.parent == bank):
+        r = subprocess.run([sys.executable, "-I", str(HERE / "hooks.py"), "--bank", str(bank), "--check",
+                            "--private", str(private)], capture_output=True, text=True)
+        if r.returncode != 0:
+            block.append("6 机制题不过：\n" + (r.stdout + r.stderr).strip())
+
+    for n in note:
+        print(n)
+    for b in block:
+        print("拦：" + b, file=sys.stderr)
+    print(f"规则检测：规则 {len(defined)} 条、退役 {len(retired)} 条、题 {len(qs)} 道；拦 {len(block)} 处")
+    sys.exit(1 if block else 0)
+
+
+if __name__ == "__main__":
+    main()

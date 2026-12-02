@@ -6,6 +6,7 @@
   反跑：不跑钩子（相当于删掉这条规则），expect.block 为真的题此时必须挂，否则题是空的。
 原始输出写入归档目录（SAI_EVAL_ARCHIVE，或私有仓 personal/eval/配置.json 的 archive），本机不留；
 汇总写入 --out 目录并入库，不过的题把原始输出一并写进汇总。
+--check（提交检查用）：不写归档、不写汇总，只打印不过的题和原始输出，有不过即退出码 1（《分层规格》第三节例外）。
 规格：docs/设计/搭建/通用层搭建.html「eval 落地策略」；docs/设计/仓库与文档/分层规格.html。
 """
 import argparse, datetime, json, os, subprocess, sys, tempfile
@@ -64,14 +65,18 @@ def run_one(q, client, hooks_root: Path, with_hook: bool, work: Path):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--bank", required=True, help="题库目录")
-    ap.add_argument("--out", required=True, help="汇总输出目录（入库）")
+    ap.add_argument("--out", help="汇总输出目录（入库）；--check 时不用")
+    ap.add_argument("--check", action="store_true", help="提交检查：不归档、不写汇总")
     ap.add_argument("--private", default=os.environ.get("SAI_PRIVATE", str(Path(__file__).resolve().parents[3].parent / "SAI-private")))
     ap.add_argument("--hooks-root", default=os.environ.get("AGENT_RULES", str(Path.home() / "agent-rules")))
     ap.add_argument("--trigger", default="手动")
     a = ap.parse_args()
-    arc = archive_dir(Path(a.private))
+    if not a.check and not a.out:
+        ap.error("非 --check 时必须给 --out")
     stamp = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
-    run_arc = arc / f"hooks-{stamp}"; run_arc.mkdir()
+    run_arc = None
+    if not a.check:
+        run_arc = archive_dir(Path(a.private)) / f"hooks-{stamp}"; run_arc.mkdir()
     qs = [q for f in sorted(Path(a.bank).glob("*.json")) for q in json.loads(f.read_text(encoding="utf-8"))
           if q.get("type") == "机制" and q.get("status") != "退役"]
     results, fails = [], []
@@ -83,13 +88,18 @@ def main():
             for c in CLIENTS:
                 pos = run_one(q, c, Path(a.hooks_root), True, work)
                 neg = run_one(q, c, Path(a.hooks_root), False, work)
-                (run_arc / f"{q['id']}-{c}.json").write_text(json.dumps(pos, ensure_ascii=False, indent=1), encoding="utf-8")
+                if run_arc: (run_arc / f"{q['id']}-{c}.json").write_text(json.dumps(pos, ensure_ascii=False, indent=1), encoding="utf-8")
                 ok_pos = pos["block"] == exp
                 ok_neg = (neg["block"] != exp) if exp else None  # 只对应拦的题有意义
                 row[c] = {"正跑": "过" if ok_pos else "不过", "反跑": {True: "挂（题有效）", False: "没挂（题为空）", None: "不适用"}[ok_neg]}
                 if not ok_pos or ok_neg is False:
                     fails.append({"id": q["id"], "client": c, "raw": pos})
             results.append(row)
+    if a.check:
+        for f in fails:
+            print(f"机制题不过：{f['id']}（{f['client']}）", json.dumps(f["raw"], ensure_ascii=False)[:800])
+        print(f"机制题 {len(qs)} 道，不过 {len(fails)} 处")
+        sys.exit(1 if fails else 0)
     summary = {"run": stamp, "kind": "钩子组机制题", "trigger": a.trigger, "hooks_root": "AGENT_RULES",
                "archive": f"{run_arc.name}（归档目录下）", "total": len(qs), "results": results, "fails": fails}
     out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
