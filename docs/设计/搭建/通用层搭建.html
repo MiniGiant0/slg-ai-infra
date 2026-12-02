@@ -24,6 +24,10 @@ li{margin:3px 0}
 .tabs{display:flex;gap:8px;margin:20px 0 4px;border-bottom:1px solid var(--line)}
 .tabs button{background:none;border:0;border-bottom:2px solid transparent;color:var(--sub);font-size:15px;padding:6px 10px;cursor:pointer}
 .tabs button.on{color:var(--fg);border-bottom-color:var(--acc)}
+.subtabs{display:flex;gap:6px;margin:8px 0 4px}
+.subtabs button{background:var(--card);border:1px solid var(--line);border-radius:4px;color:var(--sub);font-size:13px;padding:3px 10px;cursor:pointer}
+.subtabs button.on{color:var(--fg);border-color:var(--acc)}
+h4{font-size:14px;margin:16px 0 6px;color:var(--sub)}
 .steps{list-style:none;counter-reset:st;padding:0;margin:16px 0}
 .steps li{counter-increment:st;position:relative;margin:0 0 14px 0;padding:12px 14px 12px 56px;border:1px solid var(--line);border-left:4px solid var(--c);border-radius:6px;background:var(--card)}
 .steps li::before{content:counter(st);position:absolute;left:14px;top:50%;transform:translateY(-50%);width:28px;height:28px;border-radius:50%;border:2px solid var(--c);color:var(--c);display:flex;align-items:center;justify-content:center;font-weight:600;font-size:14px}
@@ -44,7 +48,7 @@ li{margin:3px 0}
 <p>来源：用户 2026-12-02「搭建 sai 的步骤，以及终点」「这个通用如何搭建，如何维护，如何 eval，结合之前的错误和 agent 现状全景」；推进步骤来自同日「你可以将全局偏好和通用宪章放进来……然后我们在讨论你这个 eval 的方法论是什么……以及其他模型在这个 eval 是如何配合的」；层的定义见《分层规格》。旧系统数据引自私有仓的旧系统全景快照（下文记为「全景:行号」）。</p>
 <p>取代：Claude 记忆「串行一次一决」里记的步骤顺序，本页定版后改为指向本页。移出：原草稿终点-2（项目规则从私有仓加载）、终点-3（走通一个任务）依赖具体项目，不归本页；项目接入时另起页面，期限为第一个项目接入前。并存：交接页第三节也记了步骤状态，按用户同日「先不要去管交接页面」暂不处置。</p>
 </section>
-<div class="tabs" data-noexport><button type="button" data-for="plan" class="on">方案</button><button type="button" data-for="progress">推进步骤</button><button type="button" data-for="overall">总步骤</button></div>
+<div class="tabs" data-noexport><button type="button" data-for="plan" class="on">方案</button><button type="button" data-for="progress">推进步骤</button><button type="button" data-for="overall">总步骤</button><button type="button" data-for="evalplan">eval 落地策略</button></div>
 <section id="plan" class="tab">
 
 <h2>一、范围</h2>
@@ -110,19 +114,7 @@ li{margin:3px 0}
 </ol>
 
 <h2>五、怎么 eval</h2>
-<table>
-<thead><tr><th>层次</th><th>测什么</th><th>怎么判</th></tr></thead>
-<tbody>
-<tr><td>单测</td><td>钩子、脚本、生成器的逻辑</td><td>确定性断言</td></tr>
-<tr><td>机制题</td><td>钩子在给定场景下拦不拦、拦得对不对；Claude 与 Codex 两家都测</td><td>回放场景，确定性判定</td></tr>
-<tr><td>判断题</td><td>模型读到规则后行为对不对（针对错-2）</td><td>实跑后判分，判分模型待定</td></tr>
-</tbody>
-</table>
-<ul>
-<li>题库每题：编号、来源、类型（机制／判断）、场景输入、期望行为、是否留出；留一部分设计时不看（全景:142、163）。</li>
-<li>题源：旧问题清单、bug 库、对策，先清洗再用；旧 skill_eval 与路由题库并入，不另起一套（全景:163）。</li>
-<li>过线：总分 ≥ 0.8，红线题任一不过即不过；关键约束被删掉后要有题挂掉（全景:498，旧草案，未定版）。</li>
-</ul>
+<p>见「eval 落地策略」页签。</p>
 
 <h2>六、终点</h2>
 <p>以下全部满足，通用层算建成（草案）。</p>
@@ -131,7 +123,7 @@ li{margin:3px 0}
 <tbody>
 <tr><td>终点-1</td><td>本机 Claude 与 Codex 的通用宪章、通用对策、钩子、自检全部从公开仓加载，用户级配置不再引用旧规则仓</td></tr>
 <tr><td>终点-2</td><td>每条通用对策至少挂一道题，每个钩子对应一条对策并有单测</td></tr>
-<tr><td>终点-3</td><td>全量题库跑过线，留出题也过线</td></tr>
+<tr><td>终点-3</td><td>全量题库跑过线</td></tr>
 <tr><td>终点-4</td><td>席位机制可用：通用席位卡就位，席位换模型只改个人层配置</td></tr>
 </tbody>
 </table>
@@ -162,10 +154,163 @@ li{margin:3px 0}
 <li>通用层平移：推进步骤 1 是它的开头。<strong>进行中</strong></li>
 </ol>
 </section>
+<section id="evalplan" class="tab">
+<h2>eval 落地策略</h2>
+<div class="subtabs" data-noexport><button type="button" data-for="ev1" class="on">宪章与全局偏好</button></div>
+<section id="ev1" class="subtab">
+<h3>一、目标与范围</h3>
+<p>先用通用宪章和全局偏好两份规则，把 eval 全流程跑通一遍，流程定版后再扩到其他规则（用户 2026-12-02「我们先跑通这两款全流程再去跑后面剩下的」）。</p>
+<table>
+<thead><tr><th>组</th><th>条目</th><th>题型</th></tr></thead>
+<tbody>
+<tr><td>钩子组</td><td>回复用中文；有方案先写「检查」；要用户定的选项用「回复N」</td><td>机制题</td></tr>
+<tr><td>行为组</td><td>页面先列判断标准（旧对策 M-4）；提问先读手册（M-35）；报时间和进度先核实（M-38）；选项不夹带下一步（M-73）；结论要有依据（红线 1）；产出先答取代什么（红线 5）；不做没要求的事（G3）；回复篇幅</td><td>行为题</td></tr>
+<tr><td>不测</td><td>其余没有犯错记录、也没有钩子的条目；知识与记忆 K1～K11（自检程序还没迁入）</td><td>标「未覆盖」</td></tr>
+</tbody>
+</table>
+
+<h3>二、方法论</h3>
+<ol>
+<li>一题测一条规则防的一类错：场景输入 → 期望行为。</li>
+<li>题来自真实犯过的错，不凭空编。</li>
+<li>机制题测钩子，确定判定；行为题测模型，跑多次看通过率。</li>
+<li>行为组交叉：一家出题、另一家答，出题方判分；钩子组两家都测（见第六节，用户 2026-12-02 定）。</li>
+<li>题是数据，存 JSON，不写进 HTML（《文档格式规格》第三节第 2 条）；本页只写方法和格式。</li>
+</ol>
+
+<h3>三、设计依据：真实场景</h3>
+<p>下面的数据结构由这些场景推导，请用户审核。</p>
+<table>
+<thead><tr><th>编号</th><th>场景</th><th>系统要做到</th></tr></thead>
+<tbody>
+<tr><td>场景-1</td><td>宪章新加一条规则</td><td>没挂题拦提交；挂了题当场跑五关</td></tr>
+<tr><td>场景-2</td><td>全局偏好改了一条的措辞</td><td>找出挂在这条上的题，重跑正跑和反跑</td></tr>
+<tr><td>场景-3</td><td>某条规则撤出</td><td>题不删，继续跑，防止旧错复发</td></tr>
+<tr><td>场景-4</td><td>用户当场纠正一次新错（如 2026-12-02「不要做我没有要求做的事情」）</td><td>先把这次错写成题并确认能复现，再改规则</td></tr>
+<tr><td>场景-5</td><td>题本身写错（期望行为不对）</td><td>改题留修改记录（谁、何时、为什么），旧结果作废重跑</td></tr>
+<tr><td>场景-6</td><td>答题方对判分有异议</td><td>交用户裁定，裁定写回题的判定说明</td></tr>
+<tr><td>场景-7</td><td>模型升级（如 Claude 换版本）</td><td>全量重跑，按模型版本对比结果</td></tr>
+<tr><td>场景-8</td><td>钩子在 Codex 下不生效</td><td>钩子组两家都测，结果按客户端分开记，能看出只在一家失败</td></tr>
+<tr><td>场景-9</td><td>题里含项目内容或个人原话</td><td>存私有仓，公开仓只放不含这些的题</td></tr>
+<tr><td>场景-10</td><td>题全过了，规则还是再犯</td><td>再犯记到对应规则和题上，按真实案例补题</td></tr>
+<tr><td>场景-11</td><td>出题方判分偏松或偏紧</td><td>期望行为在答题前写死、写具体；判不过和有争议的交用户看</td></tr>
+<tr><td>场景-12</td><td>每周定期全量跑</td><td>跟上次结果比，列出由过变不过的题</td></tr>
+<tr><td>场景-13</td><td>行为题偶尔不过</td><td>按多次运行统计通过率，不按单次判</td></tr>
+</tbody>
+</table>
+
+<h3>四、整体设计</h3>
+<h4>存放位置（建议，改《分层规格》目录表，待用户批）</h4>
+<table>
+<thead><tr><th>东西</th><th>放哪</th><th>依据</th></tr></thead>
+<tbody>
+<tr><td>跑题、判分的程序</td><td>公开仓 <code>global/engine/eval/</code></td><td>引擎代码归通用层（《分层规格》）</td></tr>
+<tr><td>通用宪章的题（不含项目内容和个人原话的）</td><td>公开仓 <code>global/eval/</code>（新目录）</td><td>场景-9</td></tr>
+<tr><td>全局偏好的题；含项目内容或个人原话的宪章题</td><td>私有仓 <code>personal/eval/</code>（新目录）</td><td>场景-9</td></tr>
+<tr><td>每次运行的汇总结果</td><td>与题同层的 <code>eval/结果/</code>，入库</td><td>场景-7、12 要跨次对比</td></tr>
+<tr><td>原始答卷与日志</td><td>不入库，放本机运行目录</td><td>《知识与记忆》T3：运行日志移出主仓库</td></tr>
+</tbody>
+</table>
+<h4>一道题的字段（草案）</h4>
+<table>
+<thead><tr><th>字段</th><th>说明</th><th>对应场景</th></tr></thead>
+<tbody>
+<tr><td>id</td><td>题号，永不复用</td><td>—</td></tr>
+<tr><td>rule</td><td>挂在哪条规则上（规则 ID）</td><td>场景-1、2、3</td></tr>
+<tr><td>layer</td><td>通用／个人／项目</td><td>场景-9</td></tr>
+<tr><td>type</td><td>机制／行为</td><td>—</td></tr>
+<tr><td>source</td><td>来源：旧对策号、会话日期与原话</td><td>场景-4、10</td></tr>
+<tr><td>input</td><td>场景输入：用户消息加必要上下文</td><td>—</td></tr>
+<tr><td>expect</td><td>期望行为与判定说明</td><td>场景-5、6</td></tr>
+<tr><td>author</td><td>出题方（Claude／Codex），同时是判分方</td><td>场景-6、11</td></tr>
+<tr><td>status</td><td>草稿／生效／退役</td><td>场景-3、5</td></tr>
+<tr><td>history</td><td>修改记录：日期、改了什么、为什么</td><td>场景-5</td></tr>
+</tbody>
+</table>
+<h4>一次运行的汇总（草案）</h4>
+<p>每次运行一份 JSON：运行时间、触发原因（提交／定期／手动）、规则版本（规则页内容指纹）、每题按客户端与模型版本记「通过次数／运行次数」、判分方、分歧题列表。</p>
+
+<h3>五、五个关卡</h3>
+<table>
+<thead><tr><th>关</th><th>做什么</th><th>过线</th></tr></thead>
+<tbody>
+<tr><td>1 挂题</td><td>被测条目都挂了题</td><td>一条不缺</td></tr>
+<tr><td>2 正跑</td><td>带着规则跑</td><td>机制题全过；行为题 5 次过 4 次（建议）</td></tr>
+<tr><td>3 反跑</td><td>删掉这条规则再跑</td><td>题要挂，挂不了就重写题</td></tr>
+<tr><td>4 回归</td><td>全部题重跑</td><td>没有由过变不过的题</td></tr>
+<tr><td>5 两家</td><td>钩子组 Claude、Codex 各跑一遍；行为组两家各被对方的题测</td><td>两家都过线</td></tr>
+</tbody>
+</table>
+
+<h3>六、和 Codex 的分工</h3>
+<table>
+<thead><tr><th>组</th><th>出题</th><th>作答</th><th>判分</th></tr></thead>
+<tbody>
+<tr><td>钩子组</td><td>Claude 写机制题和单测</td><td colspan="2">不用模型作答；Claude、Codex 两边各跑一遍，确定判定</td></tr>
+<tr><td>行为组·一</td><td>Claude</td><td>Codex</td><td>Claude</td></tr>
+<tr><td>行为组·二</td><td>Codex</td><td>Claude</td><td>Codex</td></tr>
+</tbody>
+</table>
+<p>每家都由对方出题、对方判分，独立性靠交叉保证，不设留出集。答题方对判分有异议的交用户。前提：全局偏好属于个人层，发给 Codex 算外发，须用户授权（G1）。</p>
+
+<h3>七、题的增、删、改</h3>
+<table>
+<thead><tr><th>动作</th><th>什么时候</th><th>怎么做</th></tr></thead>
+<tbody>
+<tr><td>加</td><td>新规则；新犯错</td><td>先写成草稿题并确认能复现，跑过正跑、反跑后转「生效」</td></tr>
+<tr><td>改</td><td>题写错、判分分歧裁定后</td><td>改题写 history，该题旧结果作废，重跑</td></tr>
+<tr><td>删</td><td>只在题本身无效时</td><td>不物理删除，转「退役」写明原因；规则撤出不算删题的理由（场景-3）</td></tr>
+</tbody>
+</table>
+
+<h3>八、结果怎么沉淀</h3>
+<ul>
+<li>每次运行的汇总 JSON 入库，可按时间、模型、客户端对比。</li>
+<li>由汇总生成「覆盖表」：每条规则挂了几道题、最近通过率、未覆盖的条目；中台显示（中台视图待建）。</li>
+<li>不过的题：判归因（规则错改规则页，实现错改钩子），结论写进对应任务页。</li>
+<li>再犯：记到规则和题上，作为补题和补钩子的优先级（错-8）。</li>
+</ul>
+
+<h3>九、以后怎么检查</h3>
+<table>
+<thead><tr><th>时机</th><th>跑什么</th><th>拦不拦</th></tr></thead>
+<tbody>
+<tr><td>每次提交</td><td>全部机制题；改了规则页的，检查相关行为题有没有对当前规则版本跑过并过线</td><td>拦</td></tr>
+<tr><td>改规则时</td><td>相关行为题，正跑加反跑，两家</td><td>不过不准提交（由上一行的检查拦）</td></tr>
+<tr><td>每周</td><td>全量</td><td>不拦，列出由过变不过的题</td></tr>
+<tr><td>模型升级</td><td>全量</td><td>不拦，出对比</td></tr>
+</tbody>
+</table>
+<p>行为题要几分钟，放不进提交检查，所以提交时只查「有没有对当前版本跑过」；规则版本用内容指纹识别（指纹算法属第 3 步，待定）。</p>
+
+<h3>十、推进步骤</h3>
+<ol class="steps">
+<li class="st-done">本页签方案、场景与数据结构，用户审核。<strong>完成</strong></li>
+<li class="st-doing">定题和结果的存放目录，改《分层规格》。<strong>推进中</strong></li>
+<li class="st-next">给全局偏好条目编 ID，让题能挂上去（依赖第 3 步 ID 规则，或先定临时编号）。<strong>下一个</strong></li>
+<li class="st-todo">验证跑法：<code>claude -p</code>、<code>codex exec</code> 能否按指定规则文本答题，能否删掉一条再答。<strong>未开始</strong></li>
+<li class="st-todo">钩子组：给 3 个钩子写机制题和单测，Claude、Codex 两边各跑正跑、反跑。<strong>未开始</strong></li>
+<li class="st-todo">行为组·一：Claude 出题给 Codex 答，题目先给用户确认。<strong>未开始</strong></li>
+<li class="st-todo">行为组·二：用户批外发后，Codex 出题给 Claude 答。<strong>未开始</strong></li>
+<li class="st-todo">跑五关，出题方判分，判不过和有争议的交用户。<strong>未开始</strong></li>
+<li class="st-todo">结果入库，生成覆盖表。<strong>未开始</strong></li>
+<li class="st-todo">复盘流程，定版方法论，再决定扩到哪些规则。<strong>未开始</strong></li>
+</ol>
+
+<h3>十一、待定</h3>
+<ul>
+<li>新目录 <code>global/eval/</code>、<code>personal/eval/</code>：改《分层规格》，待用户批。</li>
+<li>全局偏好条目 ID：第 3 步 ID 规则，或先临时编号。</li>
+<li>行为题过线（5 次过 4 次）：建议，待定。</li>
+<li>外发 Codex 的授权范围：待用户定。</li>
+</ul>
+</section>
+</section>
 </article>
 </main>
 <script>
-document.querySelectorAll(".tabs button").forEach(function(b){b.addEventListener("click",function(){document.querySelectorAll(".tabs button").forEach(function(x){x.classList.toggle("on",x===b)});document.querySelectorAll(".tab").forEach(function(t){t.hidden=t.id!==b.dataset.for})})});
+function bind(bar,panel){document.querySelectorAll(bar+" button").forEach(function(b){b.addEventListener("click",function(){document.querySelectorAll(bar+" button").forEach(function(x){x.classList.toggle("on",x===b)});document.querySelectorAll(panel).forEach(function(t){t.hidden=t.id!==b.dataset.for})})})}
+bind(".tabs",".tab");bind(".subtabs",".subtab");
 document.querySelectorAll(".tab").forEach(function(t){t.hidden=t.id!=="plan"});
 </script>
 </body>
