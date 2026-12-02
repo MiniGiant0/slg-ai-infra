@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>通用层搭建</title>
+<style>
+:root{--bg:#17161a;--fg:#ebe8e1;--sub:#a09b92;--line:#35333a;--card:#1f1e23;--acc:#e39a78;--note:#edc77c;--green:#8fc9a0}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--fg);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;line-height:1.7;font-size:15px}
+main{max-width:1000px;margin:0 auto;padding:24px 16px 64px}
+h1{font-size:24px;margin:0 0 6px}
+h2{font-size:18px;margin:32px 0 10px;padding-bottom:6px;border-bottom:1px solid var(--line);color:var(--acc)}
+h3{font-size:15px;margin:20px 0 6px}
+.meta{color:var(--sub);font-size:13px}
+.meta p{margin:2px 0}
+table{border-collapse:collapse;width:100%;margin:10px 0;display:block;overflow-x:auto}
+th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--card);white-space:nowrap}
+code{background:var(--card);padding:1px 5px;border-radius:4px;font-size:.92em}
+.todo{color:var(--note)}
+.ok{color:var(--green)}
+li{margin:3px 0}
+.tabs{display:flex;gap:8px;margin:20px 0 4px;border-bottom:1px solid var(--line)}
+.tabs button{background:none;border:0;border-bottom:2px solid transparent;color:var(--sub);font-size:15px;padding:6px 10px;cursor:pointer}
+.tabs button.on{color:var(--fg);border-bottom-color:var(--acc)}
+.steps{list-style:none;counter-reset:st;padding:0;margin:16px 0}
+.steps li{counter-increment:st;position:relative;margin:0 0 14px 0;padding:12px 14px 12px 56px;border:1px solid var(--line);border-left:4px solid var(--c);border-radius:6px;background:var(--card)}
+.steps li::before{content:counter(st);position:absolute;left:14px;top:50%;transform:translateY(-50%);width:28px;height:28px;border-radius:50%;border:2px solid var(--c);color:var(--c);display:flex;align-items:center;justify-content:center;font-weight:600;font-size:14px}
+.steps li:not(:last-child)::after{content:"";position:absolute;left:27px;bottom:-15px;width:2px;height:14px;background:var(--line)}
+.steps li strong{display:inline-block;margin-left:8px;padding:0 8px;border-radius:10px;font-size:12px;color:var(--bg);background:var(--c)}
+.st-done{--c:var(--green)}.st-doing{--c:var(--acc)}.st-next{--c:var(--note)}.st-todo{--c:#6b6760}
+.st-doing{box-shadow:0 0 0 1px var(--acc)}
+.st-todo{opacity:.75}
+</style>
+</head>
+<body>
+<main>
+<article data-export>
+<h1>通用层搭建</h1>
+<section class="meta">
+<p>状态：草案，待用户确认。标「建议」的条目是 Claude 依据旧系统数据提出的做法，未经用户裁定。</p>
+<p>生效：确认后起。本页负责通用层的搭建步骤、终点、维护与 eval 方法。</p>
+<p>来源：用户 2026-12-02「搭建 sai 的步骤，以及终点」「这个通用如何搭建，如何维护，如何 eval，结合之前的错误和 agent 现状全景」；推进步骤来自同日「你可以将全局偏好和通用宪章放进来……然后我们在讨论你这个 eval 的方法论是什么……以及其他模型在这个 eval 是如何配合的」；层的定义见《分层规格》。旧系统数据引自私有仓的旧系统全景快照（下文记为「全景:行号」）。</p>
+<p>取代：Claude 记忆「串行一次一决」里记的步骤顺序，本页定版后改为指向本页。移出：原草稿终点-2（项目规则从私有仓加载）、终点-3（走通一个任务）依赖具体项目，不归本页；项目接入时另起页面，期限为第一个项目接入前。并存：交接页第三节也记了步骤状态，按用户同日「先不要去管交接页面」暂不处置。</p>
+</section>
+<div class="tabs" data-noexport><button type="button" data-for="plan" class="on">方案</button><button type="button" data-for="progress">推进步骤</button><button type="button" data-for="overall">总步骤</button></div>
+<section id="plan" class="tab">
+
+<h2>一、范围</h2>
+<p>通用层＝公开仓内容，换一个人、换一个项目都成立（《分层规格》第一节）。</p>
+<table>
+<thead><tr><th>归通用层</th><th>不归通用层</th></tr></thead>
+<tbody>
+<tr><td>通用宪章；<code>layer=通用</code> 的对策；钩子、自检、导出、中台等引擎代码；通用技能；安装与提交钩子</td><td>个人偏好、个人对策（个人层）；项目规则、项目插件（项目层）</td></tr>
+<tr><td>席位机制：席位与模型分离、提供方映射、模式切换、额度满降级、runner 约定、交接包结构（依据：旧 seats 说明 60-92 行；全景:597-615）；跨项目成立的席位卡</td><td>每个席位用哪个模型、外壳选什么（个人层，依据：全景:336）；项目专属席位与调度脚本，如美术、出包（项目层，依据：全景:663）</td></tr>
+</tbody>
+</table>
+
+<h2>二、旧系统的错误与对应要求</h2>
+<p>通用层的设计要对上旧系统的主要错误。修法优先级：结构 &gt; 钩子 &gt; 文字（全景:445）。</p>
+<table>
+<thead><tr><th>编号</th><th>旧错误</th><th>数据</th><th>通用层怎么防</th></tr></thead>
+<tbody>
+<tr><td>错-1</td><td>同一事实多个所有者</td><td>一条规则写在 3 处；改规则步骤一处 10 步、一处 8 步（全景:112、861）</td><td>规则只在方案页有源，md 由脚本导出、对策.json 与钩子由任务生成；pre-commit 校验导出一致（已建）</td></tr>
+<tr><td>错-2</td><td>读到规则却没照做</td><td>最大一类，44 条，可能偏高（全景:1019）</td><td>新规则先找结构或钩子手段，只有文字的规则必须有 eval 题盯着（建议）</td></tr>
+<tr><td>错-3</td><td>工具本身出 bug</td><td>74 条，占 47%（全景:1018）</td><td>每个钩子、脚本有单测；先补测试、减数量，不加新钩子（全景:1047）</td></tr>
+<tr><td>错-4</td><td>钩子太多、互相打架</td><td>每轮 16 个 Stop 钩子，与「合计 ≤1 秒」预算矛盾（全景:783）</td><td>钩子只有一份清单，每个钩子对应一条对策（全景:159）；每次跑钩子测总时延，超预算拦提交（建议）</td></tr>
+<tr><td>错-5</td><td>规则膨胀</td><td>对策累计 96 条，撤出 40 条（全景:862）</td><td>每条对策＝一类错误 → 一个机制，并挂题号；没有题的对策不进（全景:158）</td></tr>
+<tr><td>错-6</td><td>项目规则和通用规则混在一起</td><td>92 条对策层级「待分」（全景:113）</td><td><code>layer</code> 字段＋两仓 pre-commit 拦层不符（已建）</td></tr>
+<tr><td>错-7</td><td>引用写死退役对象</td><td>8 个技能引用已退役的 exec，8 个引用 decide（全景:117）</td><td>引用只写 ID；pre-commit 查悬空 ID（建议）</td></tr>
+<tr><td>错-8</td><td>对策有没有用不知道</td><td>157 条问题里 156 条「再犯」写「未知」（全景:1021）</td><td>再犯记录做成结构化字段，挂到对策 ID 上，可统计（建议）</td></tr>
+<tr><td>错-9</td><td>eval 只报不拦</td><td>低于线也不设闸门，靠收工兜底（全景:826）</td><td>规则改动涉及的题不过，拦提交（建议）</td></tr>
+<tr><td>错-10</td><td>维护压在收工</td><td>收工 14 个子步，一跳过维护就断（全景:863）</td><td>维护动作挂在提交钩子和脚本上，不靠收工清单（建议）</td></tr>
+<tr><td>错-11</td><td>开局成本高</td><td>开局底座约 3.8 万 token（全景:749）</td><td>通用层开局加载量设预算并在自检里量（建议，数值待定）</td></tr>
+</tbody>
+</table>
+
+<h2>三、怎么搭建</h2>
+<p>按块平移：旧系统冻结只读，每块 eval 过线再进下一块（全景:139-147）。</p>
+<h3>每块的步骤</h3>
+<ol>
+<li>盘点旧条目，逐条判层（《分层规格》判层办法），只取通用层的条目。</li>
+<li>逐条判留、改、退；退掉的对策不平移，只把对应的题留在题库（全景:158）。</li>
+<li>留下的写进规则型方案页，用户确认。</li>
+<li>开任务执行生成：对策.json、钩子代码等，每个条目记来源规则 ID 与任务 ID（《文档格式规格》第四节）。</li>
+<li>给每条对策挂题，跑 eval 过线。</li>
+<li>切换加载路径到 SAI，旧源对应部分改为只读。</li>
+</ol>
+<h3>块的顺序（建议）</h3>
+<table>
+<thead><tr><th>块</th><th>内容</th><th>先后理由</th></tr></thead>
+<tbody>
+<tr><td>块 0 题库与 eval 框架</td><td>题库格式、运行器、过线标准</td><td>后面每块都要靠它判过线</td></tr>
+<tr><td>块 1 通用宪章</td><td>去掉项目引用后进 <code>global/rules/</code></td><td>体量小（3 个文件），其他块引用它</td></tr>
+<tr><td>块 2 通用对策</td><td>从旧对策中判出 <code>layer=通用</code> 的条目</td><td>钩子要对应对策</td></tr>
+<tr><td>块 3 钩子与自检</td><td>逐个判留、改、退，代码不从 0 写（全景:159）</td><td>依赖块 2 的对策 ID</td></tr>
+<tr><td>块 4 席位机制</td><td>席位与模型分离的数据结构、通用席位卡</td><td>依赖块 1 的职责划分</td></tr>
+<tr><td>块 5 通用技能</td><td>封装后通用的技能</td><td>依赖席位与对策</td></tr>
+</tbody>
+</table>
+
+<h2>四、怎么维护和修改</h2>
+<ol>
+<li>改规则：改方案页 → 用户确认 → 开任务执行生成 → 补或改对应的题 → 跑相关题 → 提交。</li>
+<li>出 bug 先判归因：规则错改方案页，实现错改代码（《文档格式规格》第三节第 5 条）。</li>
+<li>新增对策的门槛：说明是哪类错误、用什么机制、挂哪道题；三项缺一不进（依据：全景:158）。</li>
+<li>撤出对策：对策退役，题留在题库继续跑，防止旧错复发。</li>
+<li>提交时自动检查：导出一致、层不符、悬空 ID、相关题过线、钩子单测与时延（前两项已建，其余建议）。</li>
+</ol>
+
+<h2>五、怎么 eval</h2>
+<table>
+<thead><tr><th>层次</th><th>测什么</th><th>怎么判</th></tr></thead>
+<tbody>
+<tr><td>单测</td><td>钩子、脚本、生成器的逻辑</td><td>确定性断言</td></tr>
+<tr><td>机制题</td><td>钩子在给定场景下拦不拦、拦得对不对；Claude 与 Codex 两家都测</td><td>回放场景，确定性判定</td></tr>
+<tr><td>判断题</td><td>模型读到规则后行为对不对（针对错-2）</td><td>实跑后判分，判分模型待定</td></tr>
+</tbody>
+</table>
+<ul>
+<li>题库每题：编号、来源、类型（机制／判断）、场景输入、期望行为、是否留出；留一部分设计时不看（全景:142、163）。</li>
+<li>题源：旧问题清单、bug 库、对策，先清洗再用；旧 skill_eval 与路由题库并入，不另起一套（全景:163）。</li>
+<li>过线：总分 ≥ 0.8，红线题任一不过即不过；关键约束被删掉后要有题挂掉（全景:498，旧草案，未定版）。</li>
+</ul>
+
+<h2>六、终点</h2>
+<p>以下全部满足，通用层算建成（草案）。</p>
+<table>
+<thead><tr><th>编号</th><th>验收标准</th></tr></thead>
+<tbody>
+<tr><td>终点-1</td><td>本机 Claude 与 Codex 的通用宪章、通用对策、钩子、自检全部从公开仓加载，用户级配置不再引用旧规则仓</td></tr>
+<tr><td>终点-2</td><td>每条通用对策至少挂一道题，每个钩子对应一条对策并有单测</td></tr>
+<tr><td>终点-3</td><td>全量题库跑过线，留出题也过线</td></tr>
+<tr><td>终点-4</td><td>席位机制可用：通用席位卡就位，席位换模型只改个人层配置</td></tr>
+</tbody>
+</table>
+
+<h2>七、待定</h2>
+<ul>
+<li>本页终点、块顺序、各条「建议」：待用户确认。</li>
+<li>判分模型与外发授权：块 0 之前定。</li>
+<li>Codex 对照挑刺协议：块 0 之前定。</li>
+<li>框架（预期重构页签）是否定版：第 ③ 步之前定。</li>
+<li>个人层搭建：另起页面，期限为第 ④ 步完成前。</li>
+</ul>
+</section>
+<section id="progress" class="tab">
+<h2>推进步骤</h2>
+<ol class="steps">
+<li class="st-done">把全局偏好和通用宪章原样放进 SAI，只放入、不切换加载。<strong>完成</strong></li>
+<li class="st-doing">讨论 eval 方法论：eval 什么、怎么 eval。<strong>推进中</strong></li>
+<li class="st-next">讨论其他模型在 eval 中怎么配合。<strong>下一个</strong></li>
+</ol>
+</section>
+<section id="overall" class="tab">
+<h2>总步骤</h2>
+<ol>
+<li>docs 分类与格式。<strong>完成</strong></li>
+<li>中台收尾：目录树自测推送、写《中台》方案页。<strong>暂停，让位于推进步骤</strong></li>
+<li>文档生成规则：ID、任务卡、任务页模板。<strong>待开始</strong></li>
+<li>通用层平移：推进步骤 1 是它的开头。<strong>进行中</strong></li>
+</ol>
+</section>
+</article>
+</main>
+<script>
+document.querySelectorAll(".tabs button").forEach(function(b){b.addEventListener("click",function(){document.querySelectorAll(".tabs button").forEach(function(x){x.classList.toggle("on",x===b)});document.querySelectorAll(".tab").forEach(function(t){t.hidden=t.id!==b.dataset.for})})});
+document.querySelectorAll(".tab").forEach(function(t){t.hidden=t.id!=="plan"});
+</script>
+</body>
+</html>

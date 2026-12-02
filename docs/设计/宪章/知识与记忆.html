@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>知识与记忆</title>
+<style>
+:root{--bg:#17161a;--fg:#ebe8e1;--sub:#a09b92;--line:#35333a;--card:#1f1e23;--acc:#e39a78;--note:#edc77c;--green:#8fc9a0}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--fg);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;line-height:1.7;font-size:15px}
+main{max-width:1000px;margin:0 auto;padding:24px 16px 64px}
+h1{font-size:24px;margin:0 0 6px}
+h2{font-size:18px;margin:32px 0 10px;padding-bottom:6px;border-bottom:1px solid var(--line);color:var(--acc)}
+h3{font-size:15px;margin:20px 0 6px}
+.meta{color:var(--sub);font-size:13px}
+.meta p{margin:2px 0}
+table{border-collapse:collapse;width:100%;margin:10px 0;display:block;overflow-x:auto}
+th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--card);white-space:nowrap}
+code{background:var(--card);padding:1px 5px;border-radius:4px;font-size:.92em}
+.todo{color:var(--note)}
+.ok{color:var(--green)}
+li{margin:3px 0}
+</style>
+</head>
+<body>
+<main>
+<article data-export>
+<h1>通用宪章·知识与记忆</h1>
+<section class="meta">
+<p>状态：未生效。当前生效的仍是旧规则仓 agent-rules 里的 <code>charter/通用宪章/知识与记忆.md</code>；第 ④ 步切换加载路径后，本页转为真源，旧源只读（期限：第 ④ 步）。</p>
+<p>来源：从旧规则仓原样迁入（用户 2026-12-02「将全局偏好和通用宪章放进来」）。</p>
+<p>迁入改动：项目代号按公开仓禁入词改为「旧系统」；其余逐字未改。</p>
+</section>
+<blockquote><p>换项目仍成立的知识检索与记忆管理规则（2026-11-28 首批，旧系统卡 1128-14；拆自旧系统方案「知识库一年后与管理方案」第五节与定论 D17、D20～D22）。阈值只存本页，改动走改规则流程。本页按需读：改知识、记忆、对策、自检、检索时读。本页不写项目工具名与条款号。</p></blockquote>
+<ul>
+<li data-id="T0"><strong>T0 常驻</strong>：每次都要遵守的条：全局偏好、通用宪章必读页、项目入口页、记忆读法。开工必读；总字节受 K11 上限，超了把细节移到下层、入口留指针，不删规则。</li>
+<li data-id="T1"><strong>T1 热知识</strong>：宪章全部条、对策、记忆、项目宪章与手册。经检索接口按需取；每类有表结构（必填字段、状态取值），一事实一处，带最后确认日期和重要性。</li>
+<li data-id="T2"><strong>T2 温台账</strong>：任务卡、bug、发布记录。按编号、日期、状态结构化查询；生成页可再生，不进检索范围；按月份分区。</li>
+<li data-id="T3"><strong>T3 冷归档</strong>：会话原件、运行日志。移出主仓库，只在追查时读；收工时把要点提炼进 T1，原文不进日常检索。</li>
+<li><strong>检索接口</strong>：只有一个：输入问题，输出条目编号和得分。AI、注入钩子、页面搜索框都调它；实现可换，接口不变。</li>
+<li><strong>第一版实现</strong>：关键词（BM25）加同义词表，叠加重要性（T0 高于 T1）和时间衰减（最后确认日期越旧分越低）；只索引 T1，提交时按改动条目重建索引，不存快照。</li>
+<li><strong>向量接入条件</strong>：K10 考卷里「该想起来却没找到」超过 10%，或 T1 超过 2000 条，满足其一即接向量作第二路召回，与关键词合并排序；也可先拿约 30 道真实问题比两路召回率，差距明显即接。不装 GB 级本地模型。</li>
+<li><strong>对策按场景注入</strong>：进入某技能或流程时，注入该场景登记的对策，每条一行（编号、错在哪、指向规则）；对策须有「场景」字段。</li>
+<li><strong>对策按相关性注入</strong>：用户每发一条消息，经检索接口注入最相关的对策或记忆，最多 3 条、总长不超过 1KB；得分低于阈值不注入。</li>
+<li><strong>对策按复发列出</strong>：收工时把当天纠错里与已有对策同类的列为「又犯了」，复发次数记进对策，作补闸门的优先级。</li>
+<li><strong>注入收紧</strong>：误注入多于收益时收紧阈值，或只留按场景一路。</li>
+<li><strong>记忆写入</strong>：用户定的事当场写；收工时从会话提炼成结构化条目（事项、日期、出处），不存原文；每周整理一次合并候选。</li>
+<li><strong>记忆冲突</strong>：新事实改旧条并更新日期，写明取代了谁；不追加新条。</li>
+<li><strong>记忆压缩</strong>：摘要、交接、概述里的编号、路径、数字原样保留，并能链回原文。</li>
+<li><strong>记忆遗忘</strong>：被推翻的转「撤出」归档；长期没被召回、闸门 30 天零触发的列成候选，人工确认后降到 T3。</li>
+<li data-id="K1"><strong>K1 快照</strong>：页面和索引里有无过期副本、条数是否与真源一致。报错。</li>
+<li data-id="K2"><strong>K2 引用失效</strong>：指针目标是否存在。报错，提交时拦下。</li>
+<li data-id="K3"><strong>K3 冲突</strong>：登记的事实键只在所有者文件里写值。报错。</li>
+<li data-id="K4"><strong>K4 目录与表结构</strong>：文件有概述和功能；每类条目必填字段齐全、取值合法。报错。</li>
+<li data-id="K5"><strong>K5 积压与期限</strong>：待分、待导入的条数及是否超期。超期报错。</li>
+<li data-id="K6"><strong>K6 项目词混入</strong>：通用文件里出现项目词。提示。</li>
+<li data-id="K7"><strong>K7 入口与同步</strong>：软链接、钩子登记、未推送的提交。断链报错。</li>
+<li data-id="K8"><strong>K8 新鲜度</strong>：最后确认超过 60 天。列成待复核。</li>
+<li data-id="K9"><strong>K9 遗忘候选</strong>：长期没被召回、闸门 30 天零触发。列成候选。</li>
+<li data-id="K10"><strong>K10 考卷</strong>：固定题目，新会话只按读序和检索作答，与真源比对，每周一次。答错就报；也是要不要接向量的数据来源。</li>
+<li data-id="K11"><strong>K11 常驻预算</strong>：T0 合计 24KB：全局偏好 8KB、通用宪章必读页 4KB、项目入口页 8KB、记忆读法与索引 5KB；每条消息的注入另计 1KB。各项上限之和可大于合计，以合计为准。超了报错，并列出压缩建议。</li>
+<li><strong>归属·规则</strong>：本页；阈值只存这里。</li>
+<li><strong>归属·程序</strong>：自检与检索的实现放在通用规则仓库，可跨项目；项目用声明文件交给它记忆目录、项目词表和事实键。</li>
+<li><strong>归属·数据</strong>：自检结果、考卷成绩归项目数据目录。</li>
+</ul>
+</article>
+</main>
+</body>
+</html>
