@@ -25,6 +25,15 @@
 python3 -I global/engine/docs/export_md.py
 ```
 
+## 中台
+
+只读浏览两仓的 HTML 方案页，只绑本机。常驻（macOS launchd，开机自启、退出自动拉起）：
+
+```
+install/hub.sh            # 安装或更新并启动，缺省端口 3700（SAI_HUB_PORT 可改）
+install/hub.sh uninstall  # 停止并删除
+```
+
 ## 提交前
 
 ```
