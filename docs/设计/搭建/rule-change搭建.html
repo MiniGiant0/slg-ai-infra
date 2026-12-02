@@ -87,7 +87,7 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 <thead><tr><th>#</th><th>做什么</th><th>对设计的要求</th></tr></thead>
 <tbody>
 <tr><td>1</td><td>定位：找出要改的规则所在层、所在页、条目 ID；新增规则给新 ID</td><td>按 <code>data-id</code> 定位条目；层按《分层规格》判；ID 前缀暂用 rulecheck 现有的 G、F、P、K、T</td></tr>
-<tr><td>2</td><td>逻辑分析：成立条件、反例、与其他规则冲突、分层冲突时听谁的</td><td>冲突按《分层规格》「冲突时听谁的」三条判，第 3 条情形报用户；只比对与该条目相关的规则，不通读全库</td></tr>
+<tr><td>2</td><td>逻辑分析：成立条件、反例、与其他规则冲突、分层冲突时听谁的</td><td>冲突先分两类：照一条做就违反另一条的是真冲突，层间按《分层规格》「冲突时听谁的」判，第 3 条情形报用户；只是措辞对不齐、不改变行为的是字面不齐，由执行的 AI 定，写明依据，不上报。只比对与该条目相关的规则，不通读全库</td></tr>
 <tr><td>3</td><td>出改动单，用户批准一次后再改（G4）</td><td>一张表写清「规则 ID｜原文｜新文｜挂哪道题｜依据」，用户一次回复批准；不分多轮确认</td></tr>
 <tr><td>4</td><td>挂题：找已有题，或写新题</td><td>机制题当场跑；行为题只写成草稿，由夜跑转生效（eval 落地策略「题的增、删、改」）</td></tr>
 <tr><td>5</td><td>改真源 HTML，套主题，登记所在方案页的修改规则表</td><td>只改 HTML，md 走导出（G4、文档格式规格）；修改规则表按 F2 格式</td></tr>
@@ -242,6 +242,7 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 <tr><td>文档格式规格·四</td><td>「导出物第一行写明源 HTML」加例外：SKILL.md 第一行是 frontmatter，生成物声明紧随其后；<code>export_md.py</code> 已按此实现</td><td>用户回复1：先登记、脚本现在改，条文由 rule-change 第一批试用时改；rule-change 改动单用户回复1 批准（同步改导出规则「第一行是生成物声明」一句）</td><td>已验证</td></tr>
 <tr><td>F3·rule-change 第 5 步</td><td>登记时同一改动已有「待改」行的，改那一行，不另加行；挂 Q-117</td><td>G3、P19、F3 试用发现；rule-change 改动单用户回复1 批准</td><td>已验证</td></tr>
 <tr><td>F3·rule-change 开头说明</td><td>方案页指针改为《rule-change 搭建》；方案页改名为 <code>rule-change搭建.html</code></td><td>用户回复1：和《通用层搭建》命名一致；rule-change 改动单用户回复1 批准</td><td>已验证</td></tr>
+<tr><td>F3·rule-change 第 3 步</td><td>逻辑分析里冲突先分两类：真冲突按《分层规格》判、第 3 条报用户；字面不齐由执行的 AI 定、写明依据、不上报；改动单冲突栏注明类别；挂 Q-118</td><td>P22 与 G1 只差措辞却报了用户，用户追问后定改流程；rule-change 改动单用户回复1 批准</td><td>已验证</td></tr>
 </tbody>
 </table>
 </section>
