@@ -78,7 +78,7 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 <article data-export>
 <h1>rule-change 技能</h1>
 <section class="meta">
-<p>状态：草案，范围已确认，真实场景待用户审。标「建议」的条目是 Claude 依据旧系统数据提出的做法，未经用户裁定。</p>
+<p>状态：草案，范围与真实场景已确认，设计待确认。标「建议」的条目是 Claude 依据旧系统数据提出的做法，未经用户裁定。</p>
 <p>本页负责 rule-change 技能的范围、真实场景、设计与推进步骤。它是宪章《方案页》F3 所说的「改规则流程」；验证方法见《通用层搭建》「eval 落地策略」的「当场验证」。</p>
 </section>
 <div class="tabs" data-noexport><button type="button" data-for="plan" class="on">方案</button><button type="button" data-for="progress">推进步骤</button><button type="button" data-for="lessons">旧系统教训</button></div>
@@ -95,7 +95,7 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 <tr><td>4</td><td>挂题：找已有题，或写新题</td><td>机制题当场跑；行为题只写成草稿，由夜跑转生效（eval 落地策略「题的增、删、改」）</td></tr>
 <tr><td>5</td><td>改真源 HTML，套主题，登记所在方案页的修改规则表</td><td>只改 HTML，md 走导出（G4、文档格式规格）；修改规则表按 F2 格式</td></tr>
 <tr><td>6</td><td>脚本检测：rulecheck、导出一致；不过就不改</td><td>复用现有 pre-commit 四项，不另造检查清单</td></tr>
-<tr><td>7</td><td>本地提交；逻辑分析与脚本都过，修改规则表标「已验证」</td><td>不推送公开仓（推送须用户点头）</td></tr>
+<tr><td>7</td><td>本地提交；逻辑分析与脚本都过，修改规则表标「已验证」</td><td>不推送公开仓（推送须用户点头）；收尾按仓列出增、删、改的文件，导出 md 标为生成物</td></tr>
 <tr><td>8</td><td>批量：对一页修改规则表的「待改」行逐行走一遍（F3 复核）</td><td>每行独立批准、独立提交，一行失败不挡其他行</td></tr>
 <tr><td>9</td><td>Claude 和 Codex 都能用（P22）</td><td>技能放 <code>global/skills/rule-change/</code>，不依赖某一家的专有功能</td></tr>
 </tbody>
@@ -141,7 +141,38 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 </table>
 
 <h2>三、设计</h2>
-<p>场景审核后由操作集推导：改动单格式、技能步骤、是否需要辅助脚本。</p>
+<p>由「二、真实场景」最后一列合并出操作集，再排成步骤。</p>
+<h3>操作集</h3>
+<table>
+<thead><tr><th>ID</th><th>操作</th><th>来自场景</th></tr></thead>
+<tbody>
+<tr><td>O1</td><td>定位：层、页、<code>data-id</code>；新增给新 ID</td><td>全部</td></tr>
+<tr><td>O2</td><td>查引用：正文和下层页面对该 ID 的引用、指针</td><td>2、5、12</td></tr>
+<tr><td>O3</td><td>逻辑分析：成立条件、反例、冲突按《分层规格》判；Claude 作答的题有争议时不给建议</td><td>全部；11、12</td></tr>
+<tr><td>O4</td><td>分流（F1）：现在改，或只登记「待改」</td><td>9、10</td></tr>
+<tr><td>O5</td><td>改动单，用户批准一次</td><td>全部</td></tr>
+<tr><td>O6</td><td>改真源 HTML；用户改过 md 时先回写 HTML</td><td>全部；6</td></tr>
+<tr><td>O7</td><td>题：挂已有题、写新题（机制题当场跑，行为题写草稿）、改题写 history、题转退役</td><td>4、5、8、13、16</td></tr>
+<tr><td>O8</td><td>连带代码：钩子、读阈值的地方</td><td>13、14</td></tr>
+<tr><td>O9</td><td>登记所在页的修改规则表</td><td>全部</td></tr>
+<tr><td>O10</td><td>检测：pre-commit 四项，以及涉及钩子时跑机制题</td><td>全部；13</td></tr>
+<tr><td>O11</td><td>本地提交，每个仓一次</td><td>全部；2</td></tr>
+<tr><td>O12</td><td>收尾：标「已验证」；按仓列出增、删、改的文件，导出 md 标为生成物</td><td>全部</td></tr>
+</tbody>
+</table>
+<h3>步骤（待确认）</h3>
+<ol>
+<li>接需求：复述要改什么；按 F1 问现在改还是只登记。选只登记的，直接做第 5 步的登记和第 7 步的提交，然后结束。（O4）</li>
+<li>定位并查引用；动手前确认要改的文件没有未提交的改动，有就停下来报告。（O1、O2）</li>
+<li>逻辑分析。（O3）</li>
+<li>出改动单：要改的条目、预计动哪些文件、挂哪道题；用户批准一次。（O5）</li>
+<li>执行：改 HTML、题、连带代码，登记修改规则表，导出 md。（O6～O9）</li>
+<li>检测：没通过就撤回本次改动，报告原因。（O10）</li>
+<li>本地提交，每个仓一次。（O11）</li>
+<li>收尾：标「已验证」；按仓列出增、删、改的文件，导出 md 标为生成物。（O12）</li>
+</ol>
+<p>批量复核（F3）：对修改规则表的「待改」行，逐行走第 2～8 步。</p>
+<p>改动单格式待步骤确认后再定。</p>
 
 <h2>四、待定</h2>
 <ul>
@@ -155,8 +186,8 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 <ol class="steps">
 <li class="st-done">调研旧系统改规则逻辑。<strong>完成：见「旧系统教训」</strong></li>
 <li class="st-done">确认范围：做什么、不做什么、对设计的要求。<strong>完成</strong></li>
-<li class="st-doing">穷举 10 个以上真实场景，用户审。<strong>当前</strong></li>
-<li class="st-todo">由场景推导设计：改动单格式、技能步骤、辅助脚本。<strong>待开始</strong></li>
+<li class="st-done">穷举 10 个以上真实场景，用户审。<strong>完成</strong></li>
+<li class="st-doing">由场景推导设计：操作集、技能步骤、改动单格式、辅助脚本。<strong>当前：步骤待确认</strong></li>
 <li class="st-todo">写技能文件与辅助脚本，挂题。<strong>待开始</strong></li>
 <li class="st-todo">试用：《通用层搭建》修改规则表里 G3、P19、F3 三行「待改」。<strong>待开始</strong></li>
 <li class="st-todo">F3 改完后，本页修改规则表逐行复核，收尾。<strong>待开始</strong></li>
