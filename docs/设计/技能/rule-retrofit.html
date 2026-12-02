@@ -79,49 +79,48 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 <main>
 <article data-export>
 <h1>rule-retrofit：规则存量整改</h1>
-<p>用户说「rule-retrofit ＋规则 ID」，或 <code>rule-change</code> 末步用户选「现在接」时使用。按一条已定规则，把已有内容改到合规；一次只处理一条规则。设计见任务方案页《#2 规则存量整改技能》；字段、派单模板、工具用法见附件 <code>$SAI/docs/规格/技能/rule-retrofit附件.md</code>。</p>
+<p>用户说「rule-retrofit ＋规则 ID」，或 <code>rule-change</code> 末步用户选「现在接」时使用。按一条已定规则，把已有内容改到合规；一次只处理一条规则。设计见任务方案页《#2 规则存量整改技能》；产物字段、派单模板、工具用法见附件 <code>$SAI/docs/规格/技能/rule-retrofit附件.md</code>。</p>
 
 <h2>找仓</h2>
 <p>同 <code>rule-change</code>：<code>$SAI</code> 取 <code>SAI_HOME</code> 或本技能真实路径往上三级；<code>$PRIV</code> 取 <code>SAI_PRIVATE</code> 或公开仓同级的 <code>SAI-private</code>。</p>
 
 <h2>入口（第 0 步）</h2>
 <ol>
-<li>调任何工具前先输出「走：rule-retrofit，依据〈规则 ID〉」。找不到现行规则：停，转 <code>rule-change</code>。</li>
+<li>调任何工具前先输出「走：规则存量整改，依据〈规则 ID〉」。找不到现行规则：停，转 <code>rule-change</code>。</li>
+<li>对象：只处理规则文档及其合规检查配套；代码、数据表、美术资源报用户，结束。</li>
+<li>基线：两仓 <code>git status --porcelain</code> 查目标目录，有未提交改动先报用户。</li>
 <li>判回溯：规则要求已有成品具备某性质，或有明确的清理决定，才继续；只约束今后某个动作的，结束。两种读法都有依据，按歧义问用户。<code>rule-change</code> 末步已判过的沿用。</li>
-<li>判量：位置能列全、每个文件不超过 3 处、单一机械动作、无跨文件引用和改义，全满足就直接改源 HTML、导出、过 pre-commit、本地提交，结束。已有精确检查证实零命中，结束。</li>
-<li>代码、数据表、美术资源的整改不在本技能内，报用户，结束。</li>
-<li>两仓 <code>git status --porcelain</code> 查目标目录，有未提交改动先报用户。</li>
-<li>建运行目录 <code>$PRIV/personal/整改记录/〈规则ID〉/〈运行ID〉/</code>，写 <code>entry.json</code>。已有运行目录的按附件「续跑」接着做。</li>
+<li>判量：已有精确检查证实零命中，结束。位置能列全、每个文件不超过 3 处、单一机械动作，且无跨文件引用、迁移、改义、未知覆盖面，全满足就直接改、导出、过 pre-commit、本地提交，结束。</li>
+<li>以上提前结束的，结论和依据写进回复与提交说明；继续的，按附件建运行目录、写 <code>entry.json</code>。已有运行目录的按附件「续跑」接着做。</li>
 </ol>
 
 <h2>分档</h2>
 <table>
-<thead><tr><th>档</th><th>判别</th><th>省略</th></tr></thead>
+<thead><tr><th>档</th><th>判别</th><th>省什么；省后审什么</th></tr></thead>
 <tbody>
 <tr><td>语义</td><td>违规靠语义判断</td><td>不省</td></tr>
-<tr><td>结构</td><td>现成检查器能逐项定位，覆盖域等于规则域</td><td>未命中抽检、逐条双审</td></tr>
-<tr><td>重命名</td><td>封闭词表、按词边界可穷尽、映射无碰撞</td><td>随机抽检、逐条双审；检查脚本与内容同批改</td></tr>
+<tr><td>结构</td><td>现成检查器能逐项定位，覆盖域等于规则域</td><td>省未命中抽检、逐条双审；Claude 审映射与例外。只有整页结论的先定位，定位不了的层回语义档</td></tr>
+<tr><td>重命名</td><td>封闭词表、按词边界可穷尽、映射无碰撞</td><td>省随机抽检、逐条双审；Claude 审碰撞与例外。动态拼接、旧别名单列，穷尽不了的层回语义档</td></tr>
 </tbody>
 </table>
-<p>按候选层分档，可混档、共用一本账；穷尽不了的层回语义档。</p>
+<p>按候选层分档，可混档、共用一本账。</p>
 
 <h2>步骤</h2>
 <ol>
-<li><strong>范围</strong>：Codex 用 <code>retrofit.py inventory</code> 列全集、逐项写排除理由；Claude 报读量与私密性 → <code>scope.json</code>。<strong>用户定</strong>；定了才派读文件。</li>
+<li><strong>范围</strong>：Codex 用 <code>retrofit.py inventory</code> 列全集、逐项写排除理由；Claude 汇总读量与私密性 → <code>scope.json</code>。同一轮报范围、读量和轻量选项，<strong>用户定</strong>；按批准的范围和读量才派读文件。</li>
 <li><strong>标准</strong>：Claude 先写审查清单（<code>review.json</code>），Codex 再拟判据及正例、反例、边界例 → <code>criteria.json</code>。<strong>用户定</strong>，含用户定的边界。</li>
-<li><strong>盘点</strong>：脚本扫描 → <code>candidates.jsonl</code>；<code>retrofit.py sample</code> 抽未命中，Codex 判读 → <code>recall.json</code>。有漏就扩模式重扫。结构、重命名档记跳过依据。</li>
-<li><strong>分类</strong>：Codex 逐条初判 删／移及目标／改写及拟文／保留及依据 → <code>decisions.jsonl</code>。六项比较（主体、权限、例外、触发、生效窗口、动作）有变的转 <code>rule-change</code>；判据读出两种意思或新类型，挂歧义。</li>
-<li><strong>定版</strong>：Claude 按清单审。一致的 Claude 定；分歧双方交流最多 2 轮后 Claude 定，终判和依据追加进 <code>decisions.jsonl</code>；<strong>歧义条目逐条交用户</strong>，其余先行。</li>
-<li><strong>执行</strong>：再查 <code>git status</code> 和内容指纹；移动先核目标再清源；只改源 HTML，导出 md → <code>applied.jsonl</code>。</li>
-<li><strong>验证</strong>：<code>retrofit.py verify</code> 对账（删＋移＋改写＋保留＝候选总数，残留只剩保留项）；Claude 审 diff 和移动目标；两仓 pre-commit 通过才本地提交 → <code>verify.json</code>。</li>
-<li><strong>防复发</strong>：Codex 从盘点模式提精确子集，Claude 审；只查暂存区新增行，接进两仓 pre-commit，先提示 → <code>guard.json</code>。在任务页推进步骤登记复核日期；到期报命中与误报，<strong>用户定</strong>是否转拦截。没有精确子集就记缺口，不拿宽口径顶替。</li>
-<li><strong>收尾</strong>：写 <code>close.json</code>；交付附「Claude 定的有分歧条目」抽查清单（不阻塞）；转办项交 <code>rule-change</code>；踩到的坑作为改本技能的 <code>rule-change</code> 输入；本地提交。</li>
+<li><strong>盘点</strong>：脚本切块并扫描 → <code>blocks.jsonl</code>、<code>candidates.jsonl</code>；<code>retrofit.py sample</code> 抽未命中，Codex 判读，Claude 核样 → <code>recall.json</code>。有漏就扩模式、重扫、重抽，保留上一轮摘要。结构、重命名档记跳过依据。</li>
+<li><strong>分类</strong>：Codex 逐条初判 删／移及目标／改写及拟文／保留及依据 → <code>decisions.jsonl</code>。六项比较（主体、权限、例外、触发、生效窗口、动作）有变的原位保留、记转办，交 <code>rule-change</code>；判据读出两种意思或遇新类型的，挂歧义。</li>
+<li><strong>定版</strong>：Claude 按清单审。一致的 Claude 定；分歧双方交流最多 2 轮后 Claude 定，终判和依据追加进 <code>decisions.jsonl</code>；<strong>歧义条目逐条交用户</strong>，其余先行，解开后回填判据或转办。</li>
+<li><strong>执行</strong>：再查 <code>git status</code> 和内容指纹，有变动的行重新定位、复审后才改；移动先核目标再清源。只改已批范围内的源 HTML 及其检查配套，引用、登记、检查器同批改；导出 md → <code>applied.jsonl</code>。</li>
+<li><strong>验证</strong>：<code>retrofit.py verify</code> 按唯一 ID 对账：删＋移＋改写＋保留＋转办＋挂起＝候选总数，挂起非零只报部分完成。初扫与重扫逐 ID 核，新增命中归因或退回分类；Claude 逐条核移动目标、范围外改动、导出同步；两仓 pre-commit 通过才本地提交 → <code>verify.json</code>。</li>
+<li><strong>防复发</strong>：Codex 从盘点模式提精确子集，Claude 审；只对暂存区新增的违规行提示，保留已有整页检查 → <code>guard.json</code>。在任务页推进步骤登记复核日期；到期报观察区间、命中、误报、未覆盖类型，<strong>用户定</strong>是否转拦截；转拦截后验证两仓钩子确实拦住。没有精确子集就记缺口，不拿宽口径顶替。</li>
+<li><strong>收尾</strong>：修改规则表按 F3 逐行核；写 <code>close.json</code>（未测项标 <code>NOT_TESTED</code>，有未决项只记阶段结果）；交付附「Claude 定的有分歧条目」抽查清单（不阻塞）；转办交 <code>rule-change</code>；踩到的坑作为改本技能的 <code>rule-change</code> 输入；本地提交。</li>
 </ol>
 
 <h2>分工</h2>
 <ul>
-<li>Codex 默认 gpt-6.2-astra、推理 medium，可按任务换。Claude 先写审查清单再读 Codex 产出。</li>
-<li>派单只引用户原话并附位置；推断单列「Claude 推断」。</li>
+<li>Codex 默认 gpt-6.2-astra、推理 medium，可按任务换。Claude 先写审查清单再读 Codex 产出；派单按附件模板。</li>
 <li>用户只在范围、标准、歧义条目、转拦截四处决定，每轮一个。</li>
 </ul>
 
