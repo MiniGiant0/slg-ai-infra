@@ -89,6 +89,7 @@ li{margin:3px 0}
 <tr><td><code>global/rules/</code></td><td>通用宪章、<code>layer=通用</code> 的对策、席位卡模板</td></tr>
 <tr><td><code>global/skills/</code></td><td>封装后的通用技能</td></tr>
 <tr><td><code>global/engine/</code></td><td>SAI 引擎代码</td></tr>
+<tr><td><code>global/eval/</code></td><td>通用层规则的 eval 题与运行汇总</td></tr>
 <tr><td><code>install/</code></td><td>安装脚本与钩子登记</td></tr>
 <tr><td><code>.githooks/</code></td><td>提交钩子</td></tr>
 </tbody>
@@ -98,6 +99,7 @@ li{margin:3px 0}
 <thead><tr><th>路径</th><th>内容</th></tr></thead>
 <tbody>
 <tr><td><code>personal/</code></td><td>个人层：偏好、个人对策、记忆、个人技能</td></tr>
+<tr><td><code>personal/eval/</code></td><td>个人层规则的 eval 题与运行汇总</td></tr>
 <tr><td><code>projects/&lt;项目&gt;/</code></td><td>项目层：<code>project.json</code>（格式待定）、<code>docs/</code>（<code>设计/</code>、<code>规格/</code>、<code>快照/</code>）、<code>rules/</code>、<code>skills/</code>、<code>plugins/</code>、<code>eval/</code>、诉求清单、事实登记表</td></tr>
 <tr><td><code>公仓禁入词.txt</code>、<code>私仓禁入路径.txt</code></td><td>两仓提交检查用的词表</td></tr>
 </tbody>
@@ -106,6 +108,15 @@ li{margin:3px 0}
 <li><code>projects/&lt;项目&gt;/docs/</code> 只放该项目 AI 设施相关的文档；游戏设计、美术、手册类文档留在游戏仓库。</li>
 <li>两仓之间只通过环境变量连接：<code>SAI_PRIVATE</code>（缺省为与公开仓同级的 <code>SAI-private</code>）、<code>SAI_HOME</code>（缺省为与私有仓同级的 <code>SAI</code>）；两仓放在同一个父目录下。公开仓代码不写死私有路径。</li>
 <li>空目录不放占位说明；各目录放什么以本表为准。</li>
+</ul>
+
+<h3>eval 题与答卷放哪</h3>
+<p>用户 2026-12-02 定：</p>
+<ul>
+<li>题挂在哪条规则上，就放在该规则所在层的 <code>eval/</code>；题里出现公仓禁入词的，改放私有仓。</li>
+<li>入库：题、每次运行的汇总；判为不过或有争议的题，答卷原文写进汇总一起入库。</li>
+<li>不入库：通过的答卷、全部运行日志，归档到 NAS，本机不留。归档路径由环境变量 <code>SAI_EVAL_ARCHIVE</code> 给出，取值写在私有仓配置里，公开仓代码不写死。</li>
+<li>开跑前检查归档路径可写；不可写（如 NAS 未挂载）就报错，不跑。</li>
 </ul>
 
 <h2>四、<code>layer</code> 字段</h2>
