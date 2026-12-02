@@ -218,8 +218,8 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 <table>
 <thead><tr><th>编号</th><th>场景</th><th>系统要做到</th></tr></thead>
 <tbody>
-<tr><td>场景-1</td><td>宪章新加一条规则</td><td>没挂题拦提交；挂了题当场跑五关</td></tr>
-<tr><td>场景-2</td><td>全局偏好改了一条的措辞</td><td>找出挂在这条上的题，重跑正跑和反跑</td></tr>
+<tr><td>场景-1</td><td>宪章新加一条规则</td><td>没挂题拦提交；挂了题当场做逻辑分析加脚本检测（第五节）</td></tr>
+<tr><td>场景-2</td><td>全局偏好改了一条的措辞</td><td>当场逻辑分析加脚本检测；挂在这条上的题由当晚夜跑重跑</td></tr>
 <tr><td>场景-3</td><td>某条规则撤出</td><td>题不删，继续跑，防止旧错复发</td></tr>
 <tr><td>场景-4</td><td>用户当场纠正一次新错（如 2026-12-02「不要做我没有要求做的事情」）</td><td>先把这次错写成题并确认能复现，再改规则</td></tr>
 <tr><td>场景-5</td><td>题本身写错（期望行为不对）</td><td>改题留修改记录（谁、何时、为什么），旧结果作废重跑</td></tr>
@@ -229,7 +229,7 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 <tr><td>场景-9</td><td>题里含项目内容或个人原话</td><td>存私有仓，公开仓只放不含这些的题</td></tr>
 <tr><td>场景-10</td><td>题全过了，规则还是再犯</td><td>再犯记到对应规则和题上，按真实案例补题</td></tr>
 <tr><td>场景-11</td><td>出题方判分偏松或偏紧</td><td>期望行为在答题前写死、写具体；判不过和有争议的交用户看</td></tr>
-<tr><td>场景-12</td><td>每周定期全量跑</td><td>跟上次结果比，列出由过变不过的题</td></tr>
+<tr><td>场景-12</td><td>每夜 closeday 全量跑</td><td>跟上次结果比，列出由过变不过的题，写进 closeday 报告</td></tr>
 <tr><td>场景-13</td><td>行为题偶尔不过</td><td>按多次运行统计通过率，不按单次判</td></tr>
 </tbody>
 </table>
@@ -254,17 +254,15 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 </tbody>
 </table>
 <h4>一次运行的汇总（草案）</h4>
-<p>每次运行一份 JSON：运行时间、触发原因（提交／定期／手动）、规则版本（规则页内容指纹）、每题按客户端与模型版本记「通过次数／运行次数」、判分方、分歧题列表。</p>
+<p>每次运行一份 JSON：运行时间、触发原因（夜跑／手动）、规则版本（规则页内容指纹）、每题按客户端与模型版本记「通过次数／运行次数」、判分方、分歧题列表。</p>
 
-<h3>五、五个关卡</h3>
+<h3>五、两道检查：当场验证、夜跑检查</h3>
+<p>自 2026-12-02 起取代原「五个关卡」。来源：用户 2026-12-02「调用模型检查太慢了，无法接受」；「当场逻辑分析 + 脚本过了就算验证通过，夜跑就属于检查验证……如果过了，那就没问题，否则那就要在 closeday 结束的报告给出结论」。</p>
 <table>
-<thead><tr><th>关</th><th>做什么</th><th>过线</th></tr></thead>
+<thead><tr><th>检查</th><th>什么时候</th><th>做什么</th><th>结论</th></tr></thead>
 <tbody>
-<tr><td>1 挂题</td><td>被测条目都挂了题</td><td>一条不缺</td></tr>
-<tr><td>2 正跑</td><td>带着规则跑</td><td>机制题全过；行为题 5 次过 4 次（建议）</td></tr>
-<tr><td>3 反跑</td><td>删掉这条规则再跑</td><td>题要挂，挂不了就重写题</td></tr>
-<tr><td>4 回归</td><td>全部题重跑</td><td>没有由过变不过的题</td></tr>
-<tr><td>5 两家</td><td>钩子组 Claude、Codex 各跑一遍；行为组两家各被对方的题测</td><td>两家都过线</td></tr>
+<tr><td>当场验证</td><td>改规则、加规则时</td><td>用户与 AI 逻辑分析（成立条件、反例、与其他规则是否冲突、挂哪道题）；脚本检测（被测条目都挂了题、规则 ID 不悬空、导出一致、机制题全过）。不调模型</td><td>两项都过即验证通过，修改规则表标「已验证」</td></tr>
+<tr><td>夜跑检查</td><td>每夜 closeday</td><td>需要模型的行为题全量跑：Codex 作答、Claude 判分，每题 3 遍；新题和当天改过的题另做反跑（删掉规则后题要挂，挂不了就重写题）</td><td>过了不再处理；不过的在 closeday 报告里给出结论（规则、题、答卷原文），要修的再走一遍当场验证</td></tr>
 </tbody>
 </table>
 
@@ -296,7 +294,7 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 <table>
 <thead><tr><th>动作</th><th>什么时候</th><th>怎么做</th></tr></thead>
 <tbody>
-<tr><td>加</td><td>新规则；新犯错</td><td>先写成草稿题并确认能复现，跑过正跑、反跑后转「生效」</td></tr>
+<tr><td>加</td><td>新规则；新犯错</td><td>先写成草稿题并确认能复现，当晚夜跑正跑、反跑通过后转「生效」</td></tr>
 <tr><td>改</td><td>题写错、判分分歧裁定后</td><td>改题写 history，该题旧结果作废，重跑</td></tr>
 <tr><td>删</td><td>只在题本身无效时</td><td>不物理删除，转「退役」写明原因；规则撤出不算删题的理由（场景-3）</td></tr>
 </tbody>
@@ -314,13 +312,13 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 <table>
 <thead><tr><th>时机</th><th>跑什么</th><th>拦不拦</th></tr></thead>
 <tbody>
-<tr><td>每次提交</td><td>全部机制题；改了规则页的，检查相关行为题有没有对当前规则版本跑过并过线</td><td>拦</td></tr>
-<tr><td>改规则时</td><td>相关行为题，正跑加反跑，两家</td><td>不过不准提交（由上一行的检查拦）</td></tr>
-<tr><td>每周</td><td>全量</td><td>不拦，列出由过变不过的题</td></tr>
+<tr><td>每次提交</td><td>全部机制题，加第五节的脚本检测</td><td>拦</td></tr>
+<tr><td>改规则时</td><td>第五节当场验证：逻辑分析加脚本检测</td><td>不过不改</td></tr>
+<tr><td>每夜 closeday</td><td>行为题全量（第五节夜跑检查）</td><td>不拦，出报告，列出不过和由过变不过的题</td></tr>
 <tr><td>模型升级</td><td>全量</td><td>不拦，出对比</td></tr>
 </tbody>
 </table>
-<p>行为题要几分钟，放不进提交检查，所以提交时只查「有没有对当前版本跑过」；规则版本用内容指纹识别（指纹算法属第 3 步，待定）。</p>
+<p>行为题调模型，一次全量要十几分钟到半小时以上，所以只放在夜跑，提交和改规则时都不跑。</p>
 
 <h3>十、推进步骤</h3>
 <ol class="steps">
@@ -329,9 +327,10 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 <li class="st-done">给全局偏好条目编 ID，让题能挂上去（P1～P21）。<strong>完成</strong></li>
 <li class="st-done">验证跑法：<code>claude -p</code>、<code>codex exec</code> 能否按指定规则文本答题，能否删掉一条再答。<strong>完成</strong></li>
 <li class="st-done">钩子组：给 3 个钩子写机制题和单测，Claude、Codex 两边各跑正跑、反跑。<strong>完成：8 题，7 题两家通过，Q-008 待判归因</strong></li>
-<li class="st-next">行为组·一：Claude 出题给 Codex 答，题目先给用户确认。<strong>下一个</strong></li>
-<li class="st-todo">行为组·二：Codex 出题给 Claude 答（外发已授权）。<strong>未开始</strong></li>
-<li class="st-todo">跑五关，出题方判分，判不过和有争议的交用户。<strong>未开始</strong></li>
+<li class="st-doing">行为组·一：Claude 出题给 Codex 答，题目先给用户确认。结果存作基线，不再定过线。<strong>推进中：补跑缺口 20 次</strong></li>
+<li class="st-todo">写当场验证的脚本检测（第五节），接进两仓提交检查。<strong>未开始</strong></li>
+<li class="st-todo">closeday 技能：另起方案页，先定做什么、不做什么，穷举真实场景请用户审，再设计；第一项功能是夜跑全量行为题并出报告。<strong>未开始</strong></li>
+<li class="st-todo">行为组·二：Codex 出题给 Claude 答（外发已授权），纳入夜跑。<strong>未开始</strong></li>
 <li class="st-todo">结果入库，生成覆盖表。<strong>未开始</strong></li>
 <li class="st-todo">复盘流程，定版方法论，再决定扩到哪些规则。<strong>未开始</strong></li>
 </ol>
@@ -339,7 +338,9 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 <h3>十一、待定</h3>
 <ul>
 <li>全局偏好条目 ID：第 3 步 ID 规则，或先临时编号。</li>
-<li>行为题过线（5 次过 4 次）：建议，待定。</li>
+<li>夜跑过线：每题 3 遍里过几遍算过。</li>
+<li>夜跑作答模型：用户提 Codex <code>gpt-6.1-terra</code>；日常 Codex 配的是 <code>gpt-6.1-sol</code>（推理强度 low），用 terra 测不代表日常表现。</li>
+<li>夜跑是否也测 Claude 作答（行为组·二）：只测 Codex 时，Claude 守规则无人测。</li>
 </ul>
 </section>
 </section>
@@ -362,6 +363,7 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 <tr><td>P14、P16</td><td>删除，编号退役</td><td>用户「删除 p14，p16 这都是之前的老规则了」</td><td>已改</td></tr>
 <tr><td>全局偏好说明栏</td><td>改动历史换成指向本表的指针，清掉「席位」字样</td><td>用户「检查全局偏好，将席位删除干净」</td><td>已改</td></tr>
 <tr><td>F4</td><td>新增「方案页统一主题」：主题唯一源 <code>global/engine/docs/theme.css</code>、<code>theme.js</code>，由脚本内联进各页</td><td>用户「添加一个新的规则到方案页……生成一个主题……通过了定版到方案页规则」；判断标准用户回复 1 确认</td><td>已改（2026-12-02 写入宪章《方案页》F4；其余 8 页已套主题，两仓 pre-commit 加主题核对）</td></tr>
+<tr><td>F3</td><td>写明「改规则流程」＝当场逻辑分析加脚本检测（eval 落地策略第五节），F3 复核按它走</td><td>用户 2026-12-02「当场逻辑分析 + 脚本过了就算验证通过」；用户回复 1：先登记修改规则表</td><td>待改（脚本检测与 closeday 做出后改进宪章）</td></tr>
 <tr><td>文档格式规格·一</td><td>加指向宪章《方案页》的指针</td><td>随 F1～F3</td><td>已改</td></tr>
 </tbody>
 </table>
