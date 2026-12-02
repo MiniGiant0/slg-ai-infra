@@ -12,7 +12,7 @@
 
 | # | 做什么 | 对设计的要求 |
 |---|---|---|
-| 1 | 夜跑：两仓全部行为题正跑（不含「退役」），交叉作答：Claude 出的题由 Codex 作答、Claude 判分；Codex 出的题由 Claude 作答、Codex 判分；每题多遍 | 复用 `behavior.py`，按出题方分两组跑；每题 3 遍，过 2 遍算过；Codex 作答型号见「四、待定」 |
+| 1 | 夜跑：两仓全部行为题正跑（不含「退役」），交叉作答：Claude 出的题由 Codex 作答、Claude 判分；Codex 出的题由 Claude 作答、Codex 判分；每题多遍 | 复用 `behavior.py`，按出题方分两组跑；每题 3 遍，过 2 遍算过；Codex 作答固定用 `gpt-6.1-terra`，推理强度与服务档沿用日常配置；报告写明本轮型号，并注明结果不代表日常型号的表现 |
 | 2 | 反跑：新题和上次 closeday 以来改过的题，删掉所挂规则后再跑，题应挂 | 按两仓提交记录找出改过的题文件；复用 `behavior.py --drop`，每题按它挂的规则 ID 各跑一次 |
 | 3 | 草稿题转生效：正跑、反跑都过的草稿题，`status` 改为「生效」 | 由脚本改题 JSON 并本地提交；不过的草稿题保持草稿，报告列出 |
 | 4 | 出报告：不过的题（规则、题、答卷原文）、由过变不过的题、覆盖表（每条规则挂几道题、最近通过率、未覆盖条目） | 数据存 JSON，报告是给人看的 HTML（深色）；「由过变不过」跟上一次夜跑结果比；未覆盖条目复用 `rulecheck.py` 的口径 |
@@ -110,9 +110,10 @@
 | SAI | `docs/设计/技能/closeday.html` | 增 | 技能的源 HTML，用 `sai-export` 声明导出到 SKILL.md |
 | SAI | `global/skills/closeday/SKILL.md` | 增（生成物） | Claude、Codex 读的技能文件 |
 | SAI | `global/engine/eval/closeday.py` | 增 | 主体脚本，O1～O12 |
-| SAI | `global/engine/eval/behavior.py` | 改 | 把本次汇总文件路径交给调用方，供 closeday 读取 |
+| SAI | `global/engine/eval/behavior.py` | 改 | 把本次汇总文件路径交给调用方，供 closeday 读取；Codex 作答型号改读私有仓配置，汇总里记下实际型号 |
 | SAI | `global/engine/eval/rulecheck.py` | 改 | 把「规则与题的对应」拆成函数，供覆盖表复用，不另写一套口径 |
 | SAI-private | `personal/closeday/<日期>.html`、`.json` | 增（每天） | 报告与数据 |
+| SAI-private | `personal/eval/配置.json` | 改 | 加 Codex 作答型号 |
 | 两仓 | `eval/题/*.json` | 改（每天） | 草稿转生效 |
 | SAI | 本页及其导出 md | 改 | 推进步骤 |
 
@@ -120,7 +121,6 @@
 
 ## 四、待定
 
-- 夜跑 Codex 作答用哪个型号。
 - closeday 没有对应的规则条目，技能挂不了题；是否给它设一条规则。
 - 本机 Claude 登录到期后 `claude -p` 跑不了，Claude 判分和 Claude 作答两组都会失败。
 

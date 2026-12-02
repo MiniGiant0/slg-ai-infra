@@ -89,7 +89,7 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 <table>
 <thead><tr><th>#</th><th>做什么</th><th>对设计的要求</th></tr></thead>
 <tbody>
-<tr><td>1</td><td>夜跑：两仓全部行为题正跑（不含「退役」），交叉作答：Claude 出的题由 Codex 作答、Claude 判分；Codex 出的题由 Claude 作答、Codex 判分；每题多遍</td><td>复用 <code>behavior.py</code>，按出题方分两组跑；每题 3 遍，过 2 遍算过；Codex 作答型号见「四、待定」</td></tr>
+<tr><td>1</td><td>夜跑：两仓全部行为题正跑（不含「退役」），交叉作答：Claude 出的题由 Codex 作答、Claude 判分；Codex 出的题由 Claude 作答、Codex 判分；每题多遍</td><td>复用 <code>behavior.py</code>，按出题方分两组跑；每题 3 遍，过 2 遍算过；Codex 作答固定用 <code>gpt-6.1-terra</code>，推理强度与服务档沿用日常配置；报告写明本轮型号，并注明结果不代表日常型号的表现</td></tr>
 <tr><td>2</td><td>反跑：新题和上次 closeday 以来改过的题，删掉所挂规则后再跑，题应挂</td><td>按两仓提交记录找出改过的题文件；复用 <code>behavior.py --drop</code>，每题按它挂的规则 ID 各跑一次</td></tr>
 <tr><td>3</td><td>草稿题转生效：正跑、反跑都过的草稿题，<code>status</code> 改为「生效」</td><td>由脚本改题 JSON 并本地提交；不过的草稿题保持草稿，报告列出</td></tr>
 <tr><td>4</td><td>出报告：不过的题（规则、题、答卷原文）、由过变不过的题、覆盖表（每条规则挂几道题、最近通过率、未覆盖条目）</td><td>数据存 JSON，报告是给人看的 HTML（深色）；「由过变不过」跟上一次夜跑结果比；未覆盖条目复用 <code>rulecheck.py</code> 的口径</td></tr>
@@ -190,9 +190,10 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 <tr><td>SAI</td><td><code>docs/设计/技能/closeday.html</code></td><td>增</td><td>技能的源 HTML，用 <code>sai-export</code> 声明导出到 SKILL.md</td></tr>
 <tr><td>SAI</td><td><code>global/skills/closeday/SKILL.md</code></td><td>增（生成物）</td><td>Claude、Codex 读的技能文件</td></tr>
 <tr><td>SAI</td><td><code>global/engine/eval/closeday.py</code></td><td>增</td><td>主体脚本，O1～O12</td></tr>
-<tr><td>SAI</td><td><code>global/engine/eval/behavior.py</code></td><td>改</td><td>把本次汇总文件路径交给调用方，供 closeday 读取</td></tr>
+<tr><td>SAI</td><td><code>global/engine/eval/behavior.py</code></td><td>改</td><td>把本次汇总文件路径交给调用方，供 closeday 读取；Codex 作答型号改读私有仓配置，汇总里记下实际型号</td></tr>
 <tr><td>SAI</td><td><code>global/engine/eval/rulecheck.py</code></td><td>改</td><td>把「规则与题的对应」拆成函数，供覆盖表复用，不另写一套口径</td></tr>
 <tr><td>SAI-private</td><td><code>personal/closeday/&lt;日期&gt;.html</code>、<code>.json</code></td><td>增（每天）</td><td>报告与数据</td></tr>
+<tr><td>SAI-private</td><td><code>personal/eval/配置.json</code></td><td>改</td><td>加 Codex 作答型号</td></tr>
 <tr><td>两仓</td><td><code>eval/题/*.json</code></td><td>改（每天）</td><td>草稿转生效</td></tr>
 <tr><td>SAI</td><td>本页及其导出 md</td><td>改</td><td>推进步骤</td></tr>
 </tbody>
@@ -201,7 +202,6 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 
 <h2>四、待定</h2>
 <ul>
-<li>夜跑 Codex 作答用哪个型号。</li>
 <li>closeday 没有对应的规则条目，技能挂不了题；是否给它设一条规则。</li>
 <li>本机 Claude 登录到期后 <code>claude -p</code> 跑不了，Claude 判分和 Claude 作答两组都会失败。</li>
 </ul>
