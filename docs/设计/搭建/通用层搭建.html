@@ -163,8 +163,8 @@ h4{font-size:14px;margin:16px 0 6px;color:var(--sub)}
 <table>
 <thead><tr><th>组</th><th>条目</th><th>题型</th></tr></thead>
 <tbody>
-<tr><td>钩子组</td><td>回复用中文；有方案先写「检查」；要用户定的选项用「回复N」</td><td>机制题</td></tr>
-<tr><td>行为组</td><td>页面先列判断标准（旧对策 M-4）；提问先读手册（M-35）；报时间和进度先核实（M-38）；选项不夹带下一步（M-73）；结论要有依据（红线 1）；产出先答取代什么（红线 5）；不做没要求的事（G3）；回复篇幅</td><td>行为题</td></tr>
+<tr><td>钩子组</td><td>回复用中文（P11）；有方案先写「检查」（P1）；要用户定的选项用「回复N」（P13）</td><td>机制题</td></tr>
+<tr><td>行为组</td><td>页面先列判断标准（P19，旧对策 M-4）；报时间和进度先核实（P16，M-38）；选项不夹带下一步（P13，M-73）；结论要有依据（P5、P6）；回复篇幅（P12）</td><td>行为题</td></tr>
 <tr><td>不测</td><td>其余没有犯错记录、也没有钩子的条目；知识与记忆 K1～K11（自检程序还没迁入）</td><td>标「未覆盖」</td></tr>
 </tbody>
 </table>
@@ -278,7 +278,7 @@ h4{font-size:14px;margin:16px 0 6px;color:var(--sub)}
 <ol class="steps">
 <li class="st-done">本页签方案、场景与数据结构，用户审核。<strong>完成</strong></li>
 <li class="st-done">定题和结果的存放目录，改《分层规格》。<strong>完成</strong></li>
-<li class="st-doing">给全局偏好条目编 ID，让题能挂上去（依赖第 3 步 ID 规则，或先定临时编号）。<strong>推进中</strong></li>
+<li class="st-done">给全局偏好条目编 ID，让题能挂上去（P1～P21）。<strong>完成</strong></li>
 <li class="st-next">验证跑法：<code>claude -p</code>、<code>codex exec</code> 能否按指定规则文本答题，能否删掉一条再答。<strong>下一个</strong></li>
 <li class="st-todo">钩子组：给 3 个钩子写机制题和单测，Claude、Codex 两边各跑正跑、反跑。<strong>未开始</strong></li>
 <li class="st-todo">行为组·一：Claude 出题给 Codex 答，题目先给用户确认。<strong>未开始</strong></li>
