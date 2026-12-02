@@ -78,20 +78,20 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 <article data-export>
 <h1>rule-change 技能</h1>
 <section class="meta">
-<p>状态：草案，范围待用户确认。标「建议」的条目是 Claude 依据旧系统数据提出的做法，未经用户裁定。</p>
+<p>状态：草案，范围已确认，真实场景待用户审。标「建议」的条目是 Claude 依据旧系统数据提出的做法，未经用户裁定。</p>
 <p>本页负责 rule-change 技能的范围、真实场景、设计与推进步骤。它是宪章《方案页》F3 所说的「改规则流程」；验证方法见《通用层搭建》「eval 落地策略」的「当场验证」。</p>
 </section>
 <div class="tabs" data-noexport><button type="button" data-for="plan" class="on">方案</button><button type="button" data-for="progress">推进步骤</button><button type="button" data-for="lessons">旧系统教训</button></div>
 <section id="plan" class="tab">
 
-<h2>一、范围（待确认）</h2>
+<h2>一、范围</h2>
 <p>入口：用户说「rule-change ＋要改的规则」。技能对一次规则改动做完「逻辑分析 → 挂题 → 改真源 → 脚本检测 → 登记 → 导出 → 本地提交」。</p>
 <table>
 <thead><tr><th>#</th><th>做什么</th><th>对设计的要求</th></tr></thead>
 <tbody>
 <tr><td>1</td><td>定位：找出要改的规则所在层、所在页、条目 ID；新增规则给新 ID</td><td>按 <code>data-id</code> 定位条目；层按《分层规格》判；ID 前缀暂用 rulecheck 现有的 G、F、P、K、T</td></tr>
 <tr><td>2</td><td>逻辑分析：成立条件、反例、与其他规则冲突、分层冲突时听谁的</td><td>冲突按《分层规格》「冲突时听谁的」三条判，第 3 条情形报用户；只比对与该条目相关的规则，不通读全库</td></tr>
-<tr><td>3</td><td>出改动单，用户批准一次后再改（G4）</td><td>建议：一张表写清「规则 ID｜原文｜新文｜挂哪道题｜依据」，用户一次回复批准；不分多轮确认</td></tr>
+<tr><td>3</td><td>出改动单，用户批准一次后再改（G4）</td><td>一张表写清「规则 ID｜原文｜新文｜挂哪道题｜依据」，用户一次回复批准；不分多轮确认</td></tr>
 <tr><td>4</td><td>挂题：找已有题，或写新题</td><td>机制题当场跑；行为题只写成草稿，由夜跑转生效（eval 落地策略「题的增、删、改」）</td></tr>
 <tr><td>5</td><td>改真源 HTML，套主题，登记所在方案页的修改规则表</td><td>只改 HTML，md 走导出（G4、文档格式规格）；修改规则表按 F2 格式</td></tr>
 <tr><td>6</td><td>脚本检测：rulecheck、导出一致；不过就不改</td><td>复用现有 pre-commit 四项，不另造检查清单</td></tr>
@@ -107,15 +107,38 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 <tbody>
 <tr><td>1</td><td>跑行为题、调模型判分</td><td>归 closeday 夜跑（eval 落地策略「两道检查」）</td></tr>
 <tr><td>2</td><td>登记对策</td><td>对策是 AI 犯错记录，不是规则（通用宪章）；另走对策流程</td></tr>
-<tr><td>3</td><td>任务卡、决策席位、全局锁、沙箱试跑</td><td>建议：旧系统改规则慢的主要来源，见「旧系统教训」</td></tr>
-<tr><td>4</td><td>闸门强制「改规则文件必须走本技能」</td><td>建议：先不做；技能稳定后再议</td></tr>
+<tr><td>3</td><td>任务卡、决策席位、全局锁、沙箱试跑</td><td>旧系统改规则慢的主要来源，见「旧系统教训」</td></tr>
+<tr><td>4</td><td>闸门强制「改规则文件必须走本技能」</td><td>先不做；技能稳定后再议</td></tr>
 <tr><td>5</td><td>推送公开仓</td><td>推送须用户点头</td></tr>
 <tr><td>6</td><td>迁旧规则仓剩余规则、给未覆盖规则补题</td><td>本技能建成后的用途，另列任务</td></tr>
 </tbody>
 </table>
 
 <h2>二、真实场景</h2>
-<p>范围确认后穷举 10 个以上，请用户审。</p>
+<p>每个场景都有出处；最后一列是技能在这个场景下要做的操作，设计时由它推导结构。</p>
+<table>
+<thead><tr><th>#</th><th>场景</th><th>出处</th><th>技能要做的操作</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>补句改现行条目</td><td>《通用层搭建》修改规则表 G3 行（两处补句）</td><td>定位条目；冲突分析；已有题 Q-201、Q-211 挂上；改文</td></tr>
+<tr><td>2</td><td>上层改动带动下层条目</td><td>同表 P19 行，依 G3 第二句补句</td><td>两层两页各改一处；公开仓、私有仓各提交一次；P19 页里写指向 G3 的指针</td></tr>
+<tr><td>3</td><td>改定义本流程的规则</td><td>同表 F3 行</td><td>技能改自己的定义条文；改完后本页其他行按新 F3 复核</td></tr>
+<tr><td>4</td><td>新增规则</td><td>同表 F5 行，挂 Q-112</td><td>给新 ID；写新题；rulecheck 拦未挂题</td></tr>
+<tr><td>5</td><td>删除规则、编号退役</td><td>同表 P14、P16 行</td><td>条目标 <code>data-retired</code>；相关题转「退役」；查正文对该 ID 的引用</td></tr>
+<tr><td>6</td><td>用户直接改了导出 md</td><td>同表 G1～G7、全局偏好两行</td><td>把 md 改动回写源 HTML；重新导出；补登记</td></tr>
+<tr><td>7</td><td>只改编号不改文字，多条一起改</td><td>同表 P1～P21 行</td><td>多个条目一张改动单、一次批准；题不动</td></tr>
+<tr><td>8</td><td>改一条规则连带改题</td><td>同表 P22 加 DeepSeek 白名单行，连带 Q-111 改测 Gemini</td><td>改题写 history，旧结果作废</td></tr>
+<tr><td>9</td><td>讨论中用户提出新规则</td><td>同表 F4、F5 行</td><td>先按 F1 问「现在改还是记进修改规则表」；选登记就只写「待改」行</td></tr>
+<tr><td>10</td><td>改动依赖未做好的工具</td><td>同表 F3 行状态「待改（脚本检测与 closeday 做出后改进宪章）」</td><td>只登记，不改；前置条件写进状态</td></tr>
+<tr><td>11</td><td>eval 判分争议引出规则改动</td><td>同表 G3 行补句②源自 Q-211 判分争议</td><td>Claude 作答的题有利益冲突，不给建议，交用户裁定</td></tr>
+<tr><td>12</td><td>下层规则与上层冲突</td><td>同表 G3 行补句①源自 Q-201（P19 与 G3 冲突）</td><td>按《分层规格》「冲突时听谁的」判；第 3 条情形报用户；需要时给上层补「允许细化」</td></tr>
+<tr><td>13</td><td>由钩子执行的规则</td><td>同表 P13 行（回复不含「回复1」就拦）</td><td>改钩子代码后跑 hooks.py 机制题，正跑反跑都过</td></tr>
+<tr><td>14</td><td>改阈值</td><td>《知识与记忆》：阈值只存本页，改动走改规则流程</td><td>改数值；同步检查代码里读这个数的地方</td></tr>
+<tr><td>15</td><td>从旧规则仓迁一条规则</td><td>《通用层搭建》总步骤：rule-change 建成后迁剩余规则</td><td>判层、给新 ID、挂题；旧对策不随迁</td></tr>
+<tr><td>16</td><td>给已有规则补题，不改文字</td><td>rulecheck 列出 34 条未覆盖</td><td>不改规则文本，只写题、挂题；修改规则表是否登记待设计时定</td></tr>
+<tr><td>17</td><td>规则难出题</td><td>rulecheck 未覆盖里的 G6（只为四类打断用户）等</td><td>缺「明确不测」标记，见「四、待定」</td></tr>
+<tr><td>18</td><td>Codex 执行本技能</td><td>P22 Codex 与 Claude 同权</td><td>同一技能文件，步骤里不用某一家的专有功能</td></tr>
+</tbody>
+</table>
 
 <h2>三、设计</h2>
 <p>场景审核后由操作集推导：改动单格式、技能步骤、是否需要辅助脚本。</p>
@@ -131,8 +154,8 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 <h2>推进步骤</h2>
 <ol class="steps">
 <li class="st-done">调研旧系统改规则逻辑。<strong>完成：见「旧系统教训」</strong></li>
-<li class="st-doing">确认范围：做什么、不做什么、对设计的要求。<strong>当前</strong></li>
-<li class="st-todo">穷举 10 个以上真实场景，用户审。<strong>待开始</strong></li>
+<li class="st-done">确认范围：做什么、不做什么、对设计的要求。<strong>完成</strong></li>
+<li class="st-doing">穷举 10 个以上真实场景，用户审。<strong>当前</strong></li>
 <li class="st-todo">由场景推导设计：改动单格式、技能步骤、辅助脚本。<strong>待开始</strong></li>
 <li class="st-todo">写技能文件与辅助脚本，挂题。<strong>待开始</strong></li>
 <li class="st-todo">试用：《通用层搭建》修改规则表里 G3、P19、F3 三行「待改」。<strong>待开始</strong></li>
