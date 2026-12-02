@@ -104,7 +104,7 @@ li{margin:3px 0}
 </table>
 <ul>
 <li><code>projects/&lt;项目&gt;/docs/</code> 只放该项目 AI 设施相关的文档；游戏设计、美术、手册类文档留在游戏仓库。</li>
-<li>两仓之间只通过环境变量连接：<code>SAI_PRIVATE</code>（缺省家目录下 <code>SAI-private</code>）、<code>SAI_HOME</code>（缺省家目录下 <code>SAI</code>）。公开仓代码不写死私有路径。</li>
+<li>两仓之间只通过环境变量连接：<code>SAI_PRIVATE</code>（缺省为与公开仓同级的 <code>SAI-private</code>）、<code>SAI_HOME</code>（缺省为与私有仓同级的 <code>SAI</code>）；两仓放在同一个父目录下。公开仓代码不写死私有路径。</li>
 <li>空目录不放占位说明；各目录放什么以本表为准。</li>
 </ul>
 

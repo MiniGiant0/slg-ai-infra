@@ -51,7 +51,7 @@ install/hub.sh uninstall  # 停止并删除</code></pre>
 
 <h2>提交前</h2>
 <pre><code>git config core.hooksPath .githooks</code></pre>
-<p>pre-commit 做两项检查：公私分流（需要本机有私有仓提供禁入词表，默认家目录下 <code>SAI-private</code>，可用环境变量 <code>SAI_PRIVATE</code> 指定），以及 md 导出校验。</p>
+<p>pre-commit 做两项检查：公私分流（需要本机有私有仓提供禁入词表，默认为与本仓同级的 <code>SAI-private</code>，可用环境变量 <code>SAI_PRIVATE</code> 指定），以及 md 导出校验。</p>
 </article>
 </main>
 </body>

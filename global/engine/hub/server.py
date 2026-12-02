@@ -2,7 +2,7 @@
 """SAI 中台（草图）：只读浏览两仓的文档。
 
 - 只绑 127.0.0.1，只读，不写任何文件。
-- 根目录来自环境变量：SAI_HOME（缺省为本文件往上三级，即公开仓根）、SAI_PRIVATE（缺省家目录下 SAI-private）。
+- 根目录来自环境变量：SAI_HOME（缺省为本文件往上三级，即公开仓根）、SAI_PRIVATE（缺省为与公开仓同级的 SAI-private）。
 - 左侧只列各根下的 .html（文档格式规格：给人看的源一律是 HTML，md 是给 AI 的生成物，中台不列）。
 
 用法：python3 -I server.py [--port 3700]
@@ -25,7 +25,7 @@ SKIP_DIRS = {".git", "__pycache__", "node_modules"}
 
 def roots() -> dict[str, Path]:
     pub = Path(os.environ.get("SAI_HOME") or HERE.parents[2])
-    pri = Path(os.environ.get("SAI_PRIVATE") or Path.home() / "SAI-private")
+    pri = Path(os.environ.get("SAI_PRIVATE") or pub.parent / "SAI-private")
     out = {"SAI": pub}
     if pri.is_dir():
         out["SAI-private"] = pri

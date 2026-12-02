@@ -40,4 +40,4 @@ install/hub.sh uninstall  # 停止并删除
 git config core.hooksPath .githooks
 ```
 
-pre-commit 做两项检查：公私分流（需要本机有私有仓提供禁入词表，默认家目录下 `SAI-private`，可用环境变量 `SAI_PRIVATE` 指定），以及 md 导出校验。
+pre-commit 做两项检查：公私分流（需要本机有私有仓提供禁入词表，默认为与本仓同级的 `SAI-private`，可用环境变量 `SAI_PRIVATE` 指定），以及 md 导出校验。

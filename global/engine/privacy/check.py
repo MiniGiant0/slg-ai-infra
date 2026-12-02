@@ -55,8 +55,8 @@ def staged_text(repo: Path, path: str) -> str | None:
 
 
 def load_list(name: str) -> list[str] | None:
-    """读私有仓里的词表（一行一个，# 注释）。私有仓根取 SAI_PRIVATE，缺省家目录下 SAI-private。"""
-    root = Path(os.environ.get("SAI_PRIVATE") or Path.home() / "SAI-private")
+    """读私有仓里的词表（一行一个，# 注释）。私有仓根取 SAI_PRIVATE，缺省为与公开仓同级的 SAI-private。"""
+    root = Path(os.environ.get("SAI_PRIVATE") or Path(__file__).resolve().parents[3].parent / "SAI-private")
     f = root / name
     if not f.is_file():
         return None
