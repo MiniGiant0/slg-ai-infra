@@ -165,6 +165,7 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 
 <h3>入口</h3>
 <ul>
+<li>与 <code>rule-change</code> 接力：<code>rule-change</code> 改规则本身，本技能按已定规则整改已有内容。<code>rule-change</code> 末步判新规则是否要求已有内容合规，要求的问用户现在接本技能还是登记到总步骤末尾；本技能另保留独立入口，接清理决定、普查发现等不经改规则的来源。本技能遇改义或规则歧义的条目交回 <code>rule-change</code>。</li>
 <li>回溯：新规则要求已有成品具备某性质，或有明确的清理决定，才盘存量；只约束今后某个动作的，到此为止。两种解释都有依据时按歧义交用户。</li>
 <li>轻量直改门槛（推测）：位置能列全、同一文件不超过 3 处、单一机械动作、无跨文件引用和改义，同时满足才直接改；已有精确检查证实零命中则关闭。</li>
 <li>只处理规则文档及其检查配套；代码、数据表、美术资源退出（N4）。</li>
@@ -318,6 +319,7 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 <thead><tr><th>规则</th><th>改什么</th><th>来源</th><th>状态</th></tr></thead>
 <tbody>
 <tr><td>P17 定业务边界与架构</td><td>真实场景改由 Claude 和 Codex 审定：无分歧 Claude 直接定，有分歧交流最多 2 轮后 Claude 定，有歧义交用户；进度汇报照列场景清单，不阻塞；自下一个任务起执行</td><td>用户提出场景审核交给 Claude 和 Codex，定法同本页 D3、D5；适用范围用户回复2：改全局偏好，先登记、稍后走 rule-change</td><td>待改</td></tr>
+<tr><td>F3·rule-change 末步</td><td>提交后加一步：判新规则是否要求已有内容合规；要求的，问用户现在接规则存量整改技能，还是登记到《通用层搭建》总步骤末尾稍后做；不自动开跑</td><td>用户提出把存量整改放到 rule-change 最后一步；用户回复1：接力，存量整改技能保留独立入口</td><td>待改</td></tr>
 </tbody>
 </table>
 </section>
