@@ -78,14 +78,14 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 <article data-export>
 <h1>#1 方案页历史清理（F5）</h1>
 <section class="meta">
-<p>状态：进行中，第 1～3 步 Codex 已出案，判定标准已确认；第 4 步分类交 Codex。</p>
+<p>状态：进行中，清理已完成，待做防复发与收尾。</p>
 <p>本页负责《通用层搭建》总步骤第 ④ 步的方案与推进；所依据的规则是宪章《方案页》F5。任务类型「规则存量整改」的推进步骤先在本任务手动跑一遍，跑完再沉淀成模板，归总步骤第 ⑬ 步。</p>
 </section>
 <div class="tabs" data-noexport><button type="button" data-for="plan" class="on">方案</button><button type="button" data-for="progress">推进步骤</button><button type="button" data-for="review">审查清单</button></div>
 <section id="plan" class="tab">
 
 <h2>一、任务类型：规则存量整改</h2>
-<p>新规则生效后，把已有内容批量改到合规。同类任务：总步骤 ⑤ 宪章去掉项目引用、⑨ 规则 ID 前缀统一；已完成的 F4（步骤列表统一主题样式）也属此类。旧 noidle-mode 路由表无对应模板，最接近 <code>rule-change</code>。</p>
+<p>新规则生效后，把已有内容批量改到合规。同类任务：总步骤 ⑤ 宪章去掉项目引用、⑨ 规则 ID 前缀统一；F4（步骤列表统一主题样式）也属此类。旧 noidle-mode 路由表无对应模板，最接近 <code>rule-change</code>。</p>
 
 <h2>二、推进步骤与各步防什么</h2>
 <table>
@@ -134,11 +134,11 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 <li class="st-done">定范围（Codex 出，Claude 审）。<strong>完成：11 个文件，约 2,566 行</strong></li>
 <li class="st-done">定判定标准（Codex 出，Claude 审，用户确认）。<strong>完成：五类判据；旧系统事例留教训与借鉴，执行明细有所有者的改指针，类比留、完成经过删</strong></li>
 <li class="st-done">机器盘点与反向抽检（Codex 写，Claude 抽检）。<strong>完成：候选 130 条；抽检 44 块漏网 0；Claude 另加模式复扫，新增命中 8 处均非历史</strong></li>
-<li class="st-doing">分类（Codex 出，Claude 审）。<strong>进行中</strong></li>
-<li class="st-todo">用户定版。<strong>待开始</strong></li>
-<li class="st-todo">执行：改源 HTML，导出 md。<strong>待开始</strong></li>
-<li class="st-todo">验证：重扫对账、diff 审计、pre-commit。<strong>待开始</strong></li>
-<li class="st-todo">防复发：扫描脚本接进提交检查。<strong>待开始</strong></li>
+<li class="st-done">分类（Codex 出，Claude 审）。<strong>完成：删 2、移 5、改写 5、保留 118，两轮沟通无剩余分歧</strong></li>
+<li class="st-done">用户定版。<strong>完成</strong></li>
+<li class="st-done">执行：改源 HTML，导出 md。<strong>完成：6 个源页</strong></li>
+<li class="st-done">验证：重扫对账、diff 审计、pre-commit。<strong>完成：保留项全部仍在、无意外命中；diff 只含定版改动</strong></li>
+<li class="st-next">防复发：扫描脚本接进提交检查。<strong>下一步</strong></li>
 <li class="st-todo">收尾：提交、更新总步骤状态，经验写回第三节。<strong>待开始</strong></li>
 </ol>
 </section>

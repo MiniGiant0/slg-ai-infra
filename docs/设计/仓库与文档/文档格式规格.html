@@ -121,11 +121,11 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 <tr><td>执行生成</td><td>任务执行后产出或修改的工程文件，有自己的生命周期；不是某一页 HTML 的另一种格式</td><td>对策.json、钩子代码、任务卡</td><td>每个条目记来源规则 ID 与任务 ID</td></tr>
 </tbody>
 </table>
-<p>来源：用户 2026-12-02「对策.json 他就是不能是 html 导出的，而是走任务生成的」。多页汇总进一个文件的情况一律属于执行生成，不属于导出。</p>
+<p>多页汇总进一个文件的情况一律属于执行生成，不属于导出。</p>
 
 <h2>五、目录与导出路径</h2>
 <ul>
-<li><code>设计/</code> 放方案页 HTML（人看、人和 AI 沟通），按功能分子文件夹；<code>规格/</code> 放导出的 md（AI 读）。两者是映射关系：<code>&lt;某处&gt;/设计/&lt;子路径&gt;.html</code> 导出到 <code>&lt;某处&gt;/规格/&lt;子路径&gt;.md</code>（用户 2026-12-02 定）。</li>
+<li><code>设计/</code> 放方案页 HTML（人看、人和 AI 沟通），按功能分子文件夹；<code>规格/</code> 放导出的 md（AI 读）。两者是映射关系：<code>&lt;某处&gt;/设计/&lt;子路径&gt;.html</code> 导出到 <code>&lt;某处&gt;/规格/&lt;子路径&gt;.md</code>。</li>
 <li>公开仓是 <code>docs/设计/</code> → <code>docs/规格/</code>；私有仓各项目是 <code>projects/&lt;项目&gt;/docs/设计/</code> → <code>projects/&lt;项目&gt;/docs/规格/</code>。</li>
 <li>工具定死位置的导出物（GitHub 首页 README.md、CLAUDE.md、SKILL.md 等）是例外：源 HTML 仍放 <code>设计/</code>，在 <code>&lt;head&gt;</code> 里用 <code>&lt;meta name="sai-export" content="仓库内相对路径"&gt;</code> 声明目标，不再生成映射路径下的 md。</li>
 <li>不是方案页的 HTML（如旧系统页面的快照）不放 <code>设计/</code>，放 <code>快照/</code> 等目录，不参与导出。</li>

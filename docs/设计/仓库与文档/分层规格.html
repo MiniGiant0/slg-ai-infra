@@ -99,10 +99,9 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 </ol>
 
 <h3>品类层</h3>
-<p>暂不设「品类」层（SLG 通用）：只有一个接入项目时分不清品类通用与项目独有，等第二个项目接入后再拆（用户 2026-12-02 定）。在此之前 <code>layer</code> 字段不接受该值。</p>
+<p>暂不设「品类」层（SLG 通用）：只有一个接入项目时分不清品类通用与项目独有，等第二个项目接入后再拆。在此之前 <code>layer</code> 字段不接受该值。</p>
 
 <h3>冲突时听谁的</h3>
-<p>用户 2026-12-02 定：</p>
 <ol>
 <li>通用层的红线最高。下层不写相反的话，只在通用层声明允许细化的地方细化。</li>
 <li>个人层与项目层冲突时：个人层写明「按项目规定办理」的事项听项目，其余听个人。</li>
@@ -110,7 +109,7 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 </ol>
 
 <h2>二、代码分三类</h2>
-<p>更正：原写「代码只在通用层」过宽（用户 2026-12-02 指出）。代码按下表分三类。</p>
+<p>代码按下表分三类。</p>
 <table>
 <thead><tr><th>类</th><th>例子</th><th>放在哪</th></tr></thead>
 <tbody>
@@ -157,7 +156,6 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 </ul>
 
 <h3>eval 题与答卷放哪</h3>
-<p>用户 2026-12-02 定：</p>
 <ul>
 <li>题挂在哪条规则上，就放在该规则所在层的 <code>eval/</code>；题里出现公仓禁入词的，改放私有仓。</li>
 <li>入库：题、每次运行的汇总；判为不过或有争议的题，答卷原文写进汇总一起入库。</li>
