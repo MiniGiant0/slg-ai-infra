@@ -172,7 +172,7 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 <li>收尾：标「已验证」；按仓列出增、删、改的文件，导出 md 标为生成物。（O12）</li>
 </ol>
 <p>批量复核（F3）：对修改规则表的「待改」行，逐行走第 2～8 步。</p>
-<h3>改动单格式（待确认）</h3>
+<h3>改动单格式</h3>
 <p>改动单只在对话里出，不落文件；批准后由修改规则表的「来源」列记录。</p>
 <ol>
 <li>来源：用户原话，或修改规则表的哪一行。</li>
@@ -183,6 +183,18 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 <li>结尾：「回复1：批准」「回复2：要改哪里」。</li>
 </ol>
 <p>收尾列出的实际文件清单与「预计文件表」逐行对照：多出来的、没改到的，都单独列出来。</p>
+<h3>文件清单（待确认）</h3>
+<table>
+<thead><tr><th>仓</th><th>文件</th><th>增／改</th><th>作用</th></tr></thead>
+<tbody>
+<tr><td>SAI</td><td><code>docs/设计/技能/rule-change.html</code></td><td>增</td><td>技能的源 HTML，用 <code>sai-export</code> 声明导出到 SKILL.md</td></tr>
+<tr><td>SAI</td><td><code>global/skills/rule-change/SKILL.md</code></td><td>增（生成物）</td><td>Claude、Codex 读的技能文件</td></tr>
+<tr><td>SAI</td><td><code>global/engine/docs/export_md.py</code></td><td>改</td><td>导出目标是 SKILL.md 时，第一行先写 frontmatter（name、description），「生成物」注释放到它后面</td></tr>
+<tr><td>SAI</td><td><code>global/eval/题/F3.json</code></td><td>增</td><td>行为题草稿，挂 F3：先出改动单再动手、只登记的分支、检测不过就撤回、收尾列文件并对照</td></tr>
+<tr><td>SAI</td><td>本页及其导出 md</td><td>改</td><td>推进步骤</td></tr>
+</tbody>
+</table>
+<p>技能步骤不带 <code>data-id</code>：它是 F3「改规则流程」的落地，题挂在 F3 上。不写辅助脚本：定位、检查有没有未提交的改动、列文件都用 git 和 grep。</p>
 
 <h2>四、待定</h2>
 <ul>
@@ -197,7 +209,7 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 <li class="st-done">调研旧系统改规则逻辑。<strong>完成：见「旧系统教训」</strong></li>
 <li class="st-done">确认范围：做什么、不做什么、对设计的要求。<strong>完成</strong></li>
 <li class="st-done">穷举 10 个以上真实场景，用户审。<strong>完成</strong></li>
-<li class="st-doing">由场景推导设计：操作集、技能步骤、改动单格式、辅助脚本。<strong>当前：改动单格式待确认</strong></li>
+<li class="st-doing">由场景推导设计：操作集、技能步骤、改动单格式、辅助脚本。<strong>当前：文件清单待确认</strong></li>
 <li class="st-todo">写技能文件与辅助脚本，挂题。<strong>待开始</strong></li>
 <li class="st-todo">试用：《通用层搭建》修改规则表里 G3、P19、F3 三行「待改」。<strong>待开始</strong></li>
 <li class="st-todo">F3 改完后，本页修改规则表逐行复核，收尾。<strong>待开始</strong></li>
