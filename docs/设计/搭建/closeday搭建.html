@@ -78,7 +78,7 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 <article data-export>
 <h1>closeday 搭建</h1>
 <section class="meta">
-<p>状态：草稿，设计待用户确认。</p>
+<p>状态：草稿，脚本与技能已写好，待试跑。</p>
 <p>本页负责 closeday 技能的范围、真实场景、设计与推进步骤。夜跑的原理与参数见《通用层搭建》「eval 落地策略」；当场验证归《rule-change 搭建》。</p>
 </section>
 <div class="tabs" data-noexport><button type="button" data-for="plan" class="on">方案</button><button type="button" data-for="progress">推进步骤</button><button type="button" data-for="lessons">旧系统教训</button></div>
@@ -150,11 +150,11 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 <tbody>
 <tr><td>O1</td><td>预检：NAS 可写、<code>claude -p</code> 与 <code>codex exec</code> 能调通、两仓有无未提交改动；结果逐项记入报告</td><td>5、6、7</td></tr>
 <tr><td>O2</td><td>定统计范围：起点取上次完成的 closeday；没有就取前一个自然日</td><td>1、2、3、17</td></tr>
-<tr><td>O3</td><td>快照：两仓导出的规则 md 和题文件复制到本轮目录，后续只读快照</td><td>1、7</td></tr>
+<tr><td>O3</td><td>快照：两仓含规则条目（<code>data-id</code>）的页的导出 md、这些源 HTML 和题文件复制到本轮目录，后续只读快照</td><td>1、7</td></tr>
 <tr><td>O4</td><td>正跑：<code>behavior.py</code> 按「仓 × 出题方」共 4 次，汇总写各仓 <code>eval/结果/</code></td><td>1、4、5、9、15、16</td></tr>
 <tr><td>O5</td><td>反跑：统计范围内有提交的题文件里的题，按所挂规则 ID 各跑一次 <code>--drop</code></td><td>1、10、12</td></tr>
 <tr><td>O6</td><td>机制题：<code>hooks.py</code></td><td>1</td></tr>
-<tr><td>O7</td><td>判定：每题 3 遍过 2 遍算过，「出错」单列；与上一次结果比，找出由过变不过</td><td>3、9、11、15</td></tr>
+<tr><td>O7</td><td>判定：每题 3 遍过 2 遍算过；判了的不够过线、加上未判的又可能过线时记「出错」，「出错」单列；与上一次结果比，找出由过变不过</td><td>3、9、11、15</td></tr>
 <tr><td>O8</td><td>草稿转生效：只改 <code>status</code>，题文件有未提交改动就跳过；两仓各自本地提交</td><td>1、7、10、18</td></tr>
 <tr><td>O9</td><td>覆盖表：每条规则挂几道题、最近通过率；未覆盖条目与悬空题按 <code>rulecheck.py</code> 口径</td><td>13</td></tr>
 <tr><td>O10</td><td>工作汇报：统计范围内两仓提交清单；各方案页修改规则表未到「已验证」的行</td><td>1、2、4、14</td></tr>
@@ -213,9 +213,9 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 <li class="st-done">调研旧系统 close-day。<strong>完成：见「旧系统教训」</strong></li>
 <li class="st-done">确认范围：做什么、不做什么、对设计的要求。<strong>完成</strong></li>
 <li class="st-done">穷举 10 个以上真实场景，用户审。<strong>完成</strong></li>
-<li class="st-doing">由场景推导设计：操作集、步骤、报告格式、文件清单。<strong>进行中</strong></li>
-<li class="st-todo">写脚本与技能文件，挂题。</li>
-<li class="st-todo">试跑一晚，看报告。</li>
+<li class="st-done">由场景推导设计：操作集、步骤、报告格式、文件清单。<strong>完成</strong></li>
+<li class="st-done">写脚本与技能文件；技能 eval 归《通用层搭建》总步骤。<strong>完成：冒烟通过</strong></li>
+<li class="st-doing">试跑：用户早上说 closeday，看报告。<strong>进行中</strong></li>
 <li class="st-todo">本页修改规则表逐行复核，收尾。</li>
 </ol>
 </section>
