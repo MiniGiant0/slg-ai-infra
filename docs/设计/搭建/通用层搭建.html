@@ -80,7 +80,7 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 <section class="meta">
 <p>状态：草案，待用户确认。标「建议」的条目是 Claude 依据旧系统数据提出的做法，未经用户裁定。</p>
 <p>生效：确认后起。本页负责通用层的搭建步骤、终点、维护与 eval 方法。</p>
-<p>来源：用户 2026-12-02「搭建 sai 的步骤，以及终点」「这个通用如何搭建，如何维护，如何 eval，结合之前的错误和 agent 现状全景」；推进步骤来自同日「你可以将全局偏好和通用宪章放进来……然后我们在讨论你这个 eval 的方法论是什么……以及其他模型在这个 eval 是如何配合的」；层的定义见《分层规格》。旧系统数据引自私有仓的旧系统全景快照（下文记为「全景:行号」）。</p>
+<p>层的定义见《分层规格》。旧系统数据引自私有仓的旧系统全景快照（下文记为「全景:行号」）。</p>
 <p>取代：Claude 记忆「串行一次一决」里记的步骤顺序，本页定版后改为指向本页。移出：原草稿终点-2（项目规则从私有仓加载）、终点-3（走通一个任务）依赖具体项目，不归本页；项目接入时另起页面，期限为第一个项目接入前。并存：交接页第三节也记了步骤状态，按用户同日「先不要去管交接页面」暂不处置。</p>
 </section>
 <div class="tabs" data-noexport><button type="button" data-for="plan" class="on">方案</button><button type="button" data-for="progress">推进步骤</button><button type="button" data-for="overall">总步骤</button><button type="button" data-for="evalplan">eval 落地策略</button></div>
@@ -176,7 +176,7 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 <h2>推进步骤</h2>
 <ol class="steps">
 <li class="st-done">把全局偏好和通用宪章原样放进 SAI，只放入、不切换加载。<strong>完成</strong></li>
-<li class="st-done">讨论 eval 方法论：eval 什么、怎么 eval。<strong>完成：见「eval 落地策略」《原理与落地使用方案》；零件已备齐（2026-12-02）</strong></li>
+<li class="st-done">讨论 eval 方法论：eval 什么、怎么 eval。<strong>完成：见「eval 落地策略」《原理与落地使用方案》；零件已备齐</strong></li>
 <li class="st-done">讨论其他模型在 eval 中怎么配合。<strong>完成：行为组交叉（Claude／Codex），DeepSeek 可作判分（P22）</strong></li>
 <li class="st-next">rule-change 技能：改规则的入口，调用 eval 当场验证（见总步骤）。<strong>下一个</strong></li>
 </ol>
@@ -188,8 +188,8 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 <li>中台收尾：目录树自测推送、写《中台》方案页。<strong>暂停，让位于推进步骤</strong></li>
 <li>文档生成规则：ID、任务卡、任务页模板。<strong>待开始</strong></li>
 <li>通用层平移：推进步骤 1 是它的开头。<strong>进行中</strong></li>
-<li>rule-change 技能（独立任务）：改规则的入口，调用 eval 的「当场验证」——用户与 AI 逻辑分析、写题或挂题、跑 rulecheck、登记修改规则表；即修改规则表 F3 行的「改规则流程」。<strong>待开始，eval 流程完成后再开</strong>（用户 2026-12-02「如果我要改规则，我直接调用 rule-change……eval 归 rule-change」）</li>
-<li>closeday 技能（独立任务）：对前一天的工作做总结和验收，第一项是夜跑全量行为题并出报告，报告含覆盖表（每条规则挂几道题、最近通过率、未覆盖条目）；另起方案页，先定做什么、不做什么，穷举真实场景请用户审，再设计。<strong>待开始，eval 流程完成后再开</strong>（用户 2026-12-02「closeday 是一个独立任务，你不要在一个任务中间插入进来」）</li>
+<li>rule-change 技能（独立任务）：改规则的入口，调用 eval 的「当场验证」——用户与 AI 逻辑分析、写题或挂题、跑 rulecheck、登记修改规则表；即修改规则表 F3 行的「改规则流程」。<strong>待开始，eval 流程完成后再开</strong></li>
+<li>closeday 技能（独立任务）：对前一天的工作做总结和验收，第一项是夜跑全量行为题并出报告，报告含覆盖表（每条规则挂几道题、最近通过率、未覆盖条目）；另起方案页，先定做什么、不做什么，穷举真实场景请用户审，再设计。<strong>待开始，eval 流程完成后再开</strong></li>
 </ol>
 </section>
 <section id="evalplan" class="tab">
@@ -201,12 +201,11 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 <li>一题测一条规则防的一类错：场景输入 → 期望行为。</li>
 <li>题来自真实犯过的错，不凭空编。</li>
 <li>机制题测钩子，确定判定；行为题测模型，跑多次看通过率。</li>
-<li>行为组交叉：一家出题、另一家答，出题方判分；钩子组两家都测（见「宪章与全局偏好」第四节，用户 2026-12-02 定）。</li>
+<li>行为组交叉：一家出题、另一家答，出题方判分；钩子组两家都测（见「宪章与全局偏好」第四节）。</li>
 <li>题是数据，存 JSON，不写进 HTML（《文档格式规格》第三节第 2 条）；本页只写方法和格式。</li>
 </ol>
 
 <h3>二、两道检查：当场验证、夜跑检查</h3>
-<p>自 2026-12-02 起取代原「五个关卡」。来源：用户 2026-12-02「调用模型检查太慢了，无法接受」；「当场逻辑分析 + 脚本过了就算验证通过，夜跑就属于检查验证……如果过了，那就没问题，否则那就要在 closeday 结束的报告给出结论」。</p>
 <table>
 <thead><tr><th>检查</th><th>什么时候</th><th>做什么</th><th>结论</th></tr></thead>
 <tbody>
@@ -216,7 +215,7 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 </table>
 
 <h3>三、以后怎么检查</h3>
-<p>eval 分两种（用户 2026-12-02）：改规则时的「当场验证」（用户与 AI 分析加脚本），由 rule-change 技能执行；需要调模型的「夜跑检查」，由 closeday 技能执行。两个技能是独立任务（见总步骤），建成前手动做。</p>
+<p>eval 分两种：改规则时的「当场验证」（用户与 AI 分析加脚本），由 rule-change 技能执行；需要调模型的「夜跑检查」，由 closeday 技能执行。两个技能是独立任务（见总步骤），建成前手动做。</p>
 <table>
 <thead><tr><th>时机</th><th>跑什么</th><th>拦不拦</th></tr></thead>
 <tbody>
@@ -240,7 +239,7 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 </section>
 <section id="ev1" class="subtab">
 <h3>一、目标与范围</h3>
-<p>先用通用宪章和全局偏好两份规则，把 eval 全流程跑通一遍，流程定版后再扩到其他规则（用户 2026-12-02「我们先跑通这两款全流程再去跑后面剩下的」）。</p>
+<p>先用通用宪章和全局偏好两份规则，把 eval 全流程跑通一遍，流程定版后再扩到其他规则。</p>
 <table>
 <thead><tr><th>组</th><th>条目</th><th>题型</th></tr></thead>
 <tbody>
@@ -258,7 +257,7 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 <tr><td>场景-1</td><td>宪章新加一条规则</td><td>没挂题拦提交；挂了题当场做逻辑分析加脚本检测（《原理与落地使用方案》第二节）</td></tr>
 <tr><td>场景-2</td><td>全局偏好改了一条的措辞</td><td>当场逻辑分析加脚本检测；挂在这条上的题由当晚夜跑重跑</td></tr>
 <tr><td>场景-3</td><td>某条规则撤出</td><td>题不删，继续跑，防止旧错复发</td></tr>
-<tr><td>场景-4</td><td>用户当场纠正一次新错（如 2026-12-02「不要做我没有要求做的事情」）</td><td>先把这次错写成题并确认能复现，再改规则</td></tr>
+<tr><td>场景-4</td><td>用户当场纠正一次新错（如「不要做我没有要求做的事情」）</td><td>先把这次错写成题并确认能复现，再改规则</td></tr>
 <tr><td>场景-5</td><td>题本身写错（期望行为不对）</td><td>改题留修改记录（谁、何时、为什么），旧结果作废重跑</td></tr>
 <tr><td>场景-6</td><td>答题方对判分有异议</td><td>交用户裁定，裁定写回题的判定说明</td></tr>
 <tr><td>场景-7</td><td>模型升级（如 Claude 换版本）</td><td>全量重跑，按模型版本对比结果</td></tr>
@@ -315,7 +314,7 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 <tr><td>答卷落 NAS</td><td>标准输出写入归档目录</td><td><code>-o</code> 写入归档目录</td></tr>
 </tbody>
 </table>
-<p>验证记录（2026-12-02）：隔离后两家都答不出现行规则里的内容；注入全局偏好后，问「用户做游戏开发多少年」两家都答 15，删掉 P11 后两家都答「不知道」；答卷已写入 NAS 归档目录。已知问题：本机 Claude 登录约 2026-12-04～07 到期，到期后 <code>claude -p</code> 跑不了，需用户重新登录。</p>
+<p>已验证：隔离后两家都读不到现行规则；注入规则、删掉一条两种情况都生效。已知问题：本机 Claude 登录约 2026-12-04～07 到期，到期后 <code>claude -p</code> 跑不了，需用户重新登录。</p>
 
 <h3>六、题的增、删、改</h3>
 <table>
@@ -337,8 +336,8 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 <li class="st-done">行为组·一：Claude 出题给 Codex 答，题目先给用户确认。结果存作基线，不再定过线。<strong>完成：基线 10 题 30 次，判分 26 次全过、0 不过，4 次作答超时未判（Q-105 两次，Q-102、Q-109、Q-111 各一次）；Q-104 本轮忽略</strong></li>
 <li class="st-done">写当场验证的脚本检测（《原理与落地使用方案》第二节），接进两仓提交检查。<strong>完成：<code>global/engine/eval/rulecheck.py</code>，两仓 pre-commit 已接，反例能拦</strong></li>
 <li class="st-done">行为组·二：Codex 出题给 Claude 答（外发已授权），手动跑一次，结果存作基线。<strong>完成：基线 11 题 33 次，Codex 判分、0 超时；9 题 3/3；Q-201 0/3（用户裁定 P19 优先，属真问题，G3、P19 待改）；Q-211 1/3 按新判定说明（范围外直接相关事项提议并请确认算通过）待夜跑重判</strong></li>
-<li class="st-done">结果入库，生成覆盖表。<strong>完成：入库随每次运行完成（两仓 <code>eval/结果/</code>）；覆盖表并入 closeday 报告（用户 2026-12-02 回复1），未覆盖清单现由 rulecheck 每次提交打印</strong></li>
-<li class="st-todo">复盘流程，定版方法论，再决定扩到哪些规则。<strong>已取消：扩展覆盖移交 rule-change 技能，建成后用它逐条补题（用户 2026-12-02）；eval 推进步骤到此完成</strong></li>
+<li class="st-done">结果入库，生成覆盖表。<strong>完成：入库随每次运行完成（两仓 <code>eval/结果/</code>）；覆盖表并入 closeday 报告，未覆盖清单现由 rulecheck 每次提交打印</strong></li>
+<li class="st-todo">复盘流程，定版方法论，再决定扩到哪些规则。<strong>已取消：扩展覆盖移交 rule-change 技能，建成后用它逐条补题；eval 推进步骤到此完成</strong></li>
 </ol>
 
 <h3>八、待定</h3>
