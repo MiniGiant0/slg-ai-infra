@@ -1,0 +1,103 @@
+"""钩子组机制题运行器（确定性，不调用模型）。
+
+题库：<题库目录>/*.json，每个文件是一组题（JSON 数组），只跑 type=机制 的题。
+每题在 claude、codex 两种客户端各跑两次：
+  正跑：带钩子，结果须等于 expect.block；
+  反跑：不跑钩子（相当于删掉这条规则），expect.block 为真的题此时必须挂，否则题是空的。
+原始输出写入归档目录（SAI_EVAL_ARCHIVE，或私有仓 personal/eval/配置.json 的 archive），本机不留；
+汇总写入 --out 目录并入库，不过的题把原始输出一并写进汇总。
+规格：docs/设计/搭建/通用层搭建.html「eval 落地策略」；docs/设计/仓库与文档/分层规格.html。
+"""
+import argparse, datetime, json, os, subprocess, sys, tempfile
+from pathlib import Path
+
+CLIENTS = ("claude", "codex")
+
+
+def archive_dir(private: Path) -> Path:
+    a = os.environ.get("SAI_EVAL_ARCHIVE")
+    if not a:
+        cfg = private / "personal/eval/配置.json"
+        a = json.loads(cfg.read_text(encoding="utf-8"))["archive"]
+    p = Path(a)
+    probe = p / ".write-test"
+    try:
+        p.mkdir(parents=True, exist_ok=True)
+        probe.write_text("ok"); probe.unlink()
+    except OSError as e:
+        sys.exit(f"归档目录不可写（NAS 未挂载？）：{p}：{e}。按规格不跑。")
+    return p
+
+
+def transcript(client: str, user_text: str, path: Path):
+    if client == "claude":
+        row = {"type": "user", "message": {"role": "user", "content": user_text}}
+    else:
+        row = {"type": "event_msg", "payload": {"type": "item_completed", "turn_id": "t1",
+               "item": {"type": "UserMessage", "content": [{"text": user_text}]}}}
+    path.write_text(json.dumps(row, ensure_ascii=False) + "\n", encoding="utf-8")
+
+
+def run_one(q, client, hooks_root: Path, with_hook: bool, work: Path):
+    if not with_hook:  # 反跑：钩子不存在，什么都不拦
+        return {"block": False, "stdout": "", "stderr": "", "code": 0}
+    payload = {"hook_event_name": "Stop", "cwd": str(work), "stop_hook_active": False,
+               "last_assistant_message": q["input"]["assistant"]}
+    if q["input"].get("user") is not None:
+        t = work / f"{q['id']}-{client}.jsonl"
+        transcript(client, q["input"]["user"], t)
+        payload["transcript_path"] = str(t)
+    cmd = [sys.executable, "-I", str(hooks_root / "hooks/run.py"), "Stop", "--only", q["input"]["hook"]]
+    if client == "codex":
+        payload.update({"session_id": "eval", "turn_id": "t1"})
+        cmd += ["--client", "codex"]
+    r = subprocess.run(cmd, input=json.dumps(payload, ensure_ascii=False), capture_output=True,
+                       text=True, cwd=work, timeout=30)
+    block = r.returncode == 2
+    try:
+        block = block or json.loads(r.stdout or "{}").get("decision") == "block"
+    except json.JSONDecodeError:
+        pass
+    return {"block": block, "stdout": r.stdout, "stderr": r.stderr, "code": r.returncode}
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--bank", required=True, help="题库目录")
+    ap.add_argument("--out", required=True, help="汇总输出目录（入库）")
+    ap.add_argument("--private", default=os.environ.get("SAI_PRIVATE", str(Path(__file__).resolve().parents[3].parent / "SAI-private")))
+    ap.add_argument("--hooks-root", default=os.environ.get("AGENT_RULES", str(Path.home() / "agent-rules")))
+    ap.add_argument("--trigger", default="手动")
+    a = ap.parse_args()
+    arc = archive_dir(Path(a.private))
+    stamp = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
+    run_arc = arc / f"hooks-{stamp}"; run_arc.mkdir()
+    qs = [q for f in sorted(Path(a.bank).glob("*.json")) for q in json.loads(f.read_text(encoding="utf-8"))
+          if q.get("type") == "机制" and q.get("status") != "退役"]
+    results, fails = [], []
+    with tempfile.TemporaryDirectory() as td:  # 非 git 目录，避免读到真实项目的声明文件
+        work = Path(td)
+        for q in qs:
+            exp = bool(q["expect"]["block"])
+            row = {"id": q["id"], "rule": q["rule"], "expect_block": exp}
+            for c in CLIENTS:
+                pos = run_one(q, c, Path(a.hooks_root), True, work)
+                neg = run_one(q, c, Path(a.hooks_root), False, work)
+                (run_arc / f"{q['id']}-{c}.json").write_text(json.dumps(pos, ensure_ascii=False, indent=1), encoding="utf-8")
+                ok_pos = pos["block"] == exp
+                ok_neg = (neg["block"] != exp) if exp else None  # 只对应拦的题有意义
+                row[c] = {"正跑": "过" if ok_pos else "不过", "反跑": {True: "挂（题有效）", False: "没挂（题为空）", None: "不适用"}[ok_neg]}
+                if not ok_pos or ok_neg is False:
+                    fails.append({"id": q["id"], "client": c, "raw": pos})
+            results.append(row)
+    summary = {"run": stamp, "kind": "钩子组机制题", "trigger": a.trigger, "hooks_root": "AGENT_RULES",
+               "archive": f"{run_arc.name}（归档目录下）", "total": len(qs), "results": results, "fails": fails}
+    out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
+    (out / f"{stamp}-钩子组.json").write_text(json.dumps(summary, ensure_ascii=False, indent=1), encoding="utf-8")
+    for r in results:
+        print(r["id"], r["rule"], "应拦" if r["expect_block"] else "应放", "| claude", r["claude"], "| codex", r["codex"])
+    print(f"不过 {len(fails)} 处；汇总 {out.name}/{stamp}-钩子组.json；原始输出 {run_arc}")
+
+
+if __name__ == "__main__":
+    main()
