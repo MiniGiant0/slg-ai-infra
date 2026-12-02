@@ -63,6 +63,7 @@ tbody tr:hover td{background:rgba(232,160,127,.07)}
 @media (max-width:1319px){#toc{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin:12px 0}#toc:not(.open) a{display:none}#toc .t{cursor:pointer;margin:0}}
 /* 状态：全站统一 */
 .st-done{--c:var(--done)}.st-doing{--c:var(--doing)}.st-next{--c:var(--next)}.st-todo{--c:var(--todo)}.st-bad{--c:var(--bad)}
+td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 .steps{list-style:none;counter-reset:st;padding:0;margin:16px 0}
 .steps li{counter-increment:st;position:relative;margin:0 0 14px;padding:12px 14px 12px 58px;border:1px solid var(--line);border-left:4px solid var(--c);border-radius:8px;background:var(--panel)}
 .steps li::before{content:counter(st);position:absolute;left:14px;top:50%;transform:translateY(-50%);width:28px;height:28px;border-radius:50%;border:2px solid var(--c);color:var(--c);display:flex;align-items:center;justify-content:center;font-weight:600;font-size:14px}
@@ -360,7 +361,7 @@ tbody tr:hover td{background:rgba(232,160,127,.07)}
 <tr><td>P13</td><td>改为每条回复结尾必须给下一步选项；删「项目有决策席位时」与「下一步另说」</td><td>用户「应该是任何回复只要不含回复1就拦，即强制要求 ai 根据当前进度给出下一步」</td><td>已改</td></tr>
 <tr><td>P14、P16</td><td>删除，编号退役</td><td>用户「删除 p14，p16 这都是之前的老规则了」</td><td>已改</td></tr>
 <tr><td>全局偏好说明栏</td><td>改动历史换成指向本表的指针，清掉「席位」字样</td><td>用户「检查全局偏好，将席位删除干净」</td><td>已改</td></tr>
-<tr><td>F4（拟）</td><td>新增「方案页统一主题」：主题唯一源 <code>global/engine/docs/theme.css</code>、<code>theme.js</code>，由脚本内联进各页</td><td>用户「添加一个新的规则到方案页……生成一个主题……通过了定版到方案页规则」；判断标准用户回复 1 确认</td><td>待改（本页为样板，通过后写入）</td></tr>
+<tr><td>F4</td><td>新增「方案页统一主题」：主题唯一源 <code>global/engine/docs/theme.css</code>、<code>theme.js</code>，由脚本内联进各页</td><td>用户「添加一个新的规则到方案页……生成一个主题……通过了定版到方案页规则」；判断标准用户回复 1 确认</td><td>已改（2026-12-02 写入宪章《方案页》F4；其余 8 页已套主题，两仓 pre-commit 加主题核对）</td></tr>
 <tr><td>文档格式规格·一</td><td>加指向宪章《方案页》的指针</td><td>随 F1～F3</td><td>已改</td></tr>
 </tbody>
 </table>
