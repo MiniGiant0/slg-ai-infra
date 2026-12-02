@@ -121,7 +121,7 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 <table>
 <thead><tr><th>模式</th><th>是什么</th><th>例子</th><th>怎么追溯</th></tr></thead>
 <tbody>
-<tr><td>导出</td><td>同一份内容换格式，脚本一一对应、结果确定</td><td>规格 md、README、将来的 SKILL.md、CLAUDE.md</td><td>导出物第一行写明源 HTML</td></tr>
+<tr><td>导出</td><td>同一份内容换格式，脚本一一对应、结果确定</td><td>规格 md、README、将来的 SKILL.md、CLAUDE.md</td><td>导出物第一行写明源 HTML；SKILL.md 第一行是 frontmatter（name、description，取自 <code>&lt;meta name="sai-skill-description"&gt;</code>），生成物声明紧随其后</td></tr>
 <tr><td>执行生成</td><td>任务执行后产出或修改的工程文件，有自己的生命周期；不是某一页 HTML 的另一种格式</td><td>对策.json、钩子代码、任务卡</td><td>每个条目记来源规则 ID 与任务 ID</td></tr>
 </tbody>
 </table>
@@ -141,7 +141,7 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 <li>导出用确定性脚本 <code>global/engine/docs/export_md.py</code>，不用 AI 转写（依据：AI 转写结果不稳定，会漏项）。</li>
 <li>只导出 <code>&lt;article data-export&gt;</code> 里的内容；带 <code>data-noexport</code> 的元素整块跳过（页签按钮、图等）。</li>
 <li>导出区只允许简单标签：标题 h1～h4、段落、列表、表格、代码、引用、分隔线，以及行内的加粗、斜体、代码、链接、图片、span；出现其他标签（svg、script、button 等）脚本报错，不静默丢弃。</li>
-<li>导出的 md 第一行是生成物声明，写明源 HTML。</li>
+<li>导出的 md 第一行是生成物声明，写明源 HTML；SKILL.md 例外，见第四节。</li>
 <li>两仓 pre-commit 运行 <code>export_md.py --check</code>：md 与重新导出的结果不一致，或没有生成物声明（手写 md），拦提交。</li>
 <li>改文档的唯一做法：改源 HTML → 运行导出 → 一起提交。</li>
 </ul>
