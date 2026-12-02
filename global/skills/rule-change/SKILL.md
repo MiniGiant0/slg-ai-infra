@@ -7,7 +7,7 @@ description: "改规则：用户说「rule-change ＋要改的规则」时使用
 
 # rule-change：改规则
 
-用户说「rule-change ＋要改的规则」时使用。一次改动走完下面 8 步；设计见《rule-change 技能》方案页。
+用户说「rule-change ＋要改的规则」时使用。一次改动走完下面 8 步；设计见《rule-change 搭建》方案页。
 
 ## 找仓
 

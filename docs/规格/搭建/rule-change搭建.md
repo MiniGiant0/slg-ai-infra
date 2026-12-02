@@ -1,6 +1,6 @@
-<!-- 生成物：由 docs/设计/搭建/rule-change.html 导出，勿手改。改源 HTML 后运行 python3 -I global/engine/docs/export_md.py -->
+<!-- 生成物：由 docs/设计/搭建/rule-change搭建.html 导出，勿手改。改源 HTML 后运行 python3 -I global/engine/docs/export_md.py -->
 
-# rule-change 技能
+# rule-change 搭建
 
 状态：草案，范围与真实场景已确认，设计待确认。标「建议」的条目是 Claude 依据旧系统数据提出的做法，未经用户裁定。
 
@@ -157,3 +157,4 @@
 |---|---|---|---|
 | 文档格式规格·四 | 「导出物第一行写明源 HTML」加例外：SKILL.md 第一行是 frontmatter，生成物声明紧随其后；`export_md.py` 已按此实现 | 用户回复1：先登记、脚本现在改，条文由 rule-change 第一批试用时改；rule-change 改动单用户回复1 批准（同步改导出规则「第一行是生成物声明」一句） | 已验证 |
 | F3·rule-change 第 5 步 | 登记时同一改动已有「待改」行的，改那一行，不另加行；挂 Q-117 | G3、P19、F3 试用发现；rule-change 改动单用户回复1 批准 | 已验证 |
+| F3·rule-change 开头说明 | 方案页指针改为《rule-change 搭建》；方案页改名为 `rule-change搭建.html` | 用户回复1：和《通用层搭建》命名一致；rule-change 改动单用户回复1 批准 | 已验证 |
