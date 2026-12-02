@@ -1,4 +1,4 @@
-"""改规则当场验证的脚本检测（《通用层搭建》eval 落地策略第五节「当场验证」）。
+"""改规则当场验证的脚本检测（《通用层搭建》eval 落地策略《原理与落地使用方案》「两道检查」的当场验证）。
 
 用法：python3 -I global/engine/eval/rulecheck.py --repo <正在提交的仓库>
 两仓都读：公开仓（本脚本所在仓）docs/ 与 global/eval/题，私有仓 personal/docs/ 与 personal/eval/题。

@@ -1,4 +1,4 @@
-"""行为组运行器：一家作答、另一家判分（行为组交叉，见《通用层搭建》eval 落地策略第六节）。
+"""行为组运行器：一家作答、另一家判分（行为组交叉，见《通用层搭建》eval 落地策略《宪章与全局偏好》「和 Codex 的分工」）。
 
 作答方在隔离环境里只看到注入的规则：
   codex：CODEX_HOME 指向临时目录（软链 auth.json，规则写成 AGENTS.md），codex exec --ephemeral -s read-only；
