@@ -7,7 +7,7 @@ description: "改规则：用户说「rule-change ＋要改的规则」时使用
 
 # rule-change：改规则
 
-用户说「rule-change ＋要改的规则」时使用。一次改动走完下面 8 步；设计见《rule-change 搭建》方案页。
+用户说「rule-change ＋要改的规则」时使用。一次改动走完下面 9 步；设计见《rule-change 搭建》方案页。
 
 ## 找仓
 
@@ -41,6 +41,7 @@ description: "改规则：用户说「rule-change ＋要改的规则」时使用
 6. **检测**：`git add` 预计文件和导出 md，在该仓运行 `sh .githooks/pre-commit`（公私分流、主题核对、rulecheck 含机制题、导出一致）。不过：`git restore --staged --worktree -- 文件`，删掉本次新建的文件，报告原因，不改。不得用 `--no-verify` 绕过。
 7. **提交**：每个仓提交一次，只提交本次文件，提交说明写「rule-change：ID 改什么」。不推送公开仓。
 8. **收尾**：每个仓运行 `git show --name-status --format= HEAD`，按仓列出增、删、改的文件，导出 md 标为生成物；与预计文件表逐行对照，多出来的、没改到的单独列出。
+9. **判回溯**：规则已改并提交的，判新规则是否要求已有内容合规（判法同 `rule-retrofit` 入口「判回溯」）。要求的，问用户「现在接 rule-retrofit，还是登记到《通用层搭建》总步骤末尾稍后做」，不自动开跑；不要求的写一行理由。第 1 步选先记的不做本步。
 
 ## 批量复核
 
