@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="sai-export" content="docs/规格/文档格式规格.md">
+<title>文档格式规格</title>
+<style>
+:root{--bg:#17161a;--fg:#ebe8e1;--sub:#a09b92;--line:#35333a;--card:#1f1e23;--acc:#e39a78;--note:#edc77c;--green:#8fc9a0}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--fg);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;line-height:1.7;font-size:15px}
+main{max-width:1000px;margin:0 auto;padding:24px 16px 64px}
+h1{font-size:24px;margin:0 0 6px}
+h2{font-size:18px;margin:32px 0 10px;padding-bottom:6px;border-bottom:1px solid var(--line);color:var(--acc)}
+h3{font-size:15px;margin:20px 0 6px}
+.meta{color:var(--sub);font-size:13px}
+.meta p{margin:2px 0}
+table{border-collapse:collapse;width:100%;margin:10px 0;display:block;overflow-x:auto}
+th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--card);white-space:nowrap}
+code{background:var(--card);padding:1px 5px;border-radius:4px;font-size:.92em}
+pre{background:var(--card);padding:12px;border-radius:6px;overflow:auto}
+pre code{padding:0;background:none}
+li{margin:3px 0}
+</style>
+</head>
+<body>
+<main>
+<article data-export>
+<h1>文档格式规格</h1>
+<section class="meta">
+<p>生效：自 2026-12-02 起，适用于 SAI 公开仓与私有仓的全部文档。</p>
+<p>来源：用户 2026-12-02 串行推进第 1 步的讨论与定版：「方案页就是 html……人确认后由 ai 转出工程需要的文档」「分 2 种，一个是系统性、规则型方案页，还有一种是任务型方案页」「数据文件不应该放到 html，或者以 html 为基础」「bug 我认为就是一个 html 任务卡」；同日补充「中台看到的文档都是 html 格式……md 文件是从 html 导出生成的，人不能改 md 文件」。任务卡字段分两类、子任务不配页面、导出用脚本由 zeus 提出，用户定版时一并确认。</p>
+<p>取代：旧系统「一份任务 JSON 同时给人和 AI 看、由脚本渲染成任务页」以及「md 与 html 两份并存」的做法；本仓原有的 md 版规格（改为由本页导出）。</p>
+</section>
+
+<h2>一、出发点</h2>
+<ul>
+<li>人和 AI 在<strong>方案页</strong>（HTML）上沟通，方案页记录双方确认的结论，主要给人看。</li>
+<li>人确认后，从方案页<strong>转出</strong>工程需要的文件给 AI 读。转出只改有变动的部分。</li>
+<li>出问题时回到方案页：先改方案页、人确认，再同步转出件。</li>
+<li>人只读、只改 HTML；md 一律是生成物，人不改 md。</li>
+</ul>
+
+<h2>二、文档分类</h2>
+<table>
+<thead><tr><th>类</th><th>给谁</th><th>格式</th><th>所有者与流向</th></tr></thead>
+<tbody>
+<tr><td>规则型方案页</td><td>人（AI 参与讨论）</td><td>HTML，可转出的条目带固定 ID</td><td>所有者。人确认后增量转出</td></tr>
+<tr><td>规则转出件</td><td>AI</td><td>JSON 或 md</td><td>从规则型方案页同步，不手改；记来源 ID 与指纹，过期被拦</td></tr>
+<tr><td>任务型方案页（含 bug）</td><td>人</td><td>HTML，套固定模板</td><td>任务目标、范围、验收标准、结论的所有者；引用规则只写规则 ID，不抄规则内容</td></tr>
+<tr><td>任务卡</td><td>AI</td><td>JSON</td><td>转出字段（目标、范围、验收标准、步骤）从任务页同步，不手改；运行字段（状态、执行记录、证据）所有者是任务卡本身，不回写 HTML</td></tr>
+<tr><td>子任务</td><td>AI</td><td>JSON 任务卡</td><td>由任务页的步骤转出，不配 HTML 页</td></tr>
+<tr><td>运行数据</td><td>AI、中台</td><td>JSON 或日志</td><td>如 eval 每次运行的输出。脚本写入，中台展示；结论写回对应的任务页</td></tr>
+<tr><td>导出的 md</td><td>AI、GitHub 首页</td><td>md</td><td>由脚本从 HTML 导出的生成物，不手改（见第四节）</td></tr>
+</tbody>
+</table>
+
+<h2>三、规则</h2>
+<ol>
+<li><strong>每份内容只有一种源格式，给人看的源一律是 HTML。</strong>不再同时手写 md 与 html 两份。</li>
+<li><strong>数据不放进 HTML，也不以 HTML 为基础。</strong>列表、筛选、统计、闸门判定都读 JSON 字段，不从 HTML 或自由文本里用正则取数。</li>
+<li><strong>方案页的可转出条目带固定 ID</strong>（如 <code>data-id="M-12"</code>）。转出件的每个条目记来源：方案页路径、条目 ID、该条目内容的指纹。</li>
+<li><strong>增量同步。</strong>方案页改动后，脚本列出指纹变化的 ID；AI 只更新这些 ID 对应的转出条目；仍有指纹对不上的，检查拦截。</li>
+<li><strong>bug 先判归因。</strong>规则错：改规则型方案页，人确认后同步。实现错：改代码，规则页不动；bug 的任务页写明对应的规则 ID。</li>
+<li><strong>任务页用固定模板。</strong>AI 只填内容，不每次重新排版；bug 列表等由中台读任务卡生成。</li>
+<li><strong>中台只列 HTML。</strong>中台打开任务页时，从任务卡读状态、执行记录并叠加显示；叠加内容是中台的渲染视图，不入库，源文件改动时生成并缓存（Claude 定，依据：避免打开慢）。</li>
+</ol>
+
+<h2>四、md 导出</h2>
+<ul>
+<li>导出用确定性脚本 <code>global/engine/docs/export_md.py</code>，不用 AI 转写（依据：AI 转写结果不稳定，会漏项）。</li>
+<li>源 HTML 在 <code>&lt;head&gt;</code> 里用 <code>&lt;meta name="sai-export" content="仓库内相对路径.md"&gt;</code> 声明导出目标。</li>
+<li>只导出 <code>&lt;article data-export&gt;</code> 里的内容；带 <code>data-noexport</code> 的元素整块跳过（页签按钮、图等）。</li>
+<li>导出区只允许简单标签：标题 h1～h4、段落、列表、表格、代码、引用、分隔线，以及行内的加粗、斜体、代码、链接、图片、span；出现其他标签（svg、script、button 等）脚本报错，不静默丢弃。</li>
+<li>导出的 md 第一行是生成物声明，写明源 HTML。</li>
+<li>两仓 pre-commit 运行 <code>export_md.py --check</code>：md 与重新导出的结果不一致，或没有生成物声明（手写 md），拦提交。</li>
+<li>改文档的唯一做法：改源 HTML → 运行导出 → 一起提交。</li>
+</ul>
+
+<h2>五、待定</h2>
+<ul>
+<li>中台怎么展示方案页、任务页与运行数据：第 2 步（进行中）。</li>
+<li>方案页 ID 的编号方式、指纹算法、转出件字段、任务卡最小字段、任务页模板：第 3 步「文档生成规则」。</li>
+<li>手册、交接类文档归哪一类：第 3 步。</li>
+</ul>
+</article>
+</main>
+</body>
+</html>

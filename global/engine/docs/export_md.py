@@ -1,0 +1,282 @@
+#!/usr/bin/env python3
+"""HTML → md 导出（确定性脚本，不用 AI）。规格见 docs/规格/文档格式规格.html。
+
+- 源 HTML 用 <meta name="sai-export" content="<仓库内相对路径>.md"> 声明导出目标。
+- 只导出 <article data-export> 内的内容；带 data-noexport 的元素整块跳过。
+- 导出区只允许简单标签（见 BLOCK / INLINE）；遇到其他标签（svg、script、button 等）报错，不静默丢弃。
+- 导出的 md 第一行是生成物声明；--check 时重新导出比对，并拦下没有声明的手写 md。
+
+用法：
+  python3 -I export_md.py [--repo PATH]          # 导出全部
+  python3 -I export_md.py [--repo PATH] --check  # 只校验，不写文件；不一致退出 1
+"""
+from __future__ import annotations
+
+import argparse
+import os
+import re
+import sys
+from html.parser import HTMLParser
+from pathlib import Path
+
+HEADER = "<!-- 生成物：由 {src} 导出，勿手改。改源 HTML 后运行 python3 -I global/engine/docs/export_md.py -->"
+HEADER_RX = re.compile(r"^<!-- 生成物：由 (\S+) 导出")
+CONTAINER = {"section", "div", "header", "footer", "main", "article", "nav"}
+BLOCK = {"h1", "h2", "h3", "h4", "p", "ul", "ol", "li", "table", "thead", "tbody", "tr", "th", "td",
+         "pre", "blockquote", "hr"} | CONTAINER
+INLINE = {"strong", "b", "em", "i", "code", "a", "br", "span", "img", "small", "sup", "sub", "mark"}
+VOID = {"br", "hr", "img", "meta", "link", "input"}
+SKIP_DIRS = {".git", "__pycache__", "node_modules"}
+
+
+class ExportError(Exception):
+    pass
+
+
+class Node:
+    def __init__(self, tag, attrs, parent=None):
+        self.tag, self.attrs, self.parent, self.children = tag, dict(attrs), parent, []
+
+
+class Tree(HTMLParser):
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.root = Node("#root", [])
+        self.cur = self.root
+        self.meta_export = None
+
+    def handle_starttag(self, tag, attrs):
+        a = dict(attrs)
+        if tag == "meta" and a.get("name") == "sai-export":
+            self.meta_export = a.get("content")
+        n = Node(tag, attrs, self.cur)
+        self.cur.children.append(n)
+        if tag not in VOID:
+            self.cur = n
+
+    def handle_startendtag(self, tag, attrs):
+        self.handle_starttag(tag, attrs)
+        if tag not in VOID and self.cur.tag == tag:
+            self.cur = self.cur.parent
+
+    def handle_endtag(self, tag):
+        n = self.cur
+        while n is not self.root and n.tag != tag:
+            n = n.parent
+        if n is not self.root:
+            self.cur = n.parent
+
+    def handle_data(self, data):
+        self.cur.children.append(data)
+
+
+def find_article(n):
+    for c in n.children:
+        if isinstance(c, Node):
+            if c.tag == "article" and "data-export" in c.attrs:
+                return c
+            r = find_article(c)
+            if r:
+                return r
+    return None
+
+
+def inline(nodes, src, pre=False) -> str:
+    out = []
+    for c in nodes:
+        if isinstance(c, str):
+            out.append(c if pre else re.sub(r"\s+", " ", c))
+            continue
+        if "data-noexport" in c.attrs:
+            continue
+        t = c.tag
+        if t not in INLINE:
+            raise ExportError(f"{src}: 行内位置出现不支持的标签 <{t}>")
+        inner = inline(c.children, src, pre)
+        if pre:
+            out.append(inner)  # 代码块里不加任何 md 标记
+        elif t in ("strong", "b", "em", "i"):
+            # 首尾标点挪到标记外：CommonMark 里「**……。**不」认不出加粗
+            m = re.match(r"^(\W*)(.*?)(\W*)$", inner.strip(), re.S)
+            lead, core, tail = m.groups() if m else ("", inner.strip(), "")
+            mk = "**" if t in ("strong", "b") else "*"
+            out.append(f"{lead}{mk}{core}{mk}{tail}" if core else inner)
+        elif t == "code":
+            out.append(f"`{inner}`")
+        elif t == "a":
+            out.append(f"[{inner.strip()}]({c.attrs.get('href', '')})")
+        elif t == "br":
+            out.append(" ")
+        elif t == "img":
+            out.append(f"![{c.attrs.get('alt', '')}]({c.attrs.get('src', '')})")
+        else:
+            out.append(inner)
+    return "".join(out)
+
+
+def is_block(c) -> bool:
+    return isinstance(c, Node) and c.tag in BLOCK
+
+
+def blocks(n, src, depth=0) -> list[str]:
+    """返回 md 块列表（块之间空一行）。"""
+    out: list[str] = []
+    run: list = []
+
+    def flush():
+        txt = inline(run, src).strip()
+        if txt:
+            out.append(txt)
+        run.clear()
+
+    for c in n.children:
+        if isinstance(c, Node) and "data-noexport" in c.attrs:
+            continue
+        if not is_block(c):
+            if isinstance(c, Node) and c.tag not in INLINE:
+                raise ExportError(f"{src}: 导出区出现不支持的标签 <{c.tag}>（可加 data-noexport 跳过）")
+            run.append(c)
+            continue
+        flush()
+        t = c.tag
+        if t in CONTAINER:
+            out.extend(blocks(c, src, depth))
+        elif t in ("h1", "h2", "h3", "h4"):
+            out.append("#" * int(t[1]) + " " + inline(c.children, src).strip())
+        elif t == "p":
+            txt = inline(c.children, src).strip()
+            if txt:
+                out.append(txt)
+        elif t == "hr":
+            out.append("---")
+        elif t == "pre":
+            out.append("```\n" + inline(c.children, src, pre=True).strip("\n") + "\n```")
+        elif t == "blockquote":
+            inner = "\n\n".join(blocks(c, src, depth))
+            out.append("\n".join("> " + ln if ln else ">" for ln in inner.split("\n")))
+        elif t in ("ul", "ol"):
+            out.append(listing(c, src, depth))
+        elif t == "table":
+            out.append(table(c, src))
+        else:
+            raise ExportError(f"{src}: <{t}> 不能出现在这里")
+    flush()
+    return out
+
+
+def listing(n, src, depth) -> str:
+    lines = []
+    k = 0
+    for li in n.children:
+        if not isinstance(li, Node):
+            if str(li).strip():
+                raise ExportError(f"{src}: 列表里有游离文字")
+            continue
+        if li.tag != "li":
+            raise ExportError(f"{src}: 列表里出现 <{li.tag}>")
+        k += 1
+        mark = f"{k}." if n.tag == "ol" else "-"
+        head = [c for c in li.children if not (isinstance(c, Node) and c.tag in ("ul", "ol"))]
+        subs = [c for c in li.children if isinstance(c, Node) and c.tag in ("ul", "ol")]
+        if any(is_block(c) for c in head):
+            raise ExportError(f"{src}: <li> 里只允许行内内容和子列表")
+        lines.append("  " * depth + f"{mark} " + inline(head, src).strip())
+        for s in subs:
+            lines.append(listing(s, src, depth + 1))
+    return "\n".join(lines)
+
+
+def table(n, src) -> str:
+    rows = []
+
+    def walk(x):
+        for c in x.children:
+            if isinstance(c, Node):
+                if c.tag == "tr":
+                    cells = [cc for cc in c.children if isinstance(cc, Node) and cc.tag in ("th", "td")]
+                    for cc in cells:
+                        if any(is_block(z) for z in cc.children):
+                            raise ExportError(f"{src}: 表格单元格里只允许行内内容")
+                    rows.append([inline(cc.children, src).strip().replace("|", "\\|") for cc in cells])
+                elif c.tag in ("thead", "tbody"):
+                    walk(c)
+                else:
+                    raise ExportError(f"{src}: 表格里出现 <{c.tag}>")
+    walk(n)
+    if not rows:
+        return ""
+    w = max(len(r) for r in rows)
+    rows = [r + [""] * (w - len(r)) for r in rows]
+    out = ["| " + " | ".join(rows[0]) + " |", "|" + "---|" * w]
+    out += ["| " + " | ".join(r) + " |" for r in rows[1:]]
+    return "\n".join(out)
+
+
+def export_one(repo: Path, html_path: Path) -> tuple[Path, str] | None:
+    p = Tree()
+    p.feed(html_path.read_text("utf-8"))
+    if not p.meta_export:
+        return None
+    rel_src = html_path.relative_to(repo).as_posix()
+    art = find_article(p.root)
+    if art is None:
+        raise ExportError(f"{rel_src}: 声明了 sai-export，但没有 <article data-export>")
+    target = (repo / p.meta_export).resolve()
+    if repo.resolve() not in target.parents:
+        raise ExportError(f"{rel_src}: 导出目标不在仓库内")
+    body = "\n\n".join(b for b in blocks(art, rel_src) if b.strip())
+    return target, HEADER.format(src=rel_src) + "\n\n" + body + "\n"
+
+
+def walk_files(repo: Path, suffix: str):
+    for dp, dn, fn in os.walk(repo):
+        dn[:] = sorted(d for d in dn if d not in SKIP_DIRS)
+        for f in sorted(fn):
+            if f.lower().endswith(suffix):
+                yield Path(dp) / f
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--repo", default=".")
+    ap.add_argument("--check", action="store_true")
+    a = ap.parse_args()
+    repo = Path(a.repo).resolve()
+    errs: list[str] = []
+    produced: dict[Path, str] = {}
+    for h in walk_files(repo, ".html"):
+        try:
+            r = export_one(repo, h)
+        except ExportError as e:
+            errs.append(str(e))
+            continue
+        if r:
+            tgt, text = r
+            if tgt in produced:
+                errs.append(f"{tgt.relative_to(repo)}: 被多个 HTML 声明为导出目标")
+            produced[tgt] = text
+    for tgt, text in produced.items():
+        rel = tgt.relative_to(repo).as_posix()
+        if a.check:
+            if not tgt.is_file() or tgt.read_text("utf-8") != text:
+                errs.append(f"{rel}: 与源 HTML 导出结果不一致（手改过，或改了 HTML 没重新导出）")
+        else:
+            tgt.parent.mkdir(parents=True, exist_ok=True)
+            if not tgt.is_file() or tgt.read_text("utf-8") != text:
+                tgt.write_text(text, "utf-8")
+                print(f"导出 {rel}")
+    for md in walk_files(repo, ".md"):
+        if md.resolve() not in produced:
+            first = md.read_text("utf-8", errors="replace").split("\n", 1)[0]
+            why = "有生成物声明但找不到对应的源 HTML" if HEADER_RX.match(first) else "手写 md：md 只能由 HTML 导出"
+            errs.append(f"{md.relative_to(repo).as_posix()}: {why}")
+    if errs:
+        print(f"md 导出校验：{len(errs)} 处问题，规格见 docs/规格/文档格式规格.html", file=sys.stderr)
+        for e in errs:
+            print("  " + e, file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

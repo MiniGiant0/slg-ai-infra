@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="sai-export" content="README.md">
+<title>SAI 仓库说明</title>
+<style>
+:root{--bg:#17161a;--fg:#ebe8e1;--sub:#a09b92;--line:#35333a;--card:#1f1e23;--acc:#e39a78}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--fg);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;line-height:1.7;font-size:15px}
+main{max-width:1000px;margin:0 auto;padding:24px 16px 64px}
+h1{font-size:24px;margin:0 0 6px}
+h2{font-size:18px;margin:28px 0 10px;padding-bottom:6px;border-bottom:1px solid var(--line);color:var(--acc)}
+table{border-collapse:collapse;width:100%;margin:10px 0;display:block;overflow-x:auto}
+th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--card)}
+code{background:var(--card);padding:1px 5px;border-radius:4px;font-size:.92em}
+pre{background:var(--card);padding:12px;border-radius:6px;overflow:auto}
+pre code{padding:0;background:none}
+a{color:var(--acc)}
+</style>
+</head>
+<body>
+<main>
+<article data-export>
+<h1>SAI — SLG AI Infra</h1>
+<p>手游 SLG 开发用的 AI 席位台：席位、规则、钩子、闸门、技能、eval 框架。状态：搭建中（2026-12-02 起）。</p>
+
+<h2>本仓放什么</h2>
+<p>本仓只放<strong>通用层</strong>：换一个人、换一个项目仍成立的内容。个人层与项目层放在私有仓，不进本仓。</p>
+<table>
+<thead><tr><th>路径</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td><code>docs/</code></td><td>设计与规格，源文件是 HTML 方案页</td></tr>
+<tr><td><code>global/</code></td><td>通用规则、通用技能、SAI 引擎代码</td></tr>
+<tr><td><code>install/</code></td><td>安装脚本与钩子登记</td></tr>
+<tr><td><code>.githooks/</code></td><td>提交钩子</td></tr>
+</tbody>
+</table>
+<p>细则：<a href="docs/规格/分层规格.md">分层规格</a>、<a href="docs/规格/文档格式规格.md">文档格式规格</a>。</p>
+
+<h2>文档怎么改</h2>
+<p>文档的源文件是 HTML；仓库里的 md（包括本文件）都是从 HTML 导出的生成物，不手改。改 HTML 后运行：</p>
+<pre><code>python3 -I global/engine/docs/export_md.py</code></pre>
+
+<h2>提交前</h2>
+<pre><code>git config core.hooksPath .githooks</code></pre>
+<p>pre-commit 做两项检查：公私分流（需要本机有私有仓提供禁入词表，默认家目录下 <code>SAI-private</code>，可用环境变量 <code>SAI_PRIVATE</code> 指定），以及 md 导出校验。</p>
+</article>
+</main>
+</body>
+</html>
