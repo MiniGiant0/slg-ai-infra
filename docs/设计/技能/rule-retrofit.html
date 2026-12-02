@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>rule-retrofit</title>
+<meta name="sai-export" content="global/skills/rule-retrofit/SKILL.md">
+<meta name="sai-skill-description" content="规则存量整改：用户说「rule-retrofit ＋规则 ID」或 rule-change 末步选「现在接」时使用。按一条已定规则把已有内容改到合规：定范围、定判据、盘点抽检、分类定版、执行对账、防复发。改规则本身用 rule-change。">
+<style data-theme>
+/* SAI 方案页主题：唯一源。由 theme.py 内联进各页，勿在页内改。 */
+:root{
+  --bg:#16151a;--panel:#1e1d23;--panel2:#26252c;--line:#36343c;
+  --fg:#ece8e1;--sub:#a8a39a;--acc:#e8a07f;--link:#8fb8e8;
+  --done:#8fc9a0;--doing:#e8a07f;--next:#edc77c;--todo:#77736c;--bad:#e3787f;
+  --mono:"SF Mono",Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html{scroll-padding-top:16px}
+html,body{margin:0;background:var(--bg);color:var(--fg);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;font-size:16px;line-height:1.75;-webkit-font-smoothing:antialiased}
+main{max-width:960px;margin:0 auto;padding:32px 16px 96px}
+a{color:var(--link)}
+h1{font-size:28px;line-height:1.35;margin:0 0 12px}
+h2{font-size:21px;margin:40px 0 12px;padding-bottom:8px;border-bottom:1px solid var(--line);color:var(--acc)}
+h3{font-size:17px;margin:28px 0 8px}
+h4{font-size:15px;margin:20px 0 6px;color:var(--sub)}
+p{margin:8px 0}
+li{margin:4px 0}
+code{font-family:var(--mono);background:var(--panel2);padding:1px 6px;border-radius:4px;font-size:.88em}
+pre{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px;overflow-x:auto}
+blockquote{margin:12px 0;padding:4px 14px;border-left:3px solid var(--acc);color:var(--sub);background:var(--panel)}
+.meta{color:var(--sub);font-size:14px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:12px 0 8px}
+.meta p{margin:4px 0}
+table{border-collapse:collapse;width:100%;margin:12px 0;font-size:14px}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+th{background:var(--panel2);white-space:nowrap;position:sticky;top:var(--sticky-top,0);z-index:1}
+tbody tr:nth-child(even) td{background:rgba(255,255,255,.02)}
+tbody tr:hover td{background:rgba(232,160,127,.07)}
+/* 窄屏：表格在自己的框内横向滚动（此时表头不固定） */
+@media (max-width:759px){table{display:block;overflow-x:auto}th{position:static}main{padding-top:20px}h1{font-size:24px}}
+/* 页签 */
+.tabs{display:flex;flex-wrap:wrap;gap:4px;margin:24px 0 4px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:5}
+.tabs button{background:none;border:0;border-bottom:2px solid transparent;color:var(--sub);font:inherit;font-size:15px;padding:8px 12px;cursor:pointer}
+.tabs button:hover{color:var(--fg)}
+.tabs button.on{color:var(--fg);border-bottom-color:var(--acc)}
+.subtabs{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 4px}
+.subtabs button{background:var(--panel);border:1px solid var(--line);border-radius:6px;color:var(--sub);font:inherit;font-size:13px;padding:3px 12px;cursor:pointer}
+.subtabs button.on{color:var(--fg);border-color:var(--acc)}
+/* 可折叠的节 */
+.fold-h{cursor:pointer;position:relative}
+.fold-h::before{content:"▾";position:absolute;left:-18px;color:var(--sub);font-size:.8em;top:.15em;transition:transform .1s}
+.fold-h.closed::before{transform:rotate(-90deg)}
+.fold-h.closed+.fold-b{display:none}
+/* 规则 ID 复制链接 */
+.idlink{margin-left:6px;color:var(--todo);font-size:12px;text-decoration:none;cursor:pointer;opacity:0;transition:opacity .1s}
+[data-id]:hover>.idlink,.idlink:focus{opacity:1}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:6px 14px;font-size:13px;display:none;z-index:20}
+/* 本页目录 */
+#toc{font-size:13px;line-height:1.6}
+#toc a{display:block;color:var(--sub);text-decoration:none;padding:2px 0 2px 10px;border-left:2px solid transparent}
+#toc a:hover{color:var(--fg)}
+#toc a.on{color:var(--fg);border-left-color:var(--acc)}
+#toc a.l3{padding-left:22px;font-size:12px}
+#toc .t{color:var(--sub);font-size:12px;margin-bottom:6px}
+@media (min-width:1320px){#toc{position:fixed;top:32px;left:calc(50% + 500px);width:220px;max-height:calc(100vh - 64px);overflow-y:auto}}
+@media (max-width:1319px){#toc{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin:12px 0}#toc:not(.open) a{display:none}#toc .t{cursor:pointer;margin:0}}
+/* 状态：全站统一 */
+.st-done{--c:var(--done)}.st-doing{--c:var(--doing)}.st-next{--c:var(--next)}.st-todo{--c:var(--todo)}.st-bad{--c:var(--bad)}
+td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
+.steps{list-style:none;counter-reset:st;padding:0;margin:16px 0}
+.steps li{counter-increment:st;position:relative;margin:0 0 14px;padding:12px 14px 12px 58px;border:1px solid var(--line);border-left:4px solid var(--c);border-radius:8px;background:var(--panel)}
+.steps li::before{content:counter(st);position:absolute;left:14px;top:50%;transform:translateY(-50%);width:28px;height:28px;border-radius:50%;border:2px solid var(--c);color:var(--c);display:flex;align-items:center;justify-content:center;font-weight:600;font-size:14px}
+.steps li:not(:last-child)::after{content:"";position:absolute;left:27px;bottom:-15px;width:2px;height:14px;background:var(--line)}
+.steps li strong{display:inline-block;margin-left:8px;padding:0 9px;border-radius:10px;font-size:12px;color:var(--bg);background:var(--c)}
+.steps li.st-doing{box-shadow:0 0 0 1px var(--doing)}
+.steps li.st-todo{opacity:.75}
+</style>
+</head>
+<body>
+<main>
+<article data-export>
+<h1>rule-retrofit：规则存量整改</h1>
+<p>用户说「rule-retrofit ＋规则 ID」，或 <code>rule-change</code> 末步用户选「现在接」时使用。按一条已定规则，把已有内容改到合规；一次只处理一条规则。设计见任务方案页《#2 规则存量整改技能》；字段、派单模板、工具用法见附件 <code>$SAI/docs/规格/技能/rule-retrofit附件.md</code>。</p>
+
+<h2>找仓</h2>
+<p>同 <code>rule-change</code>：<code>$SAI</code> 取 <code>SAI_HOME</code> 或本技能真实路径往上三级；<code>$PRIV</code> 取 <code>SAI_PRIVATE</code> 或公开仓同级的 <code>SAI-private</code>。</p>
+
+<h2>入口（第 0 步）</h2>
+<ol>
+<li>调任何工具前先输出「走：rule-retrofit，依据〈规则 ID〉」。找不到现行规则：停，转 <code>rule-change</code>。</li>
+<li>判回溯：规则要求已有成品具备某性质，或有明确的清理决定，才继续；只约束今后某个动作的，结束。两种读法都有依据，按歧义问用户。<code>rule-change</code> 末步已判过的沿用。</li>
+<li>判量：位置能列全、每个文件不超过 3 处、单一机械动作、无跨文件引用和改义，全满足就直接改源 HTML、导出、过 pre-commit、本地提交，结束。已有精确检查证实零命中，结束。</li>
+<li>代码、数据表、美术资源的整改不在本技能内，报用户，结束。</li>
+<li>两仓 <code>git status --porcelain</code> 查目标目录，有未提交改动先报用户。</li>
+<li>建运行目录 <code>$PRIV/personal/整改记录/〈规则ID〉/〈运行ID〉/</code>，写 <code>entry.json</code>。已有运行目录的按附件「续跑」接着做。</li>
+</ol>
+
+<h2>分档</h2>
+<table>
+<thead><tr><th>档</th><th>判别</th><th>省略</th></tr></thead>
+<tbody>
+<tr><td>语义</td><td>违规靠语义判断</td><td>不省</td></tr>
+<tr><td>结构</td><td>现成检查器能逐项定位，覆盖域等于规则域</td><td>未命中抽检、逐条双审</td></tr>
+<tr><td>重命名</td><td>封闭词表、按词边界可穷尽、映射无碰撞</td><td>随机抽检、逐条双审；检查脚本与内容同批改</td></tr>
+</tbody>
+</table>
+<p>按候选层分档，可混档、共用一本账；穷尽不了的层回语义档。</p>
+
+<h2>步骤</h2>
+<ol>
+<li><strong>范围</strong>：Codex 用 <code>retrofit.py inventory</code> 列全集、逐项写排除理由；Claude 报读量与私密性 → <code>scope.json</code>。<strong>用户定</strong>；定了才派读文件。</li>
+<li><strong>标准</strong>：Claude 先写审查清单（<code>review.json</code>），Codex 再拟判据及正例、反例、边界例 → <code>criteria.json</code>。<strong>用户定</strong>，含用户定的边界。</li>
+<li><strong>盘点</strong>：脚本扫描 → <code>candidates.jsonl</code>；<code>retrofit.py sample</code> 抽未命中，Codex 判读 → <code>recall.json</code>。有漏就扩模式重扫。结构、重命名档记跳过依据。</li>
+<li><strong>分类</strong>：Codex 逐条初判 删／移及目标／改写及拟文／保留及依据 → <code>decisions.jsonl</code>。六项比较（主体、权限、例外、触发、生效窗口、动作）有变的转 <code>rule-change</code>；判据读出两种意思或新类型，挂歧义。</li>
+<li><strong>定版</strong>：Claude 按清单审。一致的 Claude 定；分歧双方交流最多 2 轮后 Claude 定，终判和依据追加进 <code>decisions.jsonl</code>；<strong>歧义条目逐条交用户</strong>，其余先行。</li>
+<li><strong>执行</strong>：再查 <code>git status</code> 和内容指纹；移动先核目标再清源；只改源 HTML，导出 md → <code>applied.jsonl</code>。</li>
+<li><strong>验证</strong>：<code>retrofit.py verify</code> 对账（删＋移＋改写＋保留＝候选总数，残留只剩保留项）；Claude 审 diff 和移动目标；两仓 pre-commit 通过才本地提交 → <code>verify.json</code>。</li>
+<li><strong>防复发</strong>：Codex 从盘点模式提精确子集，Claude 审；只查暂存区新增行，接进两仓 pre-commit，先提示 → <code>guard.json</code>。在任务页推进步骤登记复核日期；到期报命中与误报，<strong>用户定</strong>是否转拦截。没有精确子集就记缺口，不拿宽口径顶替。</li>
+<li><strong>收尾</strong>：写 <code>close.json</code>；交付附「Claude 定的有分歧条目」抽查清单（不阻塞）；转办项交 <code>rule-change</code>；踩到的坑作为改本技能的 <code>rule-change</code> 输入；本地提交。</li>
+</ol>
+
+<h2>分工</h2>
+<ul>
+<li>Codex 默认 gpt-6.2-astra、推理 medium，可按任务换。Claude 先写审查清单再读 Codex 产出。</li>
+<li>派单只引用户原话并附位置；推断单列「Claude 推断」。</li>
+<li>用户只在范围、标准、歧义条目、转拦截四处决定，每轮一个。</li>
+</ul>
+
+<h2>不做</h2>
+<ul>
+<li>不改规则文本、不解释有歧义的规则（交 <code>rule-change</code>）。</li>
+<li>不路由，不推送公开仓。</li>
+<li>宽口径扫描只用于盘点，不当提交检查。</li>
+</ul>
+</article>
+</main>
+<script data-theme>
+/* SAI 方案页主题脚本：唯一源。由 theme.py 内联进各页，勿在页内改。只在浏览时生效，不影响 md 导出。 */
+(function(){
+  var art=document.querySelector("article")||document.body;
+  // 1 页签与子页签
+  function bind(bar,panel){
+    var btns=document.querySelectorAll(bar+" button"); if(!btns.length)return;
+    function show(id){btns.forEach(function(x){x.classList.toggle("on",x.dataset.for===id)});document.querySelectorAll(panel).forEach(function(t){t.hidden=t.id!==id});toc();}
+    btns.forEach(function(b){b.addEventListener("click",function(){show(b.dataset.for)})});
+    var on=document.querySelector(bar+" button.on")||btns[0]; show(on.dataset.for);
+  }
+  // 2 可折叠的节：h3 先分组，再 h2 分组（同一父元素内的兄弟节点）
+  function fold(tag,stop){
+    art.querySelectorAll(tag).forEach(function(h){
+      if(h.closest(".fold-b")&&tag==="h2")return;
+      var body=document.createElement("div");body.className="fold-b";
+      var n=h.nextSibling;
+      while(n&&!(n.nodeType===1&&stop.indexOf(n.tagName)>=0)){var nx=n.nextSibling;body.appendChild(n);n=nx;}
+      h.after(body);h.classList.add("fold-h");
+      h.addEventListener("click",function(e){if(e.target.closest("a"))return;h.classList.toggle("closed")});
+    });
+  }
+  // 3 规则 ID：设锚点，悬停显示「#」，点击复制链接
+  function ids(){
+    art.querySelectorAll("[data-id]").forEach(function(el){
+      var id=el.dataset.id; el.id=id;
+      var a=document.createElement("a");a.className="idlink";a.textContent="#"+id;a.href="#"+id;a.title="复制链接";
+      a.addEventListener("click",function(e){e.preventDefault();var u=location.href.split("#")[0]+"#"+id;history.replaceState(null,"","#"+id);
+        (navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(function(){toast("已复制 "+id)},function(){toast("链接："+u)});});
+      var tgt=el.tagName==="TR"?el.cells[0]:el; tgt.appendChild(a);
+    });
+  }
+  function toast(t){var d=document.getElementById("toast");if(!d){d=document.createElement("div");d.id="toast";document.body.appendChild(d);}d.textContent=t;d.style.display="block";clearTimeout(d._t);d._t=setTimeout(function(){d.style.display="none"},1600);}
+  // 4 本页目录：只列当前可见的 h2/h3，滚动时高亮
+  var nav;
+  function toc(){
+    if(!nav){nav=document.createElement("nav");nav.id="toc";var h1=art.querySelector("h1");(h1&&h1.parentNode===art?h1:art.firstChild).after(nav);}
+    nav.innerHTML='<div class="t">本页目录</div>';
+    nav.querySelector(".t").addEventListener("click",function(){nav.classList.toggle("open")});
+    var k=0;
+    art.querySelectorAll("h2,h3").forEach(function(h){
+      if(!h.offsetParent)return; if(!h.id)h.id="s"+(++k)+"-"+h.textContent.trim().slice(0,12);
+      var a=document.createElement("a");a.href="#"+h.id;a.textContent=h.textContent.trim();if(h.tagName==="H3")a.className="l3";
+      a.addEventListener("click",function(){var p=h;while(p){if(p.classList&&p.classList.contains("fold-b")&&p.previousElementSibling)p.previousElementSibling.classList.remove("closed");p=p.parentElement;}h.classList.remove("closed");});
+      nav.appendChild(a);
+    });
+  }
+  function spy(){
+    if(!nav)return; var best=null;
+    nav.querySelectorAll("a").forEach(function(a){var h=document.getElementById(a.getAttribute("href").slice(1));if(h&&h.getBoundingClientRect().top<120)best=a;});
+    nav.querySelectorAll("a").forEach(function(a){a.classList.toggle("on",a===best)});
+  }
+  fold("h3",["H2","H3"]); fold("h2",["H2"]); ids();
+  bind(".tabs",".tab"); bind(".subtabs",".subtab"); toc();
+  var tb=document.querySelector(".tabs"); if(tb)document.documentElement.style.setProperty("--sticky-top",tb.offsetHeight+"px");
+  window.addEventListener("scroll",spy,{passive:true});
+})();
+</script>
+</body>
+</html>
