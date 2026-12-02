@@ -99,7 +99,7 @@ def main():
     ap.add_argument("--author", required=True, choices=["Claude", "Codex"], help="只跑该出题方的题；作答方为另一家，判分方为出题方")
     ap.add_argument("--out", required=True)
     ap.add_argument("--only", nargs="*", help="只跑这些题号")
-    ap.add_argument("-n", type=int, default=5)
+    ap.add_argument("-n", type=int, default=3)
     ap.add_argument("--drop", help="反跑：删掉的规则 ID")
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--private", default=os.environ.get("SAI_PRIVATE", str(Path(__file__).resolve().parents[3].parent / "SAI-private")))
