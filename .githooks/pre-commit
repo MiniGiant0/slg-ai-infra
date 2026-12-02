@@ -1,0 +1,4 @@
+#!/bin/sh
+# 公开仓提交前：公私分流检查（docs/规格/分层规格.md 第四节）
+root="$(git rev-parse --show-toplevel)" || exit 2
+exec python3 -I "$root/global/engine/privacy/check.py" --mode public --repo "$root"
