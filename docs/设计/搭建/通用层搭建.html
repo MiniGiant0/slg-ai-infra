@@ -122,18 +122,8 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 <li>给每条对策挂题，跑 eval 过线。</li>
 <li>切换加载路径到 SAI，旧源对应部分改为只读。</li>
 </ol>
-<h3>块的顺序（建议）</h3>
-<table>
-<thead><tr><th>块</th><th>内容</th><th>先后理由</th></tr></thead>
-<tbody>
-<tr><td>块 0 题库与 eval 框架</td><td>题库格式、运行器、过线标准</td><td>后面每块都要靠它判过线</td></tr>
-<tr><td>块 1 通用宪章</td><td>去掉项目引用后进 <code>global/rules/</code></td><td>体量小（3 个文件），其他块引用它</td></tr>
-<tr><td>块 2 通用对策</td><td>从旧对策中判出 <code>layer=通用</code> 的条目</td><td>钩子要对应对策</td></tr>
-<tr><td>块 3 钩子与自检</td><td>逐个判留、改、退，代码不从 0 写（全景:159）</td><td>依赖块 2 的对策 ID</td></tr>
-<tr><td>块 4 席位机制</td><td>席位与模型分离的数据结构、通用席位卡</td><td>依赖块 1 的职责划分</td></tr>
-<tr><td>块 5 通用技能</td><td>封装后通用的技能</td><td>依赖席位与对策</td></tr>
-</tbody>
-</table>
+<h3>块的顺序</h3>
+<p>块 0 题库与 eval 框架已完成；块 1～5 的先后与前置见「总步骤」页签。</p>
 
 <h2>四、怎么维护和修改</h2>
 <ol>
@@ -161,11 +151,9 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 
 <h2>七、待定</h2>
 <ul>
-<li>本页终点、块顺序、各条「建议」：待用户确认。</li>
+<li>本页终点、各条「建议」：待用户确认。</li>
 <li>判分模型与外发授权：块 0 之前定。</li>
 <li>Codex 对照挑刺协议：块 0 之前定。</li>
-<li>框架（预期重构页签）是否定版：第 ③ 步之前定。</li>
-<li>个人层搭建：另起页面，期限为第 ④ 步完成前。</li>
 </ul>
 </section>
 <section id="progress" class="tab">
@@ -181,14 +169,19 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 <h2>总步骤</h2>
 <ol class="steps">
 <li class="st-done">docs 分类与格式。<strong>完成</strong></li>
-<li class="st-todo">中台收尾：目录树自测推送、写《中台》方案页。<strong>暂停，让位于推进步骤</strong></li>
-<li class="st-todo">文档生成规则：ID、任务卡、任务页模板。<strong>待开始</strong></li>
-<li class="st-doing">通用层平移：推进步骤 1 是它的开头。<strong>进行中</strong></li>
 <li class="st-done">rule-change 技能（独立任务）：改规则的入口，调用 eval 的「当场验证」——用户与 AI 逻辑分析、写题或挂题、跑 rulecheck、登记修改规则表；即修改规则表 F3 行的「改规则流程」。<strong>完成：见《rule-change 搭建》</strong></li>
 <li class="st-doing">closeday 技能（独立任务）：对前一天的工作做总结和验收，第一项是夜跑全量行为题并出报告，报告含覆盖表（每条规则挂几道题、最近通过率、未覆盖条目）；另起方案页，先定做什么、不做什么，穷举真实场景请用户审，再设计。<strong>进行中</strong></li>
-<li class="st-todo">清理 <code>~/.claude</code> 旧系统残留（独立任务）：备份文件、旧席位定时任务、旧系统会话记录与临时目录；指向旧规则仓的现行配置留到通用层平移切换时处理。<strong>待开始</strong></li>
 <li class="st-todo">全仓方案页按 F5 清理历史信息（独立任务）：两仓方案页正文里的来源原话、决定日期、取代说明，逐条判断后删除或移进修改规则表。<strong>待开始</strong></li>
-<li class="st-todo">技能 eval（独立任务）：测技能本身执行得对不对（触发、步骤、产出），与测规则遵守的规则 eval 分开；先覆盖 rule-change、closeday。<strong>待开始</strong></li>
+<li class="st-todo">宪章切换加载（平移块 1）：通用宪章去掉项目引用后进 <code>global/rules/</code>，本机 Claude、Codex 改从 SAI 加载；推进步骤 1 是它的开头。前置：③。<strong>待开始</strong></li>
+<li class="st-todo">清理 <code>~/.claude</code> 旧系统残留（独立任务）：备份文件、旧席位定时任务、旧系统会话记录与临时目录，以及指向旧规则仓的配置。前置：⑤。<strong>待开始</strong></li>
+<li class="st-todo">个人层搭建：另起页面，含每个席位用哪个模型、外壳选什么。前置：⑤。<strong>待开始</strong></li>
+<li class="st-todo">席位机制（平移块 4）：席位与模型分离的数据结构、通用席位卡；席位卡的「闸门」一节等 ⑪ 补齐。前置：⑤、⑦。<strong>待开始</strong></li>
+<li class="st-todo">文档生成规则：ID、任务卡、任务页模板；开工前先定框架（预期重构页签）是否定版。前置：⑤。<strong>待开始</strong></li>
+<li class="st-todo">通用对策（平移块 2）：从旧对策中判出 <code>layer=通用</code> 的条目。前置：⑨。<strong>待开始</strong></li>
+<li class="st-todo">钩子与自检（平移块 3）：逐个判留、改、退，代码不从 0 写（全景:159）；补齐席位卡的「闸门」。前置：⑩。<strong>待开始</strong></li>
+<li class="st-todo">技能 eval（独立任务）：测技能本身执行得对不对（触发、步骤、产出），与测规则遵守的规则 eval 分开；先覆盖 rule-change、closeday。前置：②、③。<strong>待开始</strong></li>
+<li class="st-todo">noidle-mode 路由技能及其余通用技能（平移块 5）。前置：⑧、⑨、⑪、⑫。<strong>待开始</strong></li>
+<li class="st-todo">中台收尾：目录树自测推送、写《中台》方案页。<strong>暂停</strong></li>
 </ol>
 </section>
 <section id="evalplan" class="tab">
@@ -341,7 +334,7 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 
 <h3>八、待定</h3>
 <ul>
-<li>规则 ID 前缀登记与统一规则（现有 G、F、P、K、T，rulecheck 写死这五个）：见总步骤第 ③ 步「文档生成规则」。</li>
+<li>规则 ID 前缀登记与统一规则（现有 G、F、P、K、T，rulecheck 写死这五个）：见总步骤第 ⑨ 步「文档生成规则」。</li>
 </ul>
 </section>
 </section>
