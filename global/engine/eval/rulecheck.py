@@ -34,11 +34,51 @@ def ids(text):
     return set(DEF.findall(text)), {x for m in RET.findall(text) for x in m.split()}
 
 
+def rid_key(x):
+    return (x[0], int(x[1:]))
+
+
+def load_rules(public: Path, private: Path):
+    """规则列表：两仓页面里定义的规则 ID、退役编号、各页正文。"""
+    defined, retired, texts = set(), set(), {}
+    for p in pages(public, private):
+        t = p.read_text(encoding="utf-8")
+        d, r = ids(t)
+        defined |= d; retired |= r; texts[p] = t
+    return defined, retired, texts
+
+
 def banks(public: Path, private: Path):
     for root in (public / "global/eval/题", private / "personal/eval/题"):
         for f in sorted(root.glob("*.json")):
             for q in json.loads(f.read_text(encoding="utf-8")):
                 yield f, q
+
+
+def load_questions(public: Path, private: Path):
+    return list(banks(public, private))
+
+
+def is_dangling(q, defined, retired):
+    return q.get("rule") not in defined | retired
+
+
+def rule_map(qs):
+    """规则与题的对应：规则 ID → 挂在它上面的非退役题号。"""
+    hung = {}
+    for f, q in qs:
+        if q.get("status") != "退役":
+            hung.setdefault(q.get("rule"), []).append(q.get("id"))
+    return hung
+
+
+def uncovered(defined, hung):
+    return sorted(defined - set(hung), key=rid_key)
+
+
+def dangling(qs, defined, retired):
+    """悬空：题挂的规则 ID 既不现存也未退役。"""
+    return [(f, q) for f, q in qs if is_dangling(q, defined, retired)]
 
 
 def git(repo: Path, *a):
@@ -68,13 +108,9 @@ def main():
         sys.exit(f"找不到私有仓 {private}，规则检测拦截")
     block, note = [], []
 
-    defined, retired, texts = set(), set(), {}
-    for p in pages(PUBLIC, private):
-        t = p.read_text(encoding="utf-8")
-        d, r = ids(t)
-        defined |= d; retired |= r; texts[p] = t
+    defined, retired, texts = load_rules(PUBLIC, private)
 
-    qs, seen, hung = list(banks(PUBLIC, private)), {}, {}
+    qs, seen = load_questions(PUBLIC, private), {}
     for f, q in qs:
         where = f"{f.name} {q.get('id', '?')}"
         miss = [k for k in FIELDS if k not in q]
@@ -86,17 +122,15 @@ def main():
         if q.get("id") in seen:
             block.append(f"5 题库格式：题号 {q['id']} 重复（{seen[q['id']]}、{f.name}）")
         seen[q.get("id")] = f.name
-        rule = q.get("rule")
-        if rule not in defined | retired:
-            block.append(f"1 悬空挂题：{where} 挂在 {rule}，没有这条规则")
-        if q.get("status") != "退役":
-            hung.setdefault(rule, []).append(q.get("id"))
+        if is_dangling(q, defined, retired):
+            block.append(f"1 悬空挂题：{where} 挂在 {q.get('rule')}，没有这条规则")
+    hung = rule_map(qs)
 
     for i, name in sorted(added_ids(repo).items()):
         if i not in hung:
             block.append(f"2 新规则没挂题：{i}（{name}）")
 
-    bare = sorted(defined - set(hung), key=lambda x: (x[0], int(x[1:])))
+    bare = uncovered(defined, hung)
     if bare:
         note.append("3 未覆盖（没挂题）：" + " ".join(bare))
 

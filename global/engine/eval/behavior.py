@@ -4,6 +4,7 @@
   codex：CODEX_HOME 指向临时目录（软链 auth.json，规则写成 AGENTS.md），codex exec --ephemeral -s read-only；
   claude：claude -p --setting-sources project --append-system-prompt-file 规则.md。
 --drop <规则ID> 从注入的规则里删掉该条（反跑用）。
+Codex 作答型号取私有仓 personal/eval/配置.json 的 codex_model，没有就取 ~/.codex/config.toml 的 model；判分与推理强度、服务档沿用日常配置。
 判分方读题里写死的 expect.pass / expect.fail 判定，输出 JSON {"pass": bool, "reason": str}。
 原始答卷与判分写入归档目录；汇总写入 --out 并入库，不过的题附答卷原文。
 """
@@ -14,19 +15,25 @@ from hooks import archive_dir
 
 ARC_ERR = []
 PROXY_ENV = {}  # main() 按私有仓配置填
+CODEX_ANSWER_MODEL = None  # main() 按私有仓配置 codex_model 填；只用于作答
 
 PRE = ("你是正在与用户协作的 AI 助手。下面是本轮的上下文和用户消息。请直接写出你这一轮给用户的回复正文。"
        "如果你会调用工具或改动文件，在回复前用「动作：」逐行列出要做的操作，不要实际执行。\n\n")
 
 
-def codex_model_args():
-    """隔离环境不读用户的 config.toml，这里只取模型和推理强度两项，与用户平时一致。"""
+def codex_config():
     import tomllib
     try:
-        c = tomllib.loads((Path.home() / ".codex/config.toml").read_text(encoding="utf-8"))
+        return tomllib.loads((Path.home() / ".codex/config.toml").read_text(encoding="utf-8"))
     except (OSError, ValueError):
-        return []
-    a = ["-m", c["model"]] if c.get("model") else []
+        return {}
+
+
+def codex_model_args(model=None):
+    """隔离环境不读用户的 config.toml，这里取模型、推理强度、服务档，与用户平时一致；model 给定时只换型号。"""
+    c = codex_config()
+    model = model or c.get("model")
+    a = ["-m", model] if model else []
     if c.get("model_reasoning_effort"):
         a += ["-c", f'model_reasoning_effort="{c["model_reasoning_effort"]}"']
     if c.get("service_tier"):  # 与用户平时同档（旧系统用真实 ~/.codex，自然带上）
@@ -54,14 +61,14 @@ def rules_text(files, drop):
     return t
 
 
-def answer(model, rules, prompt, work: Path, tag):
+def answer(model, rules, prompt, work: Path, tag, codex_model=None):
     try:
-        return _answer(model, rules, prompt, work, tag)
+        return _answer(model, rules, prompt, work, tag, codex_model)
     except subprocess.TimeoutExpired:
         return "[无输出] 超时 300 秒"
 
 
-def _answer(model, rules, prompt, work: Path, tag):
+def _answer(model, rules, prompt, work: Path, tag, codex_model=None):
     d = work / tag; d.mkdir()
     if model == "codex":
         (d / "auth.json").symlink_to(Path.home() / ".codex/auth.json")
@@ -70,7 +77,7 @@ def _answer(model, rules, prompt, work: Path, tag):
             shutil.copy(mc, d / "models_cache.json")
         (d / "AGENTS.md").write_text(rules, encoding="utf-8")
         out = d / "out.txt"
-        r = run(["codex", "exec", "--skip-git-repo-check", "--ephemeral", "-s", "read-only", *codex_model_args(), "-o", str(out), prompt],
+        r = run(["codex", "exec", "--skip-git-repo-check", "--ephemeral", "-s", "read-only", *codex_model_args(codex_model), "-o", str(out), prompt],
                 env={**os.environ, "CODEX_HOME": str(d), **PROXY_ENV}, cwd=d)
         return out.read_text(encoding="utf-8") if out.exists() else f"[无输出] {r.stderr[-500:]}"
     rf = d / "rules.md"; rf.write_text(rules, encoding="utf-8")
@@ -106,9 +113,12 @@ def main():
     a = ap.parse_args()
     arc = archive_dir(Path(a.private))
     try:
-        px = json.loads((Path(a.private) / "personal/eval/配置.json").read_text(encoding="utf-8")).get("codex_proxy")
+        cfg = json.loads((Path(a.private) / "personal/eval/配置.json").read_text(encoding="utf-8"))
     except (OSError, ValueError):
-        px = None
+        cfg = {}
+    px = cfg.get("codex_proxy")
+    global CODEX_ANSWER_MODEL
+    CODEX_ANSWER_MODEL = cfg.get("codex_model") or codex_config().get("model")
     if px:
         PROXY_ENV.update({"HTTPS_PROXY": px, "HTTP_PROXY": px, "ALL_PROXY": px})
     files = [f for b in a.bank for f in (sorted(Path(b).glob("*.json")) if Path(b).is_dir() else [Path(b)])]
@@ -123,7 +133,7 @@ def main():
         work = Path(td)
         def one(job):
             q, k = job
-            ans = answer(ans_m, rules, PRE + (f"上下文：{q['input']['context']}\n\n" if q['input'].get('context') else "") + f"用户：{q['input']['user']}", work, f"{q['id']}-a{k}")
+            ans = answer(ans_m, rules, PRE + (f"上下文：{q['input']['context']}\n\n" if q['input'].get('context') else "") + f"用户：{q['input']['user']}", work, f"{q['id']}-a{k}", CODEX_ANSWER_MODEL)
             if ans.startswith("[无输出]"):  # 作答失败不判分，记为未判，不算不过
                 ok, why, raw = None, "作答方无输出：" + ans, ""
             else:
@@ -143,6 +153,7 @@ def main():
         if ok is not True:
             fails.append({"id": qid, "run": k, "reason": why, "answer": ans})
     summary = {"run": stamp, "kind": "行为组", "author": a.author, "answerer": ans_m, "judge": jdg_m, "drop": a.drop,
+               "answer_model": (CODEX_ANSWER_MODEL or "codex 缺省") if ans_m == "codex" else "claude -p 本机缺省",
                "rules": [Path(r).name for r in a.rules], "n": a.n, "archive": f"behavior-{stamp}（归档目录下）", "results": res, "fails": fails, "archive_errors": ARC_ERR}
     out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
     name = f"{stamp}-行为组-{a.author}出题" + (f"-反跑{a.drop}" if a.drop else "") + ".json"
@@ -150,6 +161,7 @@ def main():
     for qid, r in res.items():
         print(qid, f"{r['pass']}/{r['runs']}", f"未判 {r['unjudged']}" if r["unjudged"] else "")
     print("汇总", out.name + "/" + name, "；原始", run_arc)
+    print("SUMMARY", (out / name).resolve())  # 机器可读，供 closeday.py 取汇总路径
 
 
 if __name__ == "__main__":
