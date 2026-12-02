@@ -3,7 +3,6 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="sai-export" content="docs/规格/文档格式规格.md">
 <title>文档格式规格</title>
 <style>
 :root{--bg:#17161a;--fg:#ebe8e1;--sub:#a09b92;--line:#35333a;--card:#1f1e23;--acc:#e39a78;--note:#edc77c;--green:#8fc9a0}
@@ -46,13 +45,13 @@ li{margin:3px 0}
 <table>
 <thead><tr><th>类</th><th>给谁</th><th>格式</th><th>所有者与流向</th></tr></thead>
 <tbody>
-<tr><td>规则型方案页</td><td>人（AI 参与讨论）</td><td>HTML，可转出的条目带固定 ID</td><td>所有者。人确认后增量转出</td></tr>
-<tr><td>规则转出件</td><td>AI</td><td>JSON 或 md</td><td>从规则型方案页同步，不手改；记来源 ID 与指纹，过期被拦</td></tr>
+<tr><td>规则型方案页</td><td>人（AI 参与讨论）</td><td>HTML，条目带固定 ID</td><td>所有者。导出 md 给 AI 读；改动要落到工程文件的，开任务执行</td></tr>
+<tr><td>执行生成件</td><td>AI</td><td>JSON、代码等</td><td>如对策.json、钩子代码。由任务执行后产出或修改，有自己的生命周期；每个条目记来源规则 ID 与任务 ID（见第四节）</td></tr>
 <tr><td>任务型方案页（含 bug）</td><td>人</td><td>HTML，套固定模板</td><td>任务目标、范围、验收标准、结论的所有者；引用规则只写规则 ID，不抄规则内容</td></tr>
 <tr><td>任务卡</td><td>AI</td><td>JSON</td><td>转出字段（目标、范围、验收标准、步骤）从任务页同步，不手改；运行字段（状态、执行记录、证据）所有者是任务卡本身，不回写 HTML</td></tr>
 <tr><td>子任务</td><td>AI</td><td>JSON 任务卡</td><td>由任务页的步骤转出，不配 HTML 页</td></tr>
 <tr><td>运行数据</td><td>AI、中台</td><td>JSON 或日志</td><td>如 eval 每次运行的输出。脚本写入，中台展示；结论写回对应的任务页</td></tr>
-<tr><td>导出的 md</td><td>AI、GitHub 首页</td><td>md</td><td>由脚本从 HTML 导出的生成物，不手改（见第四节）</td></tr>
+<tr><td>导出的 md</td><td>AI、GitHub 首页</td><td>md</td><td>由脚本从 HTML 导出的生成物，不手改（见第四～六节）</td></tr>
 </tbody>
 </table>
 
@@ -60,17 +59,35 @@ li{margin:3px 0}
 <ol>
 <li><strong>每份内容只有一种源格式，给人看的源一律是 HTML。</strong>不再同时手写 md 与 html 两份。</li>
 <li><strong>数据不放进 HTML，也不以 HTML 为基础。</strong>列表、筛选、统计、闸门判定都读 JSON 字段，不从 HTML 或自由文本里用正则取数。</li>
-<li><strong>方案页的可转出条目带固定 ID</strong>（如 <code>data-id="M-12"</code>）。转出件的每个条目记来源：方案页路径、条目 ID、该条目内容的指纹。</li>
-<li><strong>增量同步。</strong>方案页改动后，脚本列出指纹变化的 ID；AI 只更新这些 ID 对应的转出条目；仍有指纹对不上的，检查拦截。</li>
+<li><strong>方案页的条目带固定 ID</strong>（如 <code>data-id="M-12"</code>），供任务页和执行生成件引用。</li>
+<li><strong>改动只改有变动的部分。</strong>导出由脚本按整页重新生成（结果确定，等于只改变动处）；执行生成件只修改任务涉及的条目。是否用指纹提示「规则页已改、尚未开任务执行」，第 3 步定。</li>
 <li><strong>bug 先判归因。</strong>规则错：改规则型方案页，人确认后同步。实现错：改代码，规则页不动；bug 的任务页写明对应的规则 ID。</li>
 <li><strong>任务页用固定模板。</strong>AI 只填内容，不每次重新排版；bug 列表等由中台读任务卡生成。</li>
 <li><strong>中台只列 HTML。</strong>中台打开任务页时，从任务卡读状态、执行记录并叠加显示；叠加内容是中台的渲染视图，不入库，源文件改动时生成并缓存（Claude 定，依据：避免打开慢）。</li>
 </ol>
 
-<h2>四、md 导出</h2>
+<h2>四、两种产出模式</h2>
+<table>
+<thead><tr><th>模式</th><th>是什么</th><th>例子</th><th>怎么追溯</th></tr></thead>
+<tbody>
+<tr><td>导出</td><td>同一份内容换格式，脚本一一对应、结果确定</td><td>规格 md、README、将来的 SKILL.md、CLAUDE.md</td><td>导出物第一行写明源 HTML</td></tr>
+<tr><td>执行生成</td><td>任务执行后产出或修改的工程文件，有自己的生命周期；不是某一页 HTML 的另一种格式</td><td>对策.json、钩子代码、任务卡</td><td>每个条目记来源规则 ID 与任务 ID</td></tr>
+</tbody>
+</table>
+<p>来源：用户 2026-12-02「对策.json 他就是不能是 html 导出的，而是走任务生成的」。多页汇总进一个文件的情况一律属于执行生成，不属于导出。</p>
+
+<h2>五、目录与导出路径</h2>
+<ul>
+<li><code>设计/</code> 放方案页 HTML（人看、人和 AI 沟通），按功能分子文件夹；<code>规格/</code> 放导出的 md（AI 读）。两者是映射关系：<code>&lt;某处&gt;/设计/&lt;子路径&gt;.html</code> 导出到 <code>&lt;某处&gt;/规格/&lt;子路径&gt;.md</code>（用户 2026-12-02 定）。</li>
+<li>公开仓是 <code>docs/设计/</code> → <code>docs/规格/</code>；私有仓各项目是 <code>projects/&lt;项目&gt;/docs/设计/</code> → <code>projects/&lt;项目&gt;/docs/规格/</code>。</li>
+<li>工具定死位置的导出物（GitHub 首页 README.md、CLAUDE.md、SKILL.md 等）是例外：源 HTML 仍放 <code>设计/</code>，在 <code>&lt;head&gt;</code> 里用 <code>&lt;meta name="sai-export" content="仓库内相对路径"&gt;</code> 声明目标，不再生成映射路径下的 md。</li>
+<li>不是方案页的 HTML（如旧系统页面的快照）不放 <code>设计/</code>，放 <code>快照/</code> 等目录，不参与导出。</li>
+<li>源 HTML 删除或改名后，导出脚本删除对应的旧 md。</li>
+</ul>
+
+<h2>六、导出脚本</h2>
 <ul>
 <li>导出用确定性脚本 <code>global/engine/docs/export_md.py</code>，不用 AI 转写（依据：AI 转写结果不稳定，会漏项）。</li>
-<li>源 HTML 在 <code>&lt;head&gt;</code> 里用 <code>&lt;meta name="sai-export" content="仓库内相对路径.md"&gt;</code> 声明导出目标。</li>
 <li>只导出 <code>&lt;article data-export&gt;</code> 里的内容；带 <code>data-noexport</code> 的元素整块跳过（页签按钮、图等）。</li>
 <li>导出区只允许简单标签：标题 h1～h4、段落、列表、表格、代码、引用、分隔线，以及行内的加粗、斜体、代码、链接、图片、span；出现其他标签（svg、script、button 等）脚本报错，不静默丢弃。</li>
 <li>导出的 md 第一行是生成物声明，写明源 HTML。</li>
@@ -78,7 +95,7 @@ li{margin:3px 0}
 <li>改文档的唯一做法：改源 HTML → 运行导出 → 一起提交。</li>
 </ul>
 
-<h2>五、待定</h2>
+<h2>七、待定</h2>
 <ul>
 <li>中台怎么展示方案页、任务页与运行数据：第 2 步（进行中）。</li>
 <li>方案页 ID 的编号方式、指纹算法、转出件字段、任务卡最小字段、任务页模板：第 3 步「文档生成规则」。</li>

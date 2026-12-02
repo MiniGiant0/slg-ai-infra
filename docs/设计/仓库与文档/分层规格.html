@@ -3,7 +3,6 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="sai-export" content="docs/规格/分层规格.md">
 <title>分层规格</title>
 <style>
 :root{--bg:#17161a;--fg:#ebe8e1;--sub:#a09b92;--line:#35333a;--card:#1f1e23;--acc:#e39a78;--note:#edc77c;--green:#8fc9a0}
@@ -85,8 +84,8 @@ li{margin:3px 0}
 <table>
 <thead><tr><th>路径</th><th>内容</th></tr></thead>
 <tbody>
-<tr><td><code>docs/设计/</code></td><td>SAI 框架设计（方案页）</td></tr>
-<tr><td><code>docs/规格/</code></td><td>各类规格（方案页）及其导出的 md</td></tr>
+<tr><td><code>docs/设计/</code></td><td>方案页 HTML（人看、人和 AI 沟通），按功能分子文件夹</td></tr>
+<tr><td><code>docs/规格/</code></td><td>由 <code>docs/设计/</code> 导出的 md（AI 读），路径与设计一一映射</td></tr>
 <tr><td><code>global/rules/</code></td><td>通用宪章、<code>layer=通用</code> 的对策、席位卡模板</td></tr>
 <tr><td><code>global/skills/</code></td><td>封装后的通用技能</td></tr>
 <tr><td><code>global/engine/</code></td><td>SAI 引擎代码</td></tr>
@@ -99,7 +98,7 @@ li{margin:3px 0}
 <thead><tr><th>路径</th><th>内容</th></tr></thead>
 <tbody>
 <tr><td><code>personal/</code></td><td>个人层：偏好、个人对策、记忆、个人技能</td></tr>
-<tr><td><code>projects/&lt;项目&gt;/</code></td><td>项目层：<code>project.json</code>（格式待定）、<code>docs/</code>、<code>rules/</code>、<code>skills/</code>、<code>plugins/</code>、<code>eval/</code>、诉求清单、事实登记表</td></tr>
+<tr><td><code>projects/&lt;项目&gt;/</code></td><td>项目层：<code>project.json</code>（格式待定）、<code>docs/</code>（<code>设计/</code>、<code>规格/</code>、<code>快照/</code>）、<code>rules/</code>、<code>skills/</code>、<code>plugins/</code>、<code>eval/</code>、诉求清单、事实登记表</td></tr>
 <tr><td><code>公仓禁入词.txt</code>、<code>私仓禁入路径.txt</code></td><td>两仓提交检查用的词表</td></tr>
 </tbody>
 </table>

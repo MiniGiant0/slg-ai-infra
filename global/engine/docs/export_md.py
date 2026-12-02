@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
-"""HTML → md 导出（确定性脚本，不用 AI）。规格见 docs/规格/文档格式规格.html。
+"""HTML → md 导出（确定性脚本，不用 AI）。规格见 docs/设计/仓库与文档/文档格式规格.html。
 
-- 源 HTML 用 <meta name="sai-export" content="<仓库内相对路径>.md"> 声明导出目标。
+- 默认映射：<某处>/设计/<子路径>.html → <某处>/规格/<子路径>.md（设计/ 下的 HTML 都要导出）。
+- 工具定死位置的例外：源 HTML 用 <meta name="sai-export" content="<仓库内相对路径>"> 声明目标，不再生成映射路径。
 - 只导出 <article data-export> 内的内容；带 data-noexport 的元素整块跳过。
 - 导出区只允许简单标签（见 BLOCK / INLINE）；遇到其他标签（svg、script、button 等）报错，不静默丢弃。
 - 导出的 md 第一行是生成物声明；--check 时重新导出比对，并拦下没有声明的手写 md。
+- 导出时删除「有生成物声明、但源 HTML 已不存在」的旧 md；--check 时只报不删。
 
 用法：
   python3 -I export_md.py [--repo PATH]          # 导出全部
@@ -212,16 +214,29 @@ def table(n, src) -> str:
     return "\n".join(out)
 
 
+def mirror_target(repo: Path, html_path: Path) -> Path | None:
+    parts = list(html_path.relative_to(repo).parts)
+    if "设计" not in parts[:-1]:
+        return None
+    i = len(parts) - 2 - parts[:-1][::-1].index("设计")  # 取最靠近文件的一级「设计」
+    parts[i] = "规格"
+    return (repo.joinpath(*parts)).with_suffix(".md")
+
+
 def export_one(repo: Path, html_path: Path) -> tuple[Path, str] | None:
     p = Tree()
     p.feed(html_path.read_text("utf-8"))
-    if not p.meta_export:
-        return None
     rel_src = html_path.relative_to(repo).as_posix()
+    if p.meta_export:
+        target = (repo / p.meta_export).resolve()
+    else:
+        target = mirror_target(repo, html_path)
+        if target is None:
+            return None  # 不在 设计/ 下、也没声明：不是方案页（如快照），不导出
+        target = target.resolve()
     art = find_article(p.root)
     if art is None:
-        raise ExportError(f"{rel_src}: 声明了 sai-export，但没有 <article data-export>")
-    target = (repo / p.meta_export).resolve()
+        raise ExportError(f"{rel_src}: 方案页需要 <article data-export> 标出导出区")
     if repo.resolve() not in target.parents:
         raise ExportError(f"{rel_src}: 导出目标不在仓库内")
     body = "\n\n".join(b for b in blocks(art, rel_src) if b.strip())
@@ -267,11 +282,18 @@ def main() -> int:
                 print(f"导出 {rel}")
     for md in walk_files(repo, ".md"):
         if md.resolve() not in produced:
+            rel = md.relative_to(repo).as_posix()
             first = md.read_text("utf-8", errors="replace").split("\n", 1)[0]
-            why = "有生成物声明但找不到对应的源 HTML" if HEADER_RX.match(first) else "手写 md：md 只能由 HTML 导出"
-            errs.append(f"{md.relative_to(repo).as_posix()}: {why}")
+            if HEADER_RX.match(first):
+                if a.check:
+                    errs.append(f"{rel}: 有生成物声明但源 HTML 已不存在（运行导出会删除）")
+                else:
+                    md.unlink()
+                    print(f"删除 {rel}（源 HTML 已不存在）")
+            else:
+                errs.append(f"{rel}: 手写 md：md 只能由 HTML 导出")
     if errs:
-        print(f"md 导出校验：{len(errs)} 处问题，规格见 docs/规格/文档格式规格.html", file=sys.stderr)
+        print(f"md 导出校验：{len(errs)} 处问题，规格见 docs/设计/仓库与文档/文档格式规格.html", file=sys.stderr)
         for e in errs:
             print("  " + e, file=sys.stderr)
         return 1

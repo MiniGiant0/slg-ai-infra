@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""公私分流检查：查暂存区，按 docs/规格/分层规格.md 第三、四节拦不该进本仓的内容。
+"""公私分流检查：查暂存区，按 docs/设计/仓库与文档/分层规格.html 第四、五节拦不该进本仓的内容。
 
 用法：
   python3 -I check.py --mode public  [--repo PATH]   # 公开仓 pre-commit
@@ -164,7 +164,7 @@ def main() -> int:
         return 2
     errs = check_public(repo, files) if a.mode == "public" else check_private(repo, files)
     if errs:
-        print(f"公私分流检查（{a.mode}）拦截 {len(errs)} 处，规格见 docs/规格/分层规格.md：", file=sys.stderr)
+        print(f"公私分流检查（{a.mode}）拦截 {len(errs)} 处，规格见 docs/设计/仓库与文档/分层规格.html：", file=sys.stderr)
         for e in errs:
             print("  " + e, file=sys.stderr)
         return 1

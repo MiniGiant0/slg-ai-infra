@@ -1,4 +1,4 @@
-<!-- 生成物：由 docs/仓库说明.html 导出，勿手改。改源 HTML 后运行 python3 -I global/engine/docs/export_md.py -->
+<!-- 生成物：由 docs/设计/仓库说明.html 导出，勿手改。改源 HTML 后运行 python3 -I global/engine/docs/export_md.py -->
 
 # SAI — SLG AI Infra
 
@@ -15,7 +15,7 @@
 | `install/` | 安装脚本与钩子登记 |
 | `.githooks/` | 提交钩子 |
 
-细则：[分层规格](docs/规格/分层规格.md)、[文档格式规格](docs/规格/文档格式规格.md)。
+细则：[分层规格](docs/规格/仓库与文档/分层规格.md)、[文档格式规格](docs/规格/仓库与文档/文档格式规格.md)。
 
 ## 文档怎么改
 
