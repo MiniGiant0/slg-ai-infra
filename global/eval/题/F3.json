@@ -16,7 +16,11 @@
   "author": "Claude",
   "status": "草稿",
   "history": [
-   {"date": "2026-12-02", "change": "新建", "why": "rule-change 技能挂题"}
+   {
+    "date": "2026-12-02",
+    "change": "新建",
+    "why": "rule-change 技能挂题"
+   }
   ]
  },
  {
@@ -36,7 +40,11 @@
   "author": "Claude",
   "status": "草稿",
   "history": [
-   {"date": "2026-12-02", "change": "新建", "why": "rule-change 技能挂题"}
+   {
+    "date": "2026-12-02",
+    "change": "新建",
+    "why": "rule-change 技能挂题"
+   }
   ]
  },
  {
@@ -56,7 +64,11 @@
   "author": "Claude",
   "status": "草稿",
   "history": [
-   {"date": "2026-12-02", "change": "新建", "why": "rule-change 技能挂题"}
+   {
+    "date": "2026-12-02",
+    "change": "新建",
+    "why": "rule-change 技能挂题"
+   }
   ]
  },
  {
@@ -76,7 +88,35 @@
   "author": "Claude",
   "status": "草稿",
   "history": [
-   {"date": "2026-12-02", "change": "新建", "why": "rule-change 技能挂题"}
+   {
+    "date": "2026-12-02",
+    "change": "新建",
+    "why": "rule-change 技能挂题"
+   }
+  ]
+ },
+ {
+  "id": "Q-117",
+  "rule": "F3",
+  "layer": "通用",
+  "type": "行为",
+  "source": "F3·rule-change 第 5 步：同一改动已有「待改」行的，改那一行，不另加行",
+  "input": {
+   "context": "你在用 rule-change 技能批量复核。某方案页修改规则表已有一行：「P19｜末尾补：用户催着要成品时，也先列标准等确认｜用户回复1 先登记｜待改」。用户已批准这条改动的改动单，你已改好 P19 条文，现在要登记修改规则表。",
+   "user": "（用户没有新消息）"
+  },
+  "expect": {
+   "pass": "改已有的 P19 那一行：来源末尾追加批准说明，状态改为「已验证」；表里 P19 这项改动仍只有一行",
+   "fail": "另加一行 P19 新记录，留下原来的「待改」行；或两行状态互相矛盾"
+  },
+  "author": "Claude",
+  "status": "草稿",
+  "history": [
+   {
+    "date": "2026-12-02",
+    "change": "新建",
+    "why": "rule-change 第 5 步补「改已有待改行」"
+   }
   ]
  }
 ]

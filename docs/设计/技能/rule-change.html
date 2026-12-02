@@ -114,7 +114,7 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 <li>退役条目加 <code>data-retired</code>，不删。</li>
 <li>题：新题 <code>status</code> 写「草稿」；改题在 <code>history</code> 加一条；退役题 <code>status</code> 改「退役」，不删。</li>
 <li>连带代码（钩子、读阈值的地方）一并改。</li>
-<li>在所在方案页修改规则表登记：<code>规则｜改什么｜来源｜状态</code>，来源写用户原话或「用户回复1 批准改动单」，状态写「已验证」（第 6 步不过会整体撤回，不会留下错标）。</li>
+<li>在所在方案页修改规则表登记：<code>规则｜改什么｜来源｜状态</code>。同一改动已有「待改」行的，就改那一行：来源末尾追加「rule-change 改动单用户回复1 批准」，状态改成「已验证」，不另加行；没有的才加新行。来源写用户原话或「用户回复1 批准改动单」，状态写「已验证」（第 6 步不过会整体撤回，不会留下错标）。</li>
 <li>导出：<code>python3 -I $SAI/global/engine/docs/export_md.py --repo 仓</code>。</li>
 </ul></li>
 <li><strong>检测</strong>：<code>git add</code> 预计文件和导出 md，在该仓运行 <code>sh .githooks/pre-commit</code>（公私分流、主题核对、rulecheck 含机制题、导出一致）。不过：<code>git restore --staged --worktree -- 文件</code>，删掉本次新建的文件，报告原因，不改。不得用 <code>--no-verify</code> 绕过。</li>
