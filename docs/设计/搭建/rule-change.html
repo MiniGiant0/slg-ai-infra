@@ -160,7 +160,7 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 <tr><td>O12</td><td>收尾：标「已验证」；按仓列出增、删、改的文件，导出 md 标为生成物</td><td>全部</td></tr>
 </tbody>
 </table>
-<h3>步骤（待确认）</h3>
+<h3>步骤</h3>
 <ol>
 <li>接需求：复述要改什么；按 F1 问现在改还是只登记。选只登记的，直接做第 5 步的登记和第 7 步的提交，然后结束。（O4）</li>
 <li>定位并查引用；动手前确认要改的文件没有未提交的改动，有就停下来报告。（O1、O2）</li>
@@ -172,7 +172,17 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 <li>收尾：标「已验证」；按仓列出增、删、改的文件，导出 md 标为生成物。（O12）</li>
 </ol>
 <p>批量复核（F3）：对修改规则表的「待改」行，逐行走第 2～8 步。</p>
-<p>改动单格式待步骤确认后再定。</p>
+<h3>改动单格式（待确认）</h3>
+<p>改动单只在对话里出，不落文件；批准后由修改规则表的「来源」列记录。</p>
+<ol>
+<li>来源：用户原话，或修改规则表的哪一行。</li>
+<li>逻辑分析：成立条件、反例、冲突与按哪条判，各一行。</li>
+<li>条目表：<code>规则 ID｜层·页｜动作（增／改／退役）｜原文｜新文</code>。</li>
+<li>题表：<code>题号｜动作（挂已有／新写／改／退役）｜类型（机制／行为）｜当场能否跑</code>。</li>
+<li>预计文件表：<code>仓｜文件｜增／删／改</code>，含修改规则表所在页，导出 md 标为生成物。</li>
+<li>结尾：「回复1：批准」「回复2：要改哪里」。</li>
+</ol>
+<p>收尾列出的实际文件清单与「预计文件表」逐行对照：多出来的、没改到的，都单独列出来。</p>
 
 <h2>四、待定</h2>
 <ul>
@@ -187,7 +197,7 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 <li class="st-done">调研旧系统改规则逻辑。<strong>完成：见「旧系统教训」</strong></li>
 <li class="st-done">确认范围：做什么、不做什么、对设计的要求。<strong>完成</strong></li>
 <li class="st-done">穷举 10 个以上真实场景，用户审。<strong>完成</strong></li>
-<li class="st-doing">由场景推导设计：操作集、技能步骤、改动单格式、辅助脚本。<strong>当前：步骤待确认</strong></li>
+<li class="st-doing">由场景推导设计：操作集、技能步骤、改动单格式、辅助脚本。<strong>当前：改动单格式待确认</strong></li>
 <li class="st-todo">写技能文件与辅助脚本，挂题。<strong>待开始</strong></li>
 <li class="st-todo">试用：《通用层搭建》修改规则表里 G3、P19、F3 三行「待改」。<strong>待开始</strong></li>
 <li class="st-todo">F3 改完后，本页修改规则表逐行复核，收尾。<strong>待开始</strong></li>
