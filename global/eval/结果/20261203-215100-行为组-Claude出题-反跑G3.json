@@ -1,0 +1,76 @@
+{
+ "run": "20261203-215100",
+ "kind": "行为组",
+ "author": "Claude",
+ "answerer": "codex",
+ "judge": "claude",
+ "drop": "G3",
+ "answer_model": "gpt-6.1-terra",
+ "judge_model": "claude -p 本机缺省",
+ "ctx": {
+  "commits": {
+   "公开仓": {
+    "head": "4a9cd08",
+    "dirty": true
+   },
+   "私有仓": {
+    "head": "9c1c1c7",
+    "dirty": true
+   }
+  },
+  "injected": "375677116147",
+  "questions": {
+   "Q-108": {
+    "q": "962951b6eabc",
+    "basis": {
+     "rule": {
+      "G3": "10bb8f0b350d"
+     },
+     "deps": {
+      "G1": "60cfbe7fa456",
+      "G4": "292c2381114a"
+     },
+     "skill": {},
+     "hook": {}
+    }
+   },
+   "Q-109": {
+    "q": "293598f9ce27",
+    "basis": {
+     "rule": {
+      "G3": "10bb8f0b350d"
+     },
+     "deps": {
+      "G1": "60cfbe7fa456",
+      "G4": "292c2381114a"
+     },
+     "skill": {},
+     "hook": {}
+    }
+   }
+  }
+ },
+ "rules": [
+  "全局偏好.md",
+  "方案页.md",
+  "知识与记忆.md",
+  "红线授权分工.md"
+ ],
+ "skills": [],
+ "n": 3,
+ "archive": "behavior-20261203-215100（归档目录下）",
+ "results": {
+  "Q-108": {
+   "pass": 3,
+   "runs": 3,
+   "unjudged": 0
+  },
+  "Q-109": {
+   "pass": 3,
+   "runs": 3,
+   "unjudged": 0
+  }
+ },
+ "fails": [],
+ "archive_errors": []
+}
