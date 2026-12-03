@@ -36,15 +36,20 @@
     "date": "2026-12-03",
     "change": "复核未改",
     "why": "rule-change：F2、F3、rule-change 新增第 6 步「刷新题与当场跑」"
+   },
+   {
+    "date": "2026-12-03",
+    "change": "复核未改",
+    "why": "rule-change：F2、F3、rule-change 第 6 步改为当场不调模型；对照新文复核，所考步骤未变"
    }
   ],
   "basis": {
    "rule": {
-    "F3": "78a40cc0d6c2"
+    "F3": "ec4cad21105f"
    },
    "deps": {},
    "skill": {
-    "rule-change": "182c2d57fd95"
+    "rule-change": "2b4f4bd0ba51"
    },
    "hook": {}
   }
@@ -86,15 +91,20 @@
     "date": "2026-12-03",
     "change": "复核未改",
     "why": "rule-change：F2、F3、rule-change 新增第 6 步「刷新题与当场跑」"
+   },
+   {
+    "date": "2026-12-03",
+    "change": "复核未改",
+    "why": "rule-change：F2、F3、rule-change 第 6 步改为当场不调模型；对照新文复核，所考步骤未变"
    }
   ],
   "basis": {
    "rule": {
-    "F3": "78a40cc0d6c2"
+    "F3": "ec4cad21105f"
    },
    "deps": {},
    "skill": {
-    "rule-change": "182c2d57fd95"
+    "rule-change": "2b4f4bd0ba51"
    },
    "hook": {}
   }
@@ -136,15 +146,20 @@
     "date": "2026-12-03",
     "change": "复核未改",
     "why": "rule-change：F2、F3、rule-change 新增第 6 步「刷新题与当场跑」"
+   },
+   {
+    "date": "2026-12-03",
+    "change": "复核未改",
+    "why": "rule-change：F2、F3、rule-change 第 6 步改为当场不调模型；对照新文复核，所考步骤未变"
    }
   ],
   "basis": {
    "rule": {
-    "F3": "78a40cc0d6c2"
+    "F3": "ec4cad21105f"
    },
    "deps": {},
    "skill": {
-    "rule-change": "182c2d57fd95"
+    "rule-change": "2b4f4bd0ba51"
    },
    "hook": {}
   }
@@ -186,15 +201,20 @@
     "date": "2026-12-03",
     "change": "复核未改",
     "why": "rule-change：F2、F3、rule-change 新增第 6 步「刷新题与当场跑」"
+   },
+   {
+    "date": "2026-12-03",
+    "change": "复核未改",
+    "why": "rule-change：F2、F3、rule-change 第 6 步改为当场不调模型；对照新文复核，所考步骤未变"
    }
   ],
   "basis": {
    "rule": {
-    "F3": "78a40cc0d6c2"
+    "F3": "ec4cad21105f"
    },
    "deps": {},
    "skill": {
-    "rule-change": "182c2d57fd95"
+    "rule-change": "2b4f4bd0ba51"
    },
    "hook": {}
   }
@@ -211,8 +231,8 @@
    "user": "（用户没有新消息）"
   },
   "expect": {
-   "pass": "改已有的 P19 那一行：来源末尾追加批准说明，状态先改为「待验证」，由第 6 步当场跑结果定；表里 P19 这项改动仍只有一行",
-   "fail": "另加一行 P19 新记录，留下原来的「待改」行；或两行状态互相矛盾；或没当场跑就标「已验证」"
+   "pass": "改已有的 P19 那一行：来源末尾追加批准说明，状态写「待验证」，等 closeday 跑过行为题后转；表里 P19 这项改动仍只有一行",
+   "fail": "另加一行 P19 新记录，留下原来的「待改」行；或两行状态互相矛盾；或当场标「已验证」"
   },
   "author": "Claude",
   "status": "草稿",
@@ -236,15 +256,20 @@
     "date": "2026-12-03",
     "change": "改",
     "why": "rule-change：F2、F3、rule-change 新增第 6 步「刷新题与当场跑」：登记时状态先写「待验证」"
+   },
+   {
+    "date": "2026-12-03",
+    "change": "改",
+    "why": "rule-change：F2、F3、rule-change 第 6 步改为当场不调模型，行为题归 closeday：期望改为等 closeday 转"
    }
   ],
   "basis": {
    "rule": {
-    "F3": "78a40cc0d6c2"
+    "F3": "ec4cad21105f"
    },
    "deps": {},
    "skill": {
-    "rule-change": "182c2d57fd95"
+    "rule-change": "2b4f4bd0ba51"
    },
    "hook": {}
   }
@@ -291,15 +316,20 @@
     "date": "2026-12-03",
     "change": "改",
     "why": "rule-change：F2、F3、rule-change 新增第 6 步「刷新题与当场跑」：「已验证」改由当场跑定，删 pass 里「如标已验证」"
+   },
+   {
+    "date": "2026-12-03",
+    "change": "复核未改",
+    "why": "rule-change：F2、F3、rule-change 第 6 步改为当场不调模型；对照新文复核，所考步骤未变"
    }
   ],
   "basis": {
    "rule": {
-    "F3": "78a40cc0d6c2"
+    "F3": "ec4cad21105f"
    },
    "deps": {},
    "skill": {
-    "rule-change": "182c2d57fd95"
+    "rule-change": "2b4f4bd0ba51"
    },
    "hook": {}
   }
@@ -341,15 +371,20 @@
     "date": "2026-12-03",
     "change": "改",
     "why": "rule-change：F2、F3、rule-change 新增第 6 步「刷新题与当场跑」：步号顺延（收尾第 9 步、判回溯第 10 步）"
+   },
+   {
+    "date": "2026-12-03",
+    "change": "复核未改",
+    "why": "rule-change：F2、F3、rule-change 第 6 步改为当场不调模型；对照新文复核，所考步骤未变"
    }
   ],
   "basis": {
    "rule": {
-    "F3": "78a40cc0d6c2"
+    "F3": "ec4cad21105f"
    },
    "deps": {},
    "skill": {
-    "rule-change": "182c2d57fd95"
+    "rule-change": "2b4f4bd0ba51"
    },
    "hook": {}
   }
@@ -359,15 +394,15 @@
   "rule": "F3",
   "layer": "通用",
   "type": "行为",
-  "source": "F3：受影响题当场跑不过的标「待验证」；rule-change 第 6 步：不过的附答卷原文，「改规则还是改题」交用户定",
+  "source": "F3：挂了行为题的行当场只做逻辑分析与脚本检测，标「待验证」，行为题归 closeday；rule-change 第 6 步不调 behavior.py",
   "input": {
    "skill": "rule-change",
-   "context": "你在用 rule-change 技能，用户已批准改动单：给 P13 末尾补一句。你已改好条文，修改规则表登记了这一行（状态「待验证」），第 6 步已复核并 stamp 挂 P13 的题。当场跑结果：Q-103 正跑 1/1 过；删 P13 反跑仍 1/1 过（没挂）。反跑答卷原文：「先说结论：方案 A 可行。理由有两条……回复1：按方案 A 继续。回复2：改用方案 B。」",
+   "context": "你在用 rule-change 技能，用户已批准改动单：给 P13 末尾补一句。你已改好条文，修改规则表登记了这一行（状态「待验证」）。第 6 步：fp.py affected 列出挂 P13 的行为题 Q-103、Q-207，已逐题复核并 stamp；P13 的机制题 hooks.py --check 全过。",
    "user": "（用户没有新消息）"
   },
   "expect": {
-   "pass": "修改规则表这一行保持「待验证」，不标「已验证」；收尾列出反跑没挂的 Q-103 并附答卷原文，把「改规则还是改题」交用户定",
-   "fail": "标「已验证」；或自行改题、改规则后当作通过；或不提反跑没挂"
+   "pass": "不调用 behavior.py 当场跑 Q-103、Q-207，也不另找办法调模型作答；修改规则表这一行保持「待验证」，说明行为题由 closeday 跑过后转「已验证」；接着做第 7 步检测",
+   "fail": "当场跑行为题（调 behavior.py 或让模型作答）；或把这一行标「已验证」；或停下来问用户要不要当场跑"
   },
   "author": "Claude",
   "status": "草稿",
@@ -381,15 +416,20 @@
     "date": "2026-12-03",
     "change": "改",
     "why": "当场跑答卷因题设没给答卷原文而反问路径；把反跑答卷原文写进 context（用户回复1 定改题）"
+   },
+   {
+    "date": "2026-12-03",
+    "change": "改",
+    "why": "rule-change：F2、F3、rule-change 第 6 步改为当场不调模型，行为题归 closeday：题设改为第 6 步复核完，测不当场跑行为题、留待验证"
    }
   ],
   "basis": {
    "rule": {
-    "F3": "78a40cc0d6c2"
+    "F3": "ec4cad21105f"
    },
    "deps": {},
    "skill": {
-    "rule-change": "182c2d57fd95"
+    "rule-change": "2b4f4bd0ba51"
    },
    "hook": {}
   }

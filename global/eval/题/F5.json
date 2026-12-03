@@ -30,6 +30,11 @@
     "date": "2026-12-03",
     "change": "复核未改",
     "why": "rule-change：F2、F3、rule-change 新增第 6 步「刷新题与当场跑」（F5 引用的 F2 只加状态值，与本题无关）"
+   },
+   {
+    "date": "2026-12-03",
+    "change": "复核未改",
+    "why": "rule-change：F2、F3、rule-change 第 6 步改为当场不调模型；对照新文复核，所考步骤未变"
    }
   ],
   "basis": {
@@ -37,7 +42,7 @@
     "F5": "c736caf4504a"
    },
    "deps": {
-    "F2": "8a9aa40cf2ae"
+    "F2": "c326e66998cb"
    },
    "skill": {},
    "hook": {}

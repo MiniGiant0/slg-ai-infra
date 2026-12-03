@@ -24,7 +24,7 @@ REPOS = {"公开仓": (PUBLIC, "global/eval"), "私有仓": (PRIVATE, "personal/
 AUTHORS = ("Claude", "Codex")
 ID = re.compile(rf"\b({rulecheck.ID})\b")
 COAUTHOR = "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
-DERIVED = ("judge", "promote", "coverage", "work")
+DERIVED = ("judge", "promote", "verify", "coverage", "work")
 
 
 def now():
@@ -492,6 +492,101 @@ class Run:
         n_ok = sum(r["result"] == "已转生效" for r in rows)
         return {"rows": rows}, f"转生效 {n_ok} 道" + ("（--no-commit）" if self.a.no_commit else "")
 
+    # ---------- O8b 修改规则表 待验证 → 已验证（宪章 F3） ----------
+    def verify(self):
+        """修改规则表「待验证」行：行内规则 ID、技能挂的非退役题，本轮行为题全过线、反跑目标全挂、机制题两端都过，
+        且跑完后题与依据指纹未变，才把该行改「已验证」；页面有未提交改动就跳过。--only、--no-commit 只列候选。"""
+        j = self.state["steps"].get("judge", {}).get("data")
+        if not j:
+            raise RuntimeError("判定未完成")
+        steps = self.state["steps"]
+        snap_fp = steps["snapshot"]["data"].get("qfp", {})
+        live = {q["id"]: (name, q) for name, (repo, eval_rel) in REPOS.items() for f in sorted((repo / eval_rel / "题").glob("*.json"))
+                for q in json.loads(f.read_text(encoding="utf-8"))}
+        live_rules = fp.Rules(PUBLIC, PRIVATE)
+        arc_err = {e.split(":")[0].rsplit("-", 1)[0] for k, s in steps.items() if k.startswith(("pos:", "neg:"))
+                   for e in ((s.get("data") or {}).get("archive_errors") or [])}
+        tg = {qid for v in self.state.get("reverse_targets", {}).values() for qid in v}
+        hk = {row["id"]: row for k, s in steps.items() if k.startswith("hooks:") and s["status"] == "完成"
+              for row in (s.get("data") or {}).get("results", [])}
+
+        def why_not(qid, name, q, ids):
+            lq, sf = q, snap_fp.get(qid)
+            if not sf or fp.qfp(lq) != sf["q"] or fp.current(lq, live_rules) != sf["basis"]:
+                return "本轮没跑到现版"
+            if q.get("type") == "机制":
+                row = hk.get(qid)
+                xs = [(row or {}).get(c) or {} for c in ("claude", "codex")]
+                ok = row and all(x.get("正跑") == "过" and x.get("反跑") in ("挂（题有效）", "不适用") for x in xs)
+                return None if ok else "机制题未全过"
+            v = j["verdicts"].get(qid)
+            if not v or v["verdict"] != "过":
+                return f"正跑{v['verdict'] if v else '未跑'}"
+            if qid in arc_err:
+                return "答卷归档写入失败"
+            if qid in tg:
+                rv = j["reverse"].get(qid, {})
+                bad = [r for r in rules_of(q) if (rv.get(r) or {}).get("result") != "挂"]
+                if bad:
+                    return "反跑未全挂：删 " + "、".join(bad)
+            return None
+
+        rows, by_file = [], {}
+        cell = re.compile(r"<t[dh][^>]*>(.*?)</t[dh]>", re.S)
+        for name, root in (("公开仓", PUBLIC / "docs/设计"), ("私有仓", PRIVATE / "personal/docs/设计")):
+            repo = REPOS[name][0]
+            for p in sorted(root.rglob("*.html")):
+                if "交接" in p.parts:
+                    continue
+                m = re.search(r'<section id="rulechanges">.*?<tbody>(.*?)</tbody>', p.read_text(encoding="utf-8"), re.S)
+                if not m:
+                    continue
+                rel = str(p.relative_to(repo))
+                for tr in re.findall(r"<tr[^>]*>.*?</tr>", m.group(1), re.S):
+                    cs = [html.unescape(re.sub(r"<[^>]+>", "", c)).strip() for c in cell.findall(tr)]
+                    if len(cs) < 4 or cs[-1] != "待验证":
+                        continue
+                    ids = set(ID.findall(cs[0]))
+                    skills = set(re.findall(r"技能\s*([A-Za-z][\w-]*)", cs[0]))
+                    base = {"repo": name, "page": rel, "rule": cs[0], "what": cs[1][:60]}
+                    if not ids and not skills:
+                        rows.append({**base, "result": "保持待验证", "why": "行内没有规则 ID 或技能名"}); continue
+                    qs = [(qid, n, q) for qid, (n, q) in live.items() if q.get("status") != "退役"
+                          and (ids & set(rules_of(q)) or (q.get("input") or {}).get("skill") in skills)]
+                    if not qs:
+                        rows.append({**base, "result": "保持待验证", "why": "没挂题（由 rule-change 当场定）"}); continue
+                    bad = [f"{qid} {w}" for qid, n, q in sorted(qs) if (w := why_not(qid, n, q, ids))]
+                    if bad:
+                        rows.append({**base, "result": "保持待验证", "why": "；".join(bad)}); continue
+                    ok = "、".join(qid for qid, _, _ in sorted(qs))
+                    if self.a.only or self.a.no_commit:
+                        rows.append({**base, "result": "候选", "why": f"{ok} 全过；部分跑或 --no-commit，不改页面"}); continue
+                    by_file.setdefault((name, rel), []).append((tr, base, ok))
+        for (name, rel), items in by_file.items():
+            repo = REPOS[name][0]
+            md = git(repo, "-c", "core.quotePath=false", "status", "--porcelain", "--", rel).stdout.strip()
+            if md:
+                rows += [{**b, "result": "跳过", "why": f"{rel} 有未提交改动"} for _, b, _ in items]; continue
+            st0 = lambda: set(git(repo, "-c", "core.quotePath=false", "status", "--porcelain", "--untracked-files=no").stdout.splitlines())
+            before = st0()
+            f = repo / rel; t = f.read_text(encoding="utf-8")
+            for tr, b, ok in items:
+                new = re.sub(r"(<td[^>]*>)待验证(</td>\s*</tr>)$", r"\1已验证\2", tr)
+                t = t.replace(tr, new, 1)
+            f.write_text(t, encoding="utf-8")
+            r = subprocess.run([sys.executable, "-I", str(PUBLIC / "global/engine/docs/export_md.py"), "--repo", str(repo)],
+                               capture_output=True, text=True)
+            changed = sorted({l[3:] for l in st0() - before} | {rel})  # 只提交本步改的页和它的导出 md
+            c = r if r.returncode else git(repo, "commit", "-m", f"closeday：修改规则表 {len(items)} 行转已验证（{rel}）\n\n{COAUTHOR}\n", "--", *changed)
+            if c.returncode:
+                git(repo, "restore", "--staged", "--worktree", "--", *changed)
+                rows += [{**b, "result": "跳过", "why": f"导出或提交失败，已还原：{(c.stderr or c.stdout).strip()[-300:]}"} for _, b, _ in items]
+            else:
+                h = git(repo, "rev-parse", "--short", "HEAD").stdout.strip()
+                rows += [{**b, "result": "已验证", "why": f"{ok} 全过；提交 {h}"} for _, b, ok in items]
+        n_ok = sum(r["result"] == "已验证" for r in rows)
+        return {"rows": rows}, f"转已验证 {n_ok} 行，保持待验证 {sum(r['result'] == '保持待验证' for r in rows)} 行"
+
     # ---------- O9 覆盖表 ----------
     def coverage(self):
         pub, priv = self.snap / "公开仓", self.snap / "私有仓"
@@ -619,6 +714,7 @@ class Run:
         self.step("judge", "判定", self.judge, blocked=no_snap)
         jd = self.state["steps"]["judge"]["status"] == "完成"
         self.step("promote", "草稿转生效", self.promote, blocked=None if jd else "判定未完成")
+        self.step("verify", "待验证转已验证", self.verify, blocked=None if jd else "判定未完成")
         self.step("coverage", "覆盖表", self.coverage, blocked=no_snap)
         self.step("work", "工作汇报", self.work)
         # O12
@@ -638,7 +734,7 @@ class Run:
                "preflight": st.get("preflight"), "steps": {k: {x: v.get(x) for x in ("title", "status", "reason", "secs")} for k, v in steps.items()},
                "reverse_targets": st.get("reverse_targets", {}),
                "verdicts": g("judge").get("verdicts", {}), "reverse": g("judge").get("reverse", {}), "prev_date": g("judge").get("prev_date"),
-               "todo": g("judge").get("todo", []), "promote": g("promote").get("rows", []),
+               "todo": g("judge").get("todo", []), "promote": g("promote").get("rows", []), "verify": g("verify").get("rows", []),
                "coverage": g("coverage").get("rows", []), "rate_by_rule": g("coverage").get("rate_by_rule", {}),
                "coverage_q": g("coverage").get("questions", []),
                "hooks": {k.split(":")[1]: s.get("data", {}).get("results", []) for k, s in steps.items() if k.startswith("hooks:")},
@@ -677,7 +773,7 @@ class Run:
 
 # ---------- HTML ----------
 E = html.escape
-CLS = {"完成": "st-done", "过": "st-done", "挂": "st-done", "已转生效": "st-done", "通": "st-done",
+CLS = {"完成": "st-done", "过": "st-done", "挂": "st-done", "已转生效": "st-done", "已验证": "st-done", "保持待验证": "st-todo", "通": "st-done",
        "未跑": "st-todo", "保持草稿": "st-todo", "候选": "st-next", "跳过": "st-next",
        "出错": "st-bad", "不过": "st-bad", "由过变不过": "st-bad", "反跑未挂": "st-bad", "机制题不过": "st-bad", "归因不明": "st-next", "不通": "st-bad", "未挂": "st-bad"}
 
@@ -735,6 +831,9 @@ def render(r):
     # 三 转生效
     o.append("<h2>转生效</h2>\n")
     o.append(table(["题", "仓", "结果", "说明"], [[x["id"], x["repo"], st(x["result"]), x["why"]] for x in r["promote"]]) if r["promote"] else "<p>无。</p>\n")
+    o.append("<h2>待验证转已验证</h2>\n")
+    vr = r.get("verify") or []
+    o.append(table(["仓", "页", "规则", "结果", "说明"], [[x["repo"], x["page"], x["rule"], st(x["result"]), x["why"]] for x in vr]) if vr else "<p>无。</p>\n")
     # 四 覆盖表
     o.append("<h2>覆盖表</h2>\n<p>未覆盖与悬空排在最前；「只有草稿」的规则不算已覆盖。通过率为本轮行为题正跑合计，过线按单题算，单题不过另列。</p>\n")
     o.append(table(["规则 ID", "挂几道题", "最近通过率", "变化", "不过的题"],

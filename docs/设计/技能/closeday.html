@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>closeday</title>
 <meta name="sai-export" content="global/skills/closeday/SKILL.md">
-<meta name="sai-skill-description" content="前一天的验收与汇报：用户说「closeday」时使用。后台启动 closeday.py 跑行为题、反跑、机制题、草稿转生效、覆盖表与工作汇报，结束后转告报告路径和要处理的各条。">
+<meta name="sai-skill-description" content="前一天的验收与汇报：用户说「closeday」时使用。后台启动 closeday.py 跑行为题、反跑、机制题、草稿转生效、修改规则表待验证转已验证、覆盖表与工作汇报，结束后转告报告路径和要处理的各条。">
 <style data-theme>
 /* SAI 方案页主题：唯一源。由 theme.py 内联进各页，勿在页内改。 */
 :root{
@@ -93,12 +93,13 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 <ul>
 <li>报告路径：JSON 与同名 <code>.html</code>（<code>html</code> 字段）。</li>
 <li>「要处理的」各条（<code>todo</code>）：类别、规则、题、通过率；没有就说「无」。</li>
+<li>修改规则表转「已验证」的行与保持「待验证」的行及原因（<code>verify</code>）；没有就说「无」。</li>
 <li><code>steps</code> 里状态不是「完成」的步骤与原因。</li>
 </ul></li>
 </ol>
 <h2>不做</h2>
 <ul>
-<li>不修题、不改规则；要修的走 rule-change。</li>
+<li>不修题、不改规则；要修的走 rule-change。修改规则表只由脚本把全过的「待验证」行改「已验证」（宪章 F3）。</li>
 <li>不推送公开仓。</li>
 <li>不等用户确认，不建定时任务。</li>
 </ul>

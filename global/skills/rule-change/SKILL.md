@@ -1,6 +1,6 @@
 ---
 name: rule-change
-description: "改规则：用户说「rule-change ＋要改的规则」时使用。逻辑分析、出改动单待批准、挂题、改真源、刷新题并当场跑、检测、登记修改规则表、本地提交、列出改动文件。"
+description: "改规则：用户说「rule-change ＋要改的规则」时使用。逻辑分析、出改动单待批准、挂题、改真源、刷新题、检测、登记修改规则表、本地提交、列出改动文件。"
 ---
 
 <!-- 生成物：由 docs/设计/技能/rule-change.html 导出，勿手改。改源 HTML 后运行 python3 -I global/engine/docs/export_md.py -->
@@ -38,12 +38,12 @@ description: "改规则：用户说「rule-change ＋要改的规则」时使用
   - 连带代码（钩子、读阈值的地方）一并改。
   - 在所在方案页修改规则表登记：`规则｜改什么｜来源｜状态`。同一改动已有「待改」行的，就改那一行：来源末尾追加「rule-change 改动单用户回复1 批准」，状态同下，不另加行；没有的才加新行。来源写用户原话或「用户回复1 批准改动单」。状态先写「待验证」，由第 6 步定；第 7 步不过会整体撤回，不会留下错标。
   - 导出：`python3 -I $SAI/global/engine/docs/export_md.py --repo 仓`。
-6. **刷新题与当场跑**（下文 `$E` 指 `$SAI/global/engine/eval`）：
+6. **刷新题**（下文 `$E` 指 `$SAI/global/engine/eval`）：
   1. 列受影响题：`python3 -I $E/fp.py affected`，即新增的题加上 basis 与当前指纹不符的非退役题（规则、所引规则、技能、钩子任一项变了）。
   2. 逐题复核：对照现行规则，要改的改题（`history` 加一条，回「草稿」）；不用改的 `history` 记「复核未改」。
   3. 写指纹：`python3 -I $E/fp.py stamp --ids 题号…`。
-  4. 当场跑：行为题按出题方分组，正跑 `python3 -I $E/behavior.py --bank 题文件 --rules $(python3 -I $E/fp.py rules-md) --author 出题方 --only 题号… -n 1 --out 该仓 eval/结果`；每条被测规则各反跑一次，加 `--drop 规则ID`。机制题跑 `python3 -I $E/hooks.py --bank 题库目录 --check`。作答方、判分方按出题方定，不换单家。预计 ≥ 10 分钟的，先按个人层 P3 说明再跑。
-  5. 定状态：正跑全过、反跑全挂、机制题全过，修改规则表这一行改「已验证」；否则留「待验证」，收尾附不过的答卷原文，「改规则还是改题」交用户定。对方模型调不通也留「待验证」。
+  4. 机制题：`python3 -I $E/hooks.py --bank 题库目录 --check`。行为题不在当场跑，不调 `behavior.py`；正跑、反跑都归 closeday。
+  5. 定状态（宪章 F3）：这一行的规则没挂行为题、机制题全过的，修改规则表这一行改「已验证」；挂了行为题的留「待验证」，由 closeday 跑过后转「已验证」。机制题不过的留「待验证」，收尾附输出，「改规则还是改题」交用户定。
 7. **检测**：`git add` 预计文件和导出 md，在该仓运行 `sh .githooks/pre-commit`（公私分流、主题核对、rulecheck 含机制题、导出一致）。不过：`git restore --staged --worktree -- 文件`，删掉本次新建的文件，报告原因，不改。不得用 `--no-verify` 绕过。
 8. **提交**：每个仓提交一次，只提交本次文件，提交说明写「rule-change：ID 改什么」。不推送公开仓。
 9. **收尾**：每个仓运行 `git show --name-status --format= HEAD`，按仓列出增、删、改的文件，导出 md 标为生成物；与预计文件表逐行对照，多出来的、没改到的单独列出。
@@ -55,6 +55,6 @@ description: "改规则：用户说「rule-change ＋要改的规则」时使用
 
 ## 不做
 
-- 不跑全量、不跑多遍（归 closeday 夜跑）。
+- 不调模型跑行为题（正跑、反跑、多遍都归 closeday 夜跑）。
 - 不登记对策。
 - 不推送公开仓。

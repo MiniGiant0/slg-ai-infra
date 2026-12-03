@@ -105,7 +105,7 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 <table>
 <thead><tr><th>#</th><th>不做</th><th>归谁或原因</th></tr></thead>
 <tbody>
-<tr><td>1</td><td>当场验证（逻辑分析、rulecheck）</td><td>归 rule-change，含受影响题当场跑一轮（见宪章 F3）；全量与多遍归 closeday</td></tr>
+<tr><td>1</td><td>当场验证（逻辑分析、rulecheck）</td><td>归 rule-change，不调模型（见宪章 F3）；行为题正跑、反跑、多遍都归 closeday</td></tr>
 <tr><td>2</td><td>修复不过的题或规则</td><td>报告只列出；要修的走 rule-change</td></tr>
 <tr><td>3</td><td>拦提交、拦工作</td><td>eval 落地策略：夜跑不拦，出报告</td></tr>
 <tr><td>4</td><td>推送公开仓</td><td>推送须用户点头</td></tr>
@@ -156,6 +156,7 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 <tr><td>O6</td><td>机制题：<code>hooks.py</code></td><td>1</td></tr>
 <tr><td>O7</td><td>判定：每题 3 遍过 2 遍算过；判了的不够过线、加上未判的又可能过线时记「出错」，「出错」单列；与上一次结果比，找出由过变不过</td><td>3、9、11、15</td></tr>
 <tr><td>O8</td><td>草稿转生效：只改 <code>status</code>，题文件有未提交改动就跳过；两仓各自本地提交</td><td>1、7、10、18</td></tr>
+<tr><td>O8b</td><td>待验证转已验证（宪章 F3）：修改规则表「待验证」行，行内规则 ID、技能挂的非退役题本轮全过线、反跑目标全挂、机制题两端都过、指纹未变，改「已验证」，重新导出并本地提交；页面有未提交改动就跳过；部分跑只列候选</td><td>14</td></tr>
 <tr><td>O9</td><td>覆盖表：每条规则挂几道题、最近通过率；未覆盖条目与悬空题按 <code>rulecheck.py</code> 口径</td><td>13</td></tr>
 <tr><td>O10</td><td>工作汇报：统计范围内两仓提交清单；各方案页修改规则表未到「已验证」的行</td><td>1、2、4、14</td></tr>
 <tr><td>O11</td><td>续跑：本轮目录记下已完成的子步骤，再说 closeday 时跳过已完成的部分</td><td>8、17</td></tr>
@@ -168,7 +169,7 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 <li>预检，定统计范围；有未完成的本轮就续跑。（O1、O2、O11）</li>
 <li>快照。（O3）</li>
 <li>正跑、反跑、机制题；某一步失败记下原因，接着做下一步。（O4～O6）</li>
-<li>判定，草稿转生效并本地提交。（O7、O8）</li>
+<li>判定，草稿转生效、待验证转已验证并本地提交。（O7、O8、O8b）</li>
 <li>覆盖表、工作汇报。（O9、O10）</li>
 <li>出报告，记为完成，私有仓本地提交（其 post-commit 自动推 NAS）。（O12）</li>
 <li>技能把报告路径和「要处理的」一节告诉用户。</li>
