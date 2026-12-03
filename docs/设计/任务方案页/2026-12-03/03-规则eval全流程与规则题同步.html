@@ -78,7 +78,7 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 <article data-export>
 <h1>#3 规则 eval 全流程与规则题同步</h1>
 <section class="meta">
-<p>状态：进行中，切片 1 已提交；F2、F3、rule-change 三行「待验证」，当场跑不过的 3 道题待用户定。</p>
+<p>状态：进行中，切片 1、2 完成；F2、F3、rule-change 三行「待验证」，等 closeday 多遍结果与切片 3 修反跑。</p>
 <p>本页负责《通用层搭建》总步骤第 ㉑ 步的方案与推进。要回答的问题：规则 eval 从改规则到夜跑、回流的每一环是否闭合；规则改了，题怎样跟着刷新并当场验证。定下的流程与指纹做法，⑫ 技能 eval 复用。</p>
 </section>
 <div class="tabs" data-noexport><button type="button" data-for="plan" class="on">方案</button><button type="button" data-for="progress">推进步骤</button></div>
@@ -278,13 +278,13 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 <ul>
 <li><code>affected</code>：受影响题＝新增题＋basis 与当前不符的非退役题，去重，写明哪一项变了（S1、S2）。</li>
 <li><code>stamp --ids</code>：把当前指纹写进 basis，只在复核后调用。</li>
-<li><code>snapshot</code>：把选定版本（本仓暂存区、另一仓 HEAD）物化成只读快照；检测、指纹、题库、钩子都从同一快照读（S12）。</li>
+<li><code>snapshot</code>：把两仓暂存区物化成快照；检测、指纹、题库、钩子都从同一快照读（S12）。两仓都取暂存区：跨仓改动（公开仓改钩子、私有仓改机制题）先两边 git add，再先后提交，两次检测看到同一组输入；若另一仓取 HEAD，先提交哪边都会被另一边的旧版拦住。</li>
 <li><code>ctx</code>：输出一次运行的输入指纹（规则、题、技能、钩子、注入上下文、两仓提交号），写进结果（S25）。</li>
 </ul>
 <h3>4. 提交前检测（rulecheck）</h3>
 <ul>
 <li>拦：basis 不符的题（S9）；非退役题挂退役规则（S5）；重复定义、既现役又退役（S6）；判据为空、input 或 history 类型错（S13）；迁移完成后缺 basis。</li>
-<li>从 <code>snapshot</code> 读，输出写明读的是哪一版（S12）。</li>
+<li>从 <code>snapshot</code> 读，输出写明读的是哪一版（S12）；<code>--worktree</code> 改读工作区，手动排查用。</li>
 <li>两仓提交前都按钩子指纹找出受影响的机制题来跑（S8）。</li>
 </ul>
 <h3>5. rule-change 新增第 6 步「刷新题与当场跑」（原第 6～9 步顺延）</h3>
@@ -325,8 +325,8 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 <li class="st-done">用户定范围（方案页「三、范围」）。<strong>完成</strong></li>
 <li class="st-done">穷举 10 个以上真实场景，Claude 与 Codex 审定。<strong>完成：32 个</strong></li>
 <li class="st-doing">设计：指纹格式与计算范围、rule-change 新增步骤、各缺口修法、rulecheck 与 closeday 改动。<strong>完成：框架已确认</strong></li>
-<li class="st-doing">切片 1：fp.py、basis、rulecheck 拦 basis 不符、45 题迁移、rule-change 新第 6 步。<strong>进行中：代码、迁移、rule-change 改动已提交；当场跑正跑 6/9 过、反跑删 F3 后 5/8 仍过，三行标「待验证」，不过的题待用户定</strong></li>
-<li class="st-todo">切片 2：提交前检测其余（S5、S6、S8、S12、S13）。<strong>待开始</strong></li>
+<li class="st-done">切片 1：fp.py、basis、rulecheck 拦 basis 不符、45 题迁移、rule-change 新第 6 步。<strong>完成：当场跑正跑 6/9 过、反跑删 F3 后 5/8 仍过，三行标「待验证」；Q-119 改题后重跑过，Q-116、Q-118 交 closeday 多遍判定，反跑未挂归切片 3</strong></li>
+<li class="st-done">切片 2：提交前检测其余（S5、S6、S8、S12、S13）。<strong>完成：rulecheck 读两仓暂存区快照、拦重复定义与既现役又退役、拦现役题挂退役规则、格式加严、两仓机制题都跑；克隆副本上逐个场景模拟均拦住</strong></li>
 <li class="st-todo">切片 3：夜跑执行与判定（S14～S24）。<strong>待开始</strong></li>
 <li class="st-todo">切片 4：结果追溯与覆盖（S25～S27）、出题规范（S28）。<strong>待开始</strong></li>
 </ol>

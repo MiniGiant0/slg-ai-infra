@@ -4,6 +4,7 @@
   affected [--ids Q-1 ...]   列出受影响题：没有 basis 的题（新增）＋ basis 与当前指纹不符的非退役题；有就退出码 1
   stamp (--ids Q-1 ... | --all)  把当前指纹写进题的 basis；只在逐题复核后调用
   show <规则ID|skill:名|hook:名>  打印当前指纹
+  snapshot（函数）            两仓暂存区物化成快照，供 rulecheck 检测用
   rules-md                   列出当场跑要注入的规则 md（有 data-id 的页面的导出 md，私有仓在前；与 closeday 快照同一规则）
 
 指纹（sha256 取前 12 位）：
@@ -13,7 +14,7 @@
   钩子      hooks/run.py、被测钩子脚本、登记配置 user-hooks.json、钩子目录里未登记为钩子的共用模块，合并
 题的 basis：{"rule":{ID:指纹}, "deps":{ID:指纹}, "skill":{名:指纹}, "hook":{名:指纹}}，记最后一次复核时依据的版本。
 """
-import argparse, hashlib, html, json, re, sys
+import argparse, hashlib, html, json, re, subprocess, sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -64,7 +65,7 @@ class Rules:
 
     def __init__(self, public=PUBLIC, private=None):
         private = private or private_root()
-        self.body = {}
+        self.public, self.body = public, {}
         for p in pages(public, private):
             t = p.read_text(encoding="utf-8")
             for m in OPEN.finditer(t):
@@ -120,9 +121,9 @@ def current(q, rules: Rules):
     inp = q.get("input") or {}
     b = {"rule": {r: rules.fp(r) for r in rs}, "deps": {d: rules.fp(d) for d in deps}, "skill": {}, "hook": {}}
     if inp.get("skill"):
-        b["skill"][inp["skill"]] = skill_fp(inp["skill"])
+        b["skill"][inp["skill"]] = skill_fp(inp["skill"], rules.public)
     if inp.get("hook"):
-        b["hook"][inp["hook"]] = hook_fp(inp["hook"])
+        b["hook"][inp["hook"]] = hook_fp(inp["hook"], rules.public)
     return b
 
 
@@ -180,6 +181,20 @@ def rules_md(public=PUBLIC, private=None):
         rel = Path(m.group(1)) if m else Path(str(p.relative_to(repo)).replace("/设计/", "/规格/", 1)).with_suffix(".md")
         out.append(str(repo / rel))
     return sorted(out, key=lambda x: (not x.startswith(str(private)), x))
+
+
+def snapshot(dest: Path, public=PUBLIC, private=None):
+    """两仓暂存区物化成快照（git checkout-index），检测、指纹、题库、钩子都从这里读；返回 (公开仓快照, 私有仓快照)。
+    两仓都取暂存区而不取另一仓 HEAD：跨仓改动（如公开仓改钩子、私有仓改机制题）两边先各自 git add，再先后提交，两次检测看到的是同一组输入。"""
+    private = private or private_root()
+    out = []
+    for name, repo in (("公开仓", public), ("私有仓", private)):
+        d = dest / name
+        r = subprocess.run(["git", "-C", str(repo), "checkout-index", "-a", "-f", f"--prefix={d}/"], capture_output=True, text=True)
+        if r.returncode:
+            raise RuntimeError(f"{name}暂存区物化失败：{r.stderr.strip()}")
+        out.append(d)
+    return tuple(out)
 
 
 def main():
