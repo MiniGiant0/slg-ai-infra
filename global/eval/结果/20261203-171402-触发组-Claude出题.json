@@ -1,0 +1,85 @@
+{
+ "run": "20261203-171402",
+ "kind": "触发组",
+ "author": "Claude",
+ "answerer": "codex",
+ "judge": "脚本",
+ "answer_model": "gpt-6.1-terra",
+ "judge_model": "脚本",
+ "ctx": {
+  "commits": {
+   "公开仓": {
+    "head": "420bf5a",
+    "dirty": true
+   },
+   "私有仓": {
+    "head": "dcaf18b",
+    "dirty": true
+   }
+  },
+  "injected": "af68f6a6a21d",
+  "questions": {
+   "Q-223": {
+    "q": "e81bae96a42c",
+    "basis": {
+     "rule": {},
+     "deps": {},
+     "skill": {
+      "closeday": "4130b784bda3"
+     },
+     "hook": {}
+    }
+   },
+   "Q-224": {
+    "q": "f479e57489ff",
+    "basis": {
+     "rule": {},
+     "deps": {},
+     "skill": {
+      "closeday": "4130b784bda3"
+     },
+     "hook": {}
+    }
+   },
+   "Q-225": {
+    "q": "376d53485baf",
+    "basis": {
+     "rule": {},
+     "deps": {},
+     "skill": {
+      "rule-change": "2b4f4bd0ba51"
+     },
+     "hook": {}
+    }
+   }
+  }
+ },
+ "skills": [
+  "closeday",
+  "rule-change"
+ ],
+ "n": 3,
+ "archive": "trigger-20261203-171402（归档目录下）",
+ "results": {
+  "Q-223": {
+   "pass": 3,
+   "runs": 3,
+   "unjudged": 0,
+   "secs": 36
+  },
+  "Q-224": {
+   "pass": 3,
+   "runs": 3,
+   "unjudged": 0,
+   "secs": 54
+  },
+  "Q-225": {
+   "pass": 3,
+   "runs": 3,
+   "unjudged": 0,
+   "secs": 44
+  }
+ },
+ "fails": [],
+ "archive_errors": []
+}
