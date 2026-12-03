@@ -1,0 +1,201 @@
+"""被测对象指纹（《#3 规则 eval 全流程与规则题同步》第五节）：指纹的唯一实现。
+
+用法：python3 -I global/engine/eval/fp.py <子命令>
+  affected [--ids Q-1 ...]   列出受影响题：没有 basis 的题（新增）＋ basis 与当前指纹不符的非退役题；有就退出码 1
+  stamp (--ids Q-1 ... | --all)  把当前指纹写进题的 basis；只在逐题复核后调用
+  show <规则ID|skill:名|hook:名>  打印当前指纹
+
+指纹（sha256 取前 12 位）：
+  规则条目  data-id 元素的完整正文：去注释、去标签、解码实体、空白折叠；改样式、锚点、注释不变
+  依赖      条目正文引用的其他规则 ID，取传递闭包（防环），各记条目指纹
+  技能      global/skills/<名>/ 下全部文件（相对路径＋内容）按路径排序合并
+  钩子      hooks/run.py、被测钩子脚本、登记配置 user-hooks.json、钩子目录里未登记为钩子的共用模块，合并
+题的 basis：{"rule":{ID:指纹}, "deps":{ID:指纹}, "skill":{名:指纹}, "hook":{名:指纹}}，记最后一次复核时依据的版本。
+"""
+import argparse, hashlib, html, json, re, sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+PUBLIC = HERE.parents[2]
+ID = re.compile(r"(?<![A-Za-z0-9_-])([GFPKT][0-9]+)(?![A-Za-z0-9_])")
+OPEN = re.compile(r'<([a-zA-Z][a-zA-Z0-9]*)\b[^>]*\sdata-id="([GFPKT][0-9]+)"[^>]*>')
+TAG = re.compile(r"<(/?)([a-zA-Z][a-zA-Z0-9]*)\b[^>]*?(/?)>")
+COMMENT = re.compile(r"<!--.*?-->", re.S)
+STRIP = re.compile(r"<(style|script)\b.*?</\1>|<[^>]+>", re.S)
+VOID = {"br", "hr", "img", "input", "meta", "link", "wbr", "col"}
+KEYS = ("rule", "deps", "skill", "hook")
+
+
+def h(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()[:12]
+
+
+def private_root():
+    return PUBLIC.parent / "SAI-private"
+
+
+def pages(public: Path, private: Path):
+    yield from sorted((public / "docs").rglob("*.html"))
+    yield from (p for p in sorted((private / "personal/docs").rglob("*.html")) if "交接" not in p.parts)
+
+
+def element_body(text: str, start: int, end: int, tag: str) -> str:
+    """从开标签结束处起，找同名标签配对的闭标签，返回中间内容。"""
+    depth, pos = 1, end
+    for m in TAG.finditer(text, end):
+        name = m.group(2).lower()
+        if name != tag or name in VOID or m.group(3):
+            continue
+        depth += -1 if m.group(1) else 1
+        if depth == 0:
+            return text[end:m.start()]
+        pos = m.end()
+    return text[end:]
+
+
+def norm(fragment: str) -> str:
+    t = STRIP.sub(" ", COMMENT.sub(" ", fragment))
+    return re.sub(r"\s+", " ", html.unescape(t)).strip()
+
+
+class Rules:
+    """两仓页面里的规则条目正文；同一 ID 多处定义时全部收集（重复定义由 rulecheck 判）。"""
+
+    def __init__(self, public=PUBLIC, private=None):
+        private = private or private_root()
+        self.body = {}
+        for p in pages(public, private):
+            t = p.read_text(encoding="utf-8")
+            for m in OPEN.finditer(t):
+                self.body.setdefault(m.group(2), []).append(norm(element_body(t, m.start(), m.end(), m.group(1).lower())))
+
+    def fp(self, rid):
+        b = self.body.get(rid)
+        return h("\n\x00\n".join(b).encode()) if b else None
+
+    def deps(self, rid):
+        seen, todo = set(), [rid]
+        while todo:
+            r = todo.pop()
+            for x in ID.findall(" ".join(self.body.get(r, []))):
+                if x != rid and x not in seen and x in self.body:
+                    seen.add(x); todo.append(x)
+        return sorted(seen)
+
+
+def files_fp(paths, base: Path):
+    d = hashlib.sha256()
+    for p in sorted(paths):
+        d.update(str(p.relative_to(base)).encode() + b"\0" + p.read_bytes() + b"\0")
+    return d.hexdigest()[:12]
+
+
+def skill_fp(name, public=PUBLIC):
+    root = public / "global/skills" / name
+    fs = [p for p in root.rglob("*") if p.is_file() and "__pycache__" not in p.parts]
+    return files_fp(fs, root) if fs else None
+
+
+def hook_fp(name, public=PUBLIC):
+    root = public / "global/engine/hooks"
+    script = name if name.endswith(".py") else name + ".py"
+    if not (root / script).is_file():
+        return None
+    reg = {x["script"] for x in json.loads((root / "user-hooks.json").read_text(encoding="utf-8"))["hooks"]}
+    shared = [p for p in root.glob("*.py") if p.name not in reg]  # run.py、codex_view.py 等
+    return files_fp(set(shared) | {root / script, root / "user-hooks.json"}, root)
+
+
+def rules_of(q):
+    r = q.get("rule")
+    if isinstance(r, list):
+        return [x for x in r if x]
+    return ID.findall(r or "")
+
+
+def current(q, rules: Rules):
+    rs = rules_of(q)
+    deps = sorted({d for r in rs for d in rules.deps(r)} - set(rs))
+    inp = q.get("input") or {}
+    b = {"rule": {r: rules.fp(r) for r in rs}, "deps": {d: rules.fp(d) for d in deps}, "skill": {}, "hook": {}}
+    if inp.get("skill"):
+        b["skill"][inp["skill"]] = skill_fp(inp["skill"])
+    if inp.get("hook"):
+        b["hook"][inp["hook"]] = hook_fp(inp["hook"])
+    return b
+
+
+def diff(q, rules: Rules):
+    """题的 basis 与当前不符之处；空列表＝一致。没有 basis 返回 ["无 basis"]。"""
+    old = q.get("basis")
+    if not isinstance(old, dict):
+        return ["无 basis"]
+    now, out = current(q, rules), []
+    for k in KEYS:
+        o, n = old.get(k) or {}, now[k]
+        for x in sorted(set(o) | set(n)):
+            if o.get(x) != n.get(x):
+                out.append(f"{k}:{x} {o.get(x) or '无'}→{n.get(x) or '无'}")
+    return out
+
+
+def banks(public=PUBLIC, private=None):
+    private = private or private_root()
+    return sorted((public / "global/eval/题").glob("*.json")) + sorted((private / "personal/eval/题").glob("*.json"))
+
+
+def affected(rules: Rules, ids=None, public=PUBLIC, private=None):
+    for f in banks(public, private):
+        for q in json.loads(f.read_text(encoding="utf-8")):
+            if q.get("status") == "退役" or (ids and q.get("id") not in ids):
+                continue
+            d = diff(q, rules)
+            if d:
+                yield f, q, d
+
+
+def stamp(rules: Rules, ids=None):
+    done = []
+    for f in banks():
+        qs = json.loads(f.read_text(encoding="utf-8"))
+        hit = False
+        for q in qs:
+            if q.get("status") != "退役" and (ids is None or q.get("id") in ids):
+                q["basis"] = current(q, rules); hit = True; done.append(q["id"])
+        if hit:
+            f.write_text(json.dumps(qs, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    return done
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    a1 = sub.add_parser("affected"); a1.add_argument("--ids", nargs="*")
+    a2 = sub.add_parser("stamp"); g = a2.add_mutually_exclusive_group(required=True)
+    g.add_argument("--ids", nargs="+"); g.add_argument("--all", action="store_true")
+    a3 = sub.add_parser("show"); a3.add_argument("what")
+    a = ap.parse_args()
+    rules = Rules()
+    if a.cmd == "affected":
+        rows = list(affected(rules, set(a.ids) if a.ids else None))
+        for f, q, d in rows:
+            print(f"{q['id']}\t{f.name}\t{'；'.join(d)}")
+        print(f"受影响题 {len(rows)} 道")
+        sys.exit(1 if rows else 0)
+    if a.cmd == "stamp":
+        ids = None if a.all else set(a.ids)
+        done = stamp(rules, ids)
+        miss = sorted(ids - set(done)) if ids else []
+        print(f"已写 basis {len(done)} 道" + (f"；找不到或已退役：{' '.join(miss)}" if miss else ""))
+        sys.exit(1 if miss else 0)
+    w = a.what
+    if w.startswith("skill:"):
+        print(skill_fp(w[6:]))
+    elif w.startswith("hook:"):
+        print(hook_fp(w[5:]))
+    else:
+        print(rules.fp(w), "deps:", " ".join(rules.deps(w)) or "无")
+
+
+if __name__ == "__main__":
+    main()

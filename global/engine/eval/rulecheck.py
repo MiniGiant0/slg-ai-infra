@@ -9,6 +9,7 @@
   拦  5 题库格式：必填字段、题号不重复、取值合法
   拦  6 正在提交的仓库题库里的机制题全过（调 hooks.py --check）
   拦  8 钩子登记对账：global/engine/hooks/user-hooks.json 登记的脚本都在目录里；目录里的钩子脚本（除 run.py、codex_view.py）都已登记
+  拦 10 题的 basis 与当前指纹一致（fp.py）：规则、所引规则、技能、钩子改了，挂着的题要先复核、再 stamp；没有 basis 也拦
   列  9 常驻预算：本机启动常驻读入的全局偏好 ≤ 8KB、宪章必读页（通用宪章、红线授权分工）合计 ≤ 4KB，超了只报不拦
 导出一致由 export_md.py --check 负责，这里不重复。
 规则 ID 定义：元素上的 data-id；退役编号：元素上的 data-retired（空格分隔）。
@@ -17,6 +18,8 @@ import argparse, json, os, re, subprocess, sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))  # -I 模式不自动加脚本目录
+import fp  # noqa: E402
 PUBLIC = HERE.parents[2]
 ID = r"[GFPKT][0-9]+"
 DEF = re.compile(rf'data-id="({ID})"')
@@ -127,6 +130,12 @@ def main():
         if is_dangling(q, defined, retired):
             block.append(f"1 悬空挂题：{where} 挂在 {q.get('rule')}，没有这条规则")
     hung = rule_map(qs)
+
+    stale = list(fp.affected(fp.Rules(PUBLIC, private), public=PUBLIC, private=private))
+    for f, q, d in stale:
+        block.append(f"10 题指纹不符：{f.name} {q.get('id')} {'；'.join(d)}")
+    if stale:
+        block.append("10 处理：按现行规则逐题复核（要改的改题、history 加一条；不用改的 history 记「复核未改」），再运行 fp.py stamp --ids 题号")
 
     for i, name in sorted(added_ids(repo).items()):
         if i not in hung:
