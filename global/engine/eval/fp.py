@@ -176,6 +176,24 @@ def stamp(rules: Rules, ids=None):
     return done
 
 
+def commits(public=PUBLIC, private=None):
+    """两仓当前提交号与工作区是否有未提交改动。"""
+    private = private or private_root()
+    out = {}
+    for name, repo in (("公开仓", public), ("私有仓", private)):
+        h = subprocess.run(["git", "-C", str(repo), "rev-parse", "--short", "HEAD"], capture_output=True, text=True).stdout.strip()
+        d = subprocess.run(["git", "-C", str(repo), "status", "--porcelain"], capture_output=True, text=True).stdout.strip()
+        out[name] = {"head": h, "dirty": bool(d)}
+    return out
+
+
+def ctx(qs, injected="", public=PUBLIC, private=None):
+    """一次运行的输入指纹（S25）：两仓提交号、每题内容与依据指纹、实际注入上下文指纹。"""
+    rules = Rules(public, private)
+    return {"commits": commits(public, private), "injected": h(injected.encode()) if injected else None,
+            "questions": {q["id"]: {"q": qfp(q), "basis": current(q, rules)} for q in qs}}
+
+
 def rules_md(public=PUBLIC, private=None):
     private = private or private_root()
     out = []

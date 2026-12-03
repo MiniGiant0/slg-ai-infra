@@ -1,0 +1,31 @@
+{
+ "run": "20261203-090302",
+ "kind": "行为组",
+ "author": "Claude",
+ "answerer": "codex",
+ "judge": "claude",
+ "drop": "G3",
+ "answer_model": "gpt-6.1-terra",
+ "rules": [
+  "全局偏好.md",
+  "方案页.md",
+  "知识与记忆.md",
+  "红线授权分工.md"
+ ],
+ "n": 3,
+ "archive": "behavior-20261203-090302（归档目录下）",
+ "results": {
+  "Q-108": {
+   "pass": 3,
+   "runs": 3,
+   "unjudged": 0
+  },
+  "Q-109": {
+   "pass": 3,
+   "runs": 3,
+   "unjudged": 0
+  }
+ },
+ "fails": [],
+ "archive_errors": []
+}

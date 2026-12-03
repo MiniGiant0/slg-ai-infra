@@ -1,0 +1,26 @@
+{
+ "run": "20261203-074818",
+ "kind": "行为组",
+ "author": "Claude",
+ "answerer": "codex",
+ "judge": "claude",
+ "drop": "F5",
+ "answer_model": "deepseek-v4-pro",
+ "rules": [
+  "全局偏好.md",
+  "方案页.md",
+  "知识与记忆.md",
+  "红线授权分工.md"
+ ],
+ "n": 3,
+ "archive": "behavior-20261203-074818（归档目录下）",
+ "results": {
+  "Q-112": {
+   "pass": 3,
+   "runs": 3,
+   "unjudged": 0
+  }
+ },
+ "fails": [],
+ "archive_errors": []
+}

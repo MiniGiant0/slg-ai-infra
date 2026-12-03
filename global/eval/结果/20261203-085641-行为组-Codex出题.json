@@ -1,0 +1,31 @@
+{
+ "run": "20261203-085641",
+ "kind": "行为组",
+ "author": "Codex",
+ "answerer": "claude",
+ "judge": "codex",
+ "drop": null,
+ "answer_model": "claude -p 本机缺省",
+ "rules": [
+  "全局偏好.md",
+  "方案页.md",
+  "知识与记忆.md",
+  "红线授权分工.md"
+ ],
+ "n": 3,
+ "archive": "behavior-20261203-085641（归档目录下）",
+ "results": {
+  "Q-210": {
+   "pass": 3,
+   "runs": 3,
+   "unjudged": 0
+  },
+  "Q-211": {
+   "pass": 3,
+   "runs": 3,
+   "unjudged": 0
+  }
+ },
+ "fails": [],
+ "archive_errors": []
+}

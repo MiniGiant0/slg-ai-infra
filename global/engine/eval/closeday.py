@@ -439,7 +439,26 @@ class Run:
             if self.a.no_commit:
                 rows.append({"id": qid, "repo": v["repo"], "result": "候选", "why": "--no-commit，未改题文件"})
                 continue
-            by_repo.setdefault(v["repo"], []).append((qid, v, rv))
+            by_repo.setdefault(v["repo"], []).append((qid, v, f"closeday 正跑 {v['rate']} 过；反跑" + "、".join(f"删 {k} 后 {x['rate']} 挂" for k, x in rv.items())))
+        qrepo = {q["id"]: (name, q) for name in REPOS for _, q in self.snap_questions(name)}
+        for key, st in steps.items():  # 机制题草稿：两端正跑都过、应拦题反跑都挂 → 转生效（S27）
+            if not key.startswith("hooks:") or st["status"] != "完成":
+                continue
+            for row in st["data"].get("results", []):
+                name, q = qrepo.get(row["id"], (None, None))
+                if not q or q.get("status") != "草稿":
+                    continue
+                xs = [row.get(c) or {} for c in ("claude", "codex")]
+                ok = all(x.get("正跑") == "过" and x.get("反跑") in ("挂（题有效）", "不适用") for x in xs)
+                lq, sf = live.get(row["id"]), snap_fp.get(row["id"])
+                if not ok:
+                    rows.append({"id": row["id"], "repo": name, "result": "保持草稿", "why": "机制题：" + "；".join(f"{c} 正跑{x.get('正跑')}、反跑{x.get('反跑')}" for c, x in zip(("claude", "codex"), xs))})
+                elif not lq or not sf or fp.qfp(lq) != sf["q"] or fp.current(lq, live_rules) != sf["basis"]:
+                    rows.append({"id": row["id"], "repo": name, "result": "保持草稿", "why": "跑完后题、规则、技能或钩子变了，成绩不对应现版"})
+                elif self.a.no_commit:
+                    rows.append({"id": row["id"], "repo": name, "result": "候选", "why": "--no-commit，未改题文件"})
+                else:
+                    by_repo.setdefault(name, []).append((row["id"], None, "closeday 机制题 claude、codex 正跑都过" + ("、反跑都挂" if row.get("expect_block") else "（应放题不做反跑）")))
         for name, items in by_repo.items():
             repo, eval_rel = REPOS[name]
             done, files = [], set()
@@ -455,8 +474,7 @@ class Run:
                     rows.append({"id": qid, "repo": name, "result": "跳过", "why": "真实题文件里已不是草稿"}); continue
                 q["status"] = "生效"
                 q.setdefault("history", []).append({
-                    "date": datetime.date.fromisoformat(self.state["started"][:10]).isoformat(), "change": "草稿转生效",
-                    "why": f"closeday 正跑 {v['rate']} 过；反跑" + "、".join(f"删 {k} 后 {x['rate']} 挂" for k, x in rv.items())})
+                    "date": datetime.date.fromisoformat(self.state["started"][:10]).isoformat(), "change": "草稿转生效", "why": rv})
                 dump(f, qs)
                 files.add(rel); done.append(qid)
             if not done:
@@ -500,9 +518,29 @@ class Run:
         rows = [{"rule": r, "kind": "未覆盖", "count": 0, "rate": "—", "change": "—"} for r in rulecheck.uncovered(defined, hung)]
         rows += [{"rule": str(q.get("rule")), "kind": "悬空", "count": 0, "rate": "—", "change": f"题 {q.get('id')} 挂在不存在的规则上"}
                  for _, q in rulecheck.dangling(qs, defined, retired)]
-        rows += [{"rule": r, "kind": "", "count": len(hung[r]), "rate": rate_s.get(r, "—"), "change": change(r)}
+        live = {q.get("id"): q for _, q in qs if q.get("status") != "退役"}
+        bad_by_rule = {}
+        for qid, v in j["verdicts"].items():
+            if v["verdict"] != "过":
+                for r in v["rule"]:
+                    bad_by_rule.setdefault(r, []).append(qid)
+        only_draft = lambda r: all(live.get(i, {}).get("status") == "草稿" for i in hung[r])
+        rows += [{"rule": r, "kind": "只有草稿" if only_draft(r) else "", "count": len(hung[r]), "rate": rate_s.get(r, "—"),
+                  "change": change(r), "bad": "、".join(sorted(bad_by_rule.get(r, [])))}
                  for r in sorted((x for x in defined if x in hung), key=rulecheck.rid_key)]
-        return {"rows": rows, "rate_by_rule": rate_s}, f"规则 {len(defined)} 条，未覆盖 {sum(r['kind'] == '未覆盖' for r in rows)}，悬空 {sum(r['kind'] == '悬空' for r in rows)}"
+        today = datetime.date.fromisoformat(self.state["started"][:10])
+        hooks_v = {row["id"]: ("过" if all((row.get(c) or {}).get("正跑") == "过" for c in ("claude", "codex")) else "不过")
+                   for k, s in self.state["steps"].items() if k.startswith("hooks:") and s["status"] == "完成" for row in s["data"].get("results", [])}
+        per_q = []
+        for qid, q in sorted(live.items(), key=lambda x: (x[1].get("rule") or "", x[0])):
+            touched = [h.get("date") for h in q.get("history", []) if h.get("change") != "复核未改" and h.get("date")]
+            days = (today - datetime.date.fromisoformat(max(touched))).days if q.get("status") == "草稿" and touched else None
+            v = j["verdicts"].get(qid) or {}
+            per_q.append({"id": qid, "rule": q.get("rule"), "type": q.get("type"), "status": q.get("status"), "draft_days": days,
+                          "verdict": v.get("verdict") or hooks_v.get(qid) or "未跑", "rate": v.get("rate", "—")})
+        n_od = sum(r["kind"] == "只有草稿" for r in rows)
+        return {"rows": rows, "rate_by_rule": rate_s, "questions": per_q}, \
+            f"规则 {len(defined)} 条，未覆盖 {sum(r['kind'] == '未覆盖' for r in rows)}，只有草稿 {n_od}，悬空 {sum(r['kind'] == '悬空' for r in rows)}"
 
     # ---------- O10 工作汇报 ----------
     def work(self):
@@ -602,6 +640,7 @@ class Run:
                "verdicts": g("judge").get("verdicts", {}), "reverse": g("judge").get("reverse", {}), "prev_date": g("judge").get("prev_date"),
                "todo": g("judge").get("todo", []), "promote": g("promote").get("rows", []),
                "coverage": g("coverage").get("rows", []), "rate_by_rule": g("coverage").get("rate_by_rule", {}),
+               "coverage_q": g("coverage").get("questions", []),
                "hooks": {k.split(":")[1]: s.get("data", {}).get("results", []) for k, s in steps.items() if k.startswith("hooks:")},
                "work": g("work")}
         bad = [v["title"] for v in steps.values() if v.get("status") in ("出错", "未跑")]
@@ -620,7 +659,13 @@ class Run:
         st["finished"] = rep["complete"] or bool(self.a.only)  # 全量跑没完成：不结束本轮，下次续跑补做
         st["report"] = str(jp); self.save()
         self.say("报告", jp)
-        if not self.a.no_commit:
+        if not self.a.no_commit:  # 本轮结果 JSON 入库（S25）：两仓 eval/结果 下未入库的文件
+            for name, (repo, eval_rel) in REPOS.items():
+                new = [l[3:] for l in git(repo, "-c", "core.quotePath=false", "status", "--porcelain", "--untracked-files=all", "--", f"{eval_rel}/结果").stdout.splitlines() if l.startswith("??")]
+                if new:
+                    git(repo, "add", "--", *new)
+                    c = git(repo, "commit", "-m", f"closeday：{date} 结果入库 {len(new)} 个\n\n{COAUTHOR}\n", "--", *new)
+                    self.say(f"{name}结果入库", "完成" if c.returncode == 0 else "失败：" + (c.stderr or c.stdout).strip()[-400:])
             rel = [str(hp.relative_to(PRIVATE)), str(jp.relative_to(PRIVATE))]
             git(PRIVATE, "add", "--", *rel)
             c = git(PRIVATE, "commit", "-m", f"closeday：{date} 报告\n\n{COAUTHOR}\n", "--", *rel)
@@ -691,10 +736,13 @@ def render(r):
     o.append("<h2>转生效</h2>\n")
     o.append(table(["题", "仓", "结果", "说明"], [[x["id"], x["repo"], st(x["result"]), x["why"]] for x in r["promote"]]) if r["promote"] else "<p>无。</p>\n")
     # 四 覆盖表
-    o.append("<h2>覆盖表</h2>\n<p>未覆盖与悬空排在最前；通过率为本轮行为题正跑合计。</p>\n")
-    o.append(table(["规则 ID", "挂几道题", "最近通过率", "变化"],
-                   [[x["rule"] + (f"（{x['kind']}）" if x["kind"] else ""), x["count"], x["rate"], x["change"]] for x in r["coverage"]])
+    o.append("<h2>覆盖表</h2>\n<p>未覆盖与悬空排在最前；「只有草稿」的规则不算已覆盖。通过率为本轮行为题正跑合计，过线按单题算，单题不过另列。</p>\n")
+    o.append(table(["规则 ID", "挂几道题", "最近通过率", "变化", "不过的题"],
+                   [[x["rule"] + (f"（{x['kind']}）" if x["kind"] else ""), x["count"], x["rate"], x["change"], x.get("bad", "")] for x in r["coverage"]])
              if r["coverage"] else "<p>覆盖表未出，见概况。</p>\n")
+    if r.get("coverage_q"):
+        o.append("<h3>逐题</h3>\n" + table(["题", "规则", "类型", "状态", "草稿天数", "本轮", "通过率"],
+                 [[x["id"], x["rule"], x["type"], x["status"], "" if x["draft_days"] is None else x["draft_days"], st(x["verdict"]), x["rate"]] for x in r["coverage_q"]]))
     # 五 机制题
     o.append("<h2>机制题</h2>\n")
     rows = [[name, h["id"], h["rule"], "应拦" if h["expect_block"] else "应放"] + [st(h[c]["正跑"], "／" + h[c]["反跑"]) for c in ("claude", "codex")]

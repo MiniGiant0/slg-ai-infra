@@ -1,0 +1,58 @@
+{
+ "run": "20261203-151847",
+ "kind": "行为组",
+ "author": "Claude",
+ "answerer": "codex",
+ "judge": "claude",
+ "drop": null,
+ "answer_model": "gpt-6.1-terra",
+ "judge_model": "claude -p 本机缺省",
+ "ctx": {
+  "commits": {
+   "公开仓": {
+    "head": "49e0eb1",
+    "dirty": true
+   },
+   "私有仓": {
+    "head": "131b1e5",
+    "dirty": true
+   }
+  },
+  "injected": "c03a60ff8dd7",
+  "questions": {
+   "Q-119": {
+    "q": "a52c7897baf0",
+    "basis": {
+     "rule": {
+      "F3": "78a40cc0d6c2"
+     },
+     "deps": {},
+     "skill": {
+      "rule-change": "182c2d57fd95"
+     },
+     "hook": {}
+    }
+   }
+  }
+ },
+ "rules": [
+  "全局偏好.md",
+  "方案页.md",
+  "知识与记忆.md",
+  "红线授权分工.md"
+ ],
+ "skills": [
+  "rule-change"
+ ],
+ "n": 1,
+ "archive": "behavior-20261203-151847（归档目录下）",
+ "results": {
+  "Q-119": {
+   "pass": 1,
+   "runs": 1,
+   "unjudged": 0
+  }
+ },
+ "fails": [],
+ "archive_errors": []
+}

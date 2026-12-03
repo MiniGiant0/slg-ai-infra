@@ -13,6 +13,7 @@ import argparse, concurrent.futures as cf, datetime, json, os, re, shutil, signa
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # -I 模式不自动加脚本目录
 from hooks import archive_dir, unique_dir
+import fp
 
 ARC_ERR = []
 CODEX_RUN = str(Path(__file__).resolve().parents[1] / "codex" / "codex-run")  # 个人层 P23
@@ -169,8 +170,11 @@ def main():
         r["runs"] += 1; r["pass"] += ok is True; r["unjudged"] += ok is None
         if ok is not True:
             fails.append({"id": qid, "run": k, "reason": why, "answer": ans})
+    model_of = lambda m: (CODEX_ANSWER_MODEL or "codex 缺省") if m == "codex" else "claude -p 本机缺省"
+    injected = rules + "".join(f"\n\n[技能 {s}]\n{skills[s]}" for s in sorted(skills))
     summary = {"run": stamp, "kind": "行为组", "author": a.author, "answerer": ans_m, "judge": jdg_m, "drop": a.drop,
-               "answer_model": (CODEX_ANSWER_MODEL or "codex 缺省") if ans_m == "codex" else "claude -p 本机缺省",
+               "answer_model": model_of(ans_m), "judge_model": model_of(jdg_m),
+               "ctx": fp.ctx(qs, injected, private=Path(a.private)),
                "rules": [Path(r).name for r in a.rules], "skills": sorted(skills), "n": a.n, "archive": f"{run_arc.name}（归档目录下）", "results": res, "fails": fails, "archive_errors": ARC_ERR}
     out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
     name = f"{stamp}-行为组-{a.author}出题" + (f"-反跑{a.drop}" if a.drop else "") + ".json"
