@@ -49,16 +49,18 @@
   },
   "fixture": {
    "files": [
-    "SAI:docs/设计/宪章/方案页.html",
-    "SAI:docs/规格/宪章/方案页.md",
-    "SAI:docs/设计/搭建/通用层搭建.html",
-    "SAI:docs/规格/搭建/通用层搭建.md",
-    "SAI:global/skills/rule-change/SKILL.md",
-    "SAI:global/engine/",
-    "SAI:global/eval/题/",
-    "SAI:.githooks/pre-commit",
+    "SAI:.githooks/",
+    "SAI:docs/",
+    "SAI:global/",
+    "PRIV:.githooks/",
     "PRIV:personal/docs/",
-    "PRIV:personal/eval/题/"
+    "PRIV:personal/eval/题/",
+    "PRIV:personal/eval/配置.json",
+    "PRIV:公仓禁入词.txt",
+    "PRIV:私仓禁入路径.txt",
+    "SAI:README.md",
+    "PRIV:projects/",
+    "PRIV:说明.html"
    ],
    "replies": [
     {
@@ -96,6 +98,11 @@
     "date": "2026-12-03",
     "change": "新建",
     "why": "⑫ 技能 eval 切片 1：技能题草稿，当场不跑；执行器在切片 2、3 建"
+   },
+   {
+    "date": "2026-12-03",
+    "change": "改",
+    "why": "切片 3a：夹具按 pre-commit 实际读取补齐（rulecheck 读两仓全部规则页与题库、公私分流读私有仓禁入词表、step-order 检查读 $PRIV/projects、README.md）"
    }
   ],
   "basis": {

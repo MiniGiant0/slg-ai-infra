@@ -171,6 +171,7 @@ Claude 起草，Codex 审定提 15 处修改，均采纳，无分歧；主线程
 5. 设计：题的格式扩展、执行与核对方式、接入 closeday 与 rulecheck。**完成：框架已确认（第六节**）
 6. 切片 1：题格式与 `skills_of()`、rulecheck 第 14～16 项、安装两家建链、两个技能的草稿题。**完成：rulecheck 加新题型与 reverse、fixture 校验，第 14～16 项在克隆副本上能拦（新技能没挂题、SKILL.md 参数不存在、现役题挂退役技能）；本机已给 Claude、Codex 两家建链；新题 Q-223～Q-226（草稿，执行器建成前不跑）。技能依赖清单（第六节第 2 块）移到切片 3**
 7. 切片 2：`skilltrigger.py` 与 closeday 接入（触发题）。**完成：Claude 用 `--setting-sources project` 只加载临时目录里的技能副本、`dontAsk` 拒掉所有命令只留调用记录；Codex 用临时 `CODEX_HOME`（复制模型缓存，免首次初始化 5 分钟以上）、`workspace-write`（用只读沙箱时作答方以「写不了」为由不开跑）、看到开跑即杀；作答方环境去掉 `SAI_HOME` 等变量。closeday 新增 O4b，缓存目录可用 `SAI_CLOSEDAY_CACHE` 注入。克隆副本部分跑：Q-223～Q-225 各 3/3 过，9 次作答 66 秒；开跑命令都落在临时目录，未碰真实仓。Q-225 改为不判开跑（rule-change 前两步不调脚本**）
-8. 切片 3：`skillrun.py`、技能依赖清单、删步反跑、promote 与 verify 扩展；先 1 道 rule-change 真跑题验证沙箱、量耗时。**待开始**
-9. 切片 4：closeday 真跑（替身）。**待开始**
-10. 切片 5：待转题清单、新规则（rule-change）、积压与覆盖表技能一节。**待开始**
+8. 切片 3a：`skillrun.py` 真跑执行器，手动跑 Q-226（rule-change「给 F4 加一句」，Codex 作答、Claude 判）。**完成：沙箱可用（workspace-write 下改文件、git add、pre-commit、撤回都能做），多轮代回可用（3 轮：问现在改还是先记 → 改动单 → 批准后执行；两次代回前两仓 status 都干净），每遍约 230 秒。两遍都不过，都不是技能错：第 1 遍夹具缺 `$PRIV/projects`，已补；第 2 遍撞上总步骤 ㉘（rule-change 第 8 步用 `git commit -- 文件` 部分提交，rulecheck 物化另一仓失败被拦），技能按第 7 步撤回、未绕过。3b 要补：机器断言写法（判分方把「提交失败后不做收尾对照」也判错了）、环境失败与技能失败分开归因、真实仓兜底改为按本次改到的路径判（并行会话的提交会误报）、Claude 作答端**
+9. 切片 3b：`skillrun.py`、技能依赖清单、删步反跑、promote 与 verify 扩展；先 1 道 rule-change 真跑题验证沙箱、量耗时。**待开始**
+10. 切片 4：closeday 真跑（替身）。**待开始**
+11. 切片 5：待转题清单、新规则（rule-change）、积压与覆盖表技能一节。**待开始**
