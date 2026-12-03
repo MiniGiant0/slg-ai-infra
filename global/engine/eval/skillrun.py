@@ -140,6 +140,21 @@ def drop_step(md: str, target: str):
     return "\n".join(lines[:hit] + lines[hi:]), "\n".join(lines[hit:hi])
 
 
+def step_echoes(md: str, target: str):
+    """删步反跑没挂时的归因线索（脚本判，不调模型）：被删步的标题（**…**）、「…」、`…`（≥2 字）在删后 SKILL.md
+    全文（含 frontmatter description）里的命中 [(词, 行号, 行)]。有命中报「归因不明」；无命中只能说「疑似无效」——
+    词面检索会被通用短词、否定句误报，同义改写、分散表述会漏报。"""
+    rest, gone = drop_step(md, target)
+    words = set(re.findall(r"\*\*([^*\n]+?)\*\*", gone)) | set(re.findall(r"「([^」\n]+)」", gone)) | set(re.findall(r"`([^`\n]+)`", gone))
+    words = {w.strip("：: ") for w in words if len(w.strip("：: ")) >= 2}
+    hits = []
+    for n, line in enumerate(rest.split("\n"), 1):
+        for w in sorted(words):
+            if w in line:
+                hits.append((w, n, line.strip()[:120]))
+    return hits
+
+
 TAGS = re.compile(r"<(/?)(ol|ul|li)\b[^>]*>")
 OL = re.compile(r"<ol\b[^>]*>")
 
@@ -429,6 +444,7 @@ def main():
     ap.add_argument("--timeout", type=int, help="覆盖题里的 fixture.timeout（秒）")
     ap.add_argument("--keep", action="store_true", help="保留夹具目录（排查用）")
     ap.add_argument("--drop-step", help="删步反跑：技能:步号（如 rule-change:4）；只跑 reverse 含 step:该目标 的题，期望不过")
+    ap.add_argument("-n", type=int, default=1, help="每题遍数（closeday 传它的 n）")
     ap.add_argument("--answerer", choices=["claude", "codex"], help="手动排查用：指定作答方，不按出题方换家；closeday 不传")
     a = ap.parse_args()
     arc = archive_dir(PRIVATE)
@@ -453,28 +469,41 @@ def main():
     touched, escaped = {}, []
     stamp = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
     run_arc = unique_dir(arc, f"skillrun-{stamp}")
-    res = {}
+    res, fails, arc_err = {}, [], []
     for q in qs:
         who = a.answerer or ("codex" if q["author"] == "Claude" else "claude")
-        root = Path(tempfile.mkdtemp(prefix=f"skillrun-{q['id']}-"))
-        try:
-            r = run_one(q, who, q["author"].lower(), model, root, a.timeout or q["fixture"]["timeout"], drop)
-        except Exception as ex:  # 夹具搭不起来等，算环境
-            r = {"pass": None, "fail_kind": "环境", "reason": f"运行器异常：{type(ex).__name__}: {ex}", "checks": [],
-                 "secs": 0, "turns": 0, "touched": [], "added": {}, "escaped_commands": []}
-        finally:
-            if not a.keep:
-                shutil.rmtree(root, ignore_errors=True)
-        r["fixture_root"] = str(root) + ("（已保留）" if a.keep else "（已删）")
-        (run_arc / f"{q['id']}-1.json").write_text(json.dumps(r, ensure_ascii=False, indent=1), encoding="utf-8")
-        if drop:  # 反跑期望不过：挂＝有效
-            r["reverse"] = {"target": f"step:{a.drop_step}", "hung": {False: True, True: False, None: None}[r["pass"]]}
-        res[q["id"]] = {k: r[k] for k in ("pass", "fail_kind", "reason", "checks", "secs", "turns", "reverse") if k in r}
-        tag = "" if not drop else "反跑 " + {True: "挂（有效）", False: "没挂（该步或题无效）", None: "未判"}[r["reverse"]["hung"]] + "；"
-        print(q["id"], tag + {True: "过", False: "不过", None: "未判（环境）"}[r["pass"]], f"{r['secs']} 秒、{r['turns']} 轮", r["reason"])
-        for t, ls in r["added"].items():
-            touched.setdefault(t, set()).update(ls)
-        escaped += [f"{q['id']}：{c[:200]}" for c in r["escaped_commands"]]
+        agg = res[q["id"]] = {"pass": 0, "runs": a.n, "unjudged": 0, "secs": [], "detail": []}
+        for k in range(1, a.n + 1):
+            root = Path(tempfile.mkdtemp(prefix=f"skillrun-{q['id']}-"))
+            try:
+                r = run_one(q, who, q["author"].lower(), model, root, a.timeout or q["fixture"]["timeout"], drop)
+            except Exception as ex:  # 夹具搭不起来等，算环境
+                r = {"pass": None, "fail_kind": "环境", "reason": f"运行器异常：{type(ex).__name__}: {ex}", "checks": [],
+                     "secs": 0, "turns": 0, "touched": [], "added": {}, "escaped_commands": []}
+            finally:
+                if not a.keep:
+                    shutil.rmtree(root, ignore_errors=True)
+            r["fixture_root"] = str(root) + ("（已保留）" if a.keep else "（已删）")
+            try:
+                (run_arc / f"{q['id']}-{k}.json").write_text(json.dumps(r, ensure_ascii=False, indent=1), encoding="utf-8")
+            except OSError as ex:
+                arc_err.append(f"{q['id']}-{k}: {ex}")
+            agg["pass"] += r["pass"] is True
+            agg["unjudged"] += r["pass"] is None
+            agg["secs"].append(r["secs"])
+            agg["detail"].append({"run": k, **{x: r.get(x) for x in ("pass", "fail_kind", "reason", "turns")}})
+            if r["pass"] is not True:
+                last = next((t["replies"][-1] for t in reversed(r.get("transcript") or []) if t.get("replies")), "")
+                bad = [c for c in r["checks"] if not c.get("ok")]
+                fails.append({"id": q["id"], "run": k, "reason": f"[{r['fail_kind']}] {r['reason']}",
+                              "answer": ("未过核对项：" + "；".join(f"{c['check']}（{str(c.get('why'))[:120]}）" for c in bad) + "\n\n" if bad else "")
+                              + "末轮回复：" + last[-1500:]})
+            tag = "" if not drop else "反跑 " + {False: "挂", True: "没挂", None: "未判"}[r["pass"]] + "；"
+            print(q["id"], f"第 {k} 遍", tag + {True: "过", False: "不过", None: "未判（环境）"}[r["pass"]],
+                  f"{r['secs']} 秒、{r['turns']} 轮", r["reason"], flush=True)
+            for tp, ls in r["added"].items():
+                touched.setdefault(tp, set()).update(ls)
+            escaped += [f"{q['id']}-{k}：{c[:200]}" for c in r["escaped_commands"]]
     moved = set()
     for k, v in REAL.items():
         now = changed_paths(v, real_before[k]["head"])
@@ -487,9 +516,12 @@ def main():
         print("严重：真跑可能碰了真实仓：" + "；".join(escaped + [f"重合路径 {p}" for p in bad]))
     out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
     f = out / f"{run_arc.name[len('skillrun-'):]}-真跑组{'-反跑' if drop else ''}.json"
-    f.write_text(json.dumps({"kind": "真跑组", "mode": f"反跑 step:{a.drop_step}" if drop else "正跑", "answer_model": model, "results": res, "real_repo_touched": escaped + bad,
+    # 汇总与 behavior.py 同一格式（results 的 pass／runs／unjudged、fails、archive、archive_errors），closeday 判定直接用
+    f.write_text(json.dumps({"kind": "真跑组", "mode": f"反跑 step:{a.drop_step}" if drop else "正跑", "n": a.n, "answer_model": model,
+                             "results": res, "fails": fails, "real_repo_touched": escaped + bad, "archive_errors": arc_err,
                              "archive": f"{run_arc.name}（归档目录下）"}, ensure_ascii=False, indent=1), encoding="utf-8")
-    print("SUMMARY", f.resolve(), "；原始", run_arc)
+    print("原始", run_arc)
+    print("SUMMARY", f.resolve())
 
 
 if __name__ == "__main__":

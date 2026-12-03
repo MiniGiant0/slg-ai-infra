@@ -15,6 +15,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))  # -I 模式不自动加脚本目录
 import rulecheck  # noqa: E402
 import fp  # noqa: E402
+import skillrun  # noqa: E402
 from hooks import archive_dir  # noqa: E402
 
 PUBLIC = Path(os.environ.get("SAI_HOME") or HERE.parents[2]).resolve()
@@ -269,12 +270,12 @@ class Run:
         return q.get("type") == "行为" and q.get("status") != "退役" and (not self.a.only or q["id"] in self.a.only)
 
     # ---------- O4 / O5 调 behavior.py ----------
-    def behavior(self, name, author, ids=None, drop=None, script="behavior.py"):
+    def behavior(self, name, author, ids=None, drop=None, script="behavior.py", skills=None):
         repo, eval_rel = REPOS[name]
         cmd = [sys.executable, "-I", str(HERE / script), "--bank", str(self.snap / name / eval_rel / "题"),
                "--rules", *self.state["steps"]["snapshot"]["data"]["rules_md"], "--author", author,
-               "--out", str(repo / eval_rel / "结果"), "-n", str(self.a.n), "--private", str(PRIVATE),
-               "--skills", str(self.snap / "公开仓/global/skills")]
+               "--out", str(self.out_dir(name)), "-n", str(self.a.n), "--private", str(PRIVATE),
+               "--skills", str(skills or self.snap / "公开仓/global/skills")]
         if ids:
             cmd += ["--only", *ids]
         if drop:
@@ -288,6 +289,45 @@ class Run:
         s = load_json(m.group(1))
         return {"summary": m.group(1), "results": s["results"], "fails": s["fails"], "archive": s["archive"],
                 "answer_model": s.get("answer_model"), "archive_errors": s.get("archive_errors")}, ""
+
+    def out_dir(self, name):
+        """结果 JSON 目录：正式轮次进仓（报告时入库）；--no-commit 测试写本轮目录，不在仓里留未跟踪文件。"""
+        repo, eval_rel = REPOS[name]
+        d = self.dir / "结果" / name if self.a.no_commit else repo / eval_rel / "结果"
+        d.mkdir(parents=True, exist_ok=True)
+        return d
+
+    # ---------- O4c / O5 调 skillrun.py（真跑题） ----------
+    def skillrun(self, name, author, ids, drop=None):
+        """真跑题正跑或删步反跑；夹具取两仓工作区（快照不含整仓），跑完由 promote／verify 按指纹核对是否还是现版（S31）。"""
+        repo, eval_rel = REPOS[name]
+        cmd = [sys.executable, "-I", str(HERE / "skillrun.py"), "--bank", str(self.snap / name / eval_rel / "题"),
+               "--only", *ids, "--out", str(self.out_dir(name)), "-n", str(self.a.n)]
+        if drop:
+            cmd += ["--drop-step", drop[len("step:"):]]
+        self.dirty = True
+        r = subprocess.run(cmd, capture_output=True, text=True, stdin=subprocess.DEVNULL,
+                           env={**os.environ, "SAI_HOME": str(PUBLIC), "SAI_PRIVATE": str(PRIVATE)})
+        self.log.write(r.stdout + r.stderr)
+        m = re.search(r"^SUMMARY (.+)$", r.stdout, re.M)
+        if r.returncode or not m:
+            raise RuntimeError(f"skillrun.py 退出码 {r.returncode}：{(r.stderr or r.stdout).strip()[-400:]}")
+        s = load_json(m.group(1))
+        if s.get("real_repo_touched"):  # S14：严重，成绩不用
+            raise RuntimeError("真跑可能碰了真实仓，成绩作废：" + "；".join(s["real_repo_touched"])[:400])
+        return {"summary": m.group(1), "results": s["results"], "fails": s["fails"], "archive": s["archive"],
+                "answer_model": s.get("answer_model"), "archive_errors": s.get("archive_errors")}, ""
+
+    def drop_skills(self, target):
+        """行为题删步反跑：快照技能目录复制一份、删掉该步，作 behavior.py 的 --skills（不改 behavior.py）。"""
+        _, sk, num = target.split(":", 2)
+        d = self.dir / "删步" / f"{sk}-{num}"
+        if d.exists():
+            shutil.rmtree(d)
+        shutil.copytree(self.snap / "公开仓/global/skills", d)
+        f = d / sk / "SKILL.md"
+        f.write_text(skillrun.drop_step(f.read_text(encoding="utf-8"), num)[0], encoding="utf-8")
+        return d
 
     def reverse_targets(self, name, pick=None):
         """草稿题，加统计范围内内容有改动的题（与起点时刻该仓版本比，题 JSON 不同或新增）。
@@ -317,7 +357,7 @@ class Run:
     # ---------- O6 hooks.py ----------
     def hooks(self, name):
         repo, eval_rel = REPOS[name]
-        out = repo / eval_rel / "结果"
+        out = self.out_dir(name)
         cmd = [sys.executable, "-I", str(HERE / "hooks.py"), "--bank", str(self.snap / name / eval_rel / "题"),
                "--out", str(out), "--private", str(PRIVATE), "--trigger", "closeday", "--hooks-root", str(self.snap / "公开仓/global/engine")]
         self.dirty = True
@@ -350,7 +390,8 @@ class Run:
                 cur = (qfp.get(qid) or {}).get("q")
                 pv = prev_v.get(qid, {})
                 same = cur is not None and pv.get("qfp") == cur  # 题改过（或上次没记指纹）：旧结论作废，不比较（S14）
-                verdicts[qid] = {"repo": name, "rule": rules_of(q), "status": q.get("status"), "verdict": v, "qfp": cur,
+                verdicts[qid] = {"repo": name, "rule": rules_of(q), "targets": fp.reverse_of(q), "type": q.get("type"),
+                                 "status": q.get("status"), "verdict": v, "qfp": cur,
                                  "rate": f"{r['pass']}/{r['runs']}", "unjudged": r["unjudged"], "prev": pv.get("verdict") if same else None}
                 cat = None
                 if v == "不过" and verdicts[qid]["prev"] == "过":
@@ -365,7 +406,7 @@ class Run:
         for key, st in steps.items():
             if not key.startswith("neg:") or st["status"] != "完成":
                 continue
-            drop = key.split(":")[3]
+            drop = key.split(":", 3)[3].removesuffix(":真跑")
             for qid, r in st["data"]["results"].items():
                 v = verdict(r, n)
                 rv = {"过": "未挂", "不过": "挂", "出错": "出错"}[v]
@@ -373,7 +414,18 @@ class Run:
                 if rv != "挂":
                     _, q = qinfo[qid]
                     cat, causes = ("出错", []) if rv == "出错" else ("反跑未挂", [])
-                    if rv == "未挂":  # 删掉的规则无法从注入内容里隔离干净时，不判题无效，报归因不明（S21）
+                    if rv == "未挂" and drop.startswith("step:"):  # 删步没挂（S12）：剩余技能文本里仍有被删步的词，报归因不明
+                        _, sk, num = drop.split(":", 2)
+                        try:
+                            md = (self.snap / "公开仓/global/skills" / sk / "SKILL.md").read_text(encoding="utf-8")
+                            hits = skillrun.step_echoes(md, num)
+                        except (OSError, ValueError) as ex:
+                            hits, causes = [], [f"取不到被删步：{ex}"]
+                        if hits:
+                            causes.append("删后 SKILL.md 仍有被删步的词：" + "；".join(f"「{w}」第 {n} 行" for w, n, _ in hits[:6]))
+                        elif not causes:
+                            rev[qid][drop]["why"] = "未检出重复要求，该步或题疑似无效"
+                    elif rv == "未挂":  # 删掉的规则无法从注入内容里隔离干净时，不判题无效，报归因不明（S21）
                         for s in fp.skills_of(q):
                             causes.append(f"注入的技能 {s} 仍在")
                         if refs.get(drop):
@@ -384,6 +436,8 @@ class Run:
                     row = self.todo_row(cat, qid, q, f"{r['pass']}/{r['runs']}（删 {drop}）", st["data"], arc_root)
                     if causes:
                         row["source"] = "；".join(causes) + "。" + row["source"]
+                    elif rev[qid][drop].get("why"):
+                        row["source"] = rev[qid][drop]["why"] + "。" + row["source"]
                     todo.append(row)
         for key, st in steps.items():  # 机制题不过进待办（S23）
             if not key.startswith("hooks:") or st["status"] != "完成":
@@ -438,7 +492,7 @@ class Run:
             if not lq or not sf or fp.qfp(lq) != sf["q"] or fp.current(lq, live_rules) != sf["basis"]:
                 rows.append({"id": qid, "repo": v["repo"], "result": "保持草稿", "why": "跑完后题、规则、技能或钩子变了，成绩不对应现版"}); continue
             rv = j["reverse"].get(qid, {})
-            missing = [r for r in v["rule"] if r not in rv]
+            missing = [r for r in v.get("targets", v["rule"]) if r not in rv]
             if missing or any(x["result"] != "挂" for x in rv.values()):
                 why = f"反跑缺 {'、'.join(missing)}" if missing else "反跑未全挂：" + "，".join(f"删 {k} {x['result']}" for k, x in rv.items() if x["result"] != "挂")
                 rows.append({"id": qid, "repo": v["repo"], "result": "保持草稿", "why": why})
@@ -513,7 +567,7 @@ class Run:
         live_rules = fp.Rules(PUBLIC, PRIVATE)
         arc_err = {e.split(":")[0].rsplit("-", 1)[0] for k, s in steps.items() if k.startswith(("pos:", "neg:"))
                    for e in ((s.get("data") or {}).get("archive_errors") or [])}
-        tg = {qid for v in self.state.get("reverse_targets", {}).values() for qid in v}
+        tg = {qid for k in ("reverse_targets", "real_targets") for v in self.state.get(k, {}).values() for qid in v}
         hk = {row["id"]: row for k, s in steps.items() if k.startswith("hooks:") and s["status"] == "完成"
               for row in (s.get("data") or {}).get("results", [])}
 
@@ -533,7 +587,7 @@ class Run:
                 return "答卷归档写入失败"
             if qid in tg:
                 rv = j["reverse"].get(qid, {})
-                bad = [r for r in rules_of(q) if (rv.get(r) or {}).get("result") != "挂"]
+                bad = [r for r in fp.reverse_of(q) if (rv.get(r) or {}).get("result") != "挂"]
                 if bad:
                     return "反跑未全挂：删 " + "、".join(bad)
             return None
@@ -706,20 +760,43 @@ class Run:
                 if ids:
                     self.step(f"pos:{name}:{au}:触发", f"触发题 {name} {au} 出题（{'、'.join(ids)}）",
                               lambda n=name, a=au, i=ids: self.behavior(n, a, i, script="skilltrigger.py"), blocked=nas or model)
-        # O5 反跑
+        # O4c 真跑题（⑫）：草稿与改过的，作答方为出题方的另一家；脚本项先判，文本项交出题方
+        real = lambda q: q.get("type") == "真跑" and q.get("status") != "退役" and (not self.a.only or q["id"] in self.a.only)
+        for name in REPOS:
+            if not snap_ok:
+                break
+            tg = self.reverse_targets(name, real)
+            self.state.setdefault("real_targets", {})[name] = tg
+            for au in AUTHORS:
+                ids = sorted(i for i, q in ((q["id"], q) for _, q in self.snap_questions(name)) if i in tg and q.get("author") == au)
+                if ids:
+                    self.step(f"pos:{name}:{au}:真跑", f"真跑题 {name} {au} 出题（{'、'.join(ids)}）",
+                              lambda n=name, a=au, i=ids: self.skillrun(n, a, i), blocked=nas or model)
+        # O5 反跑：按题的反跑目标分组（fp.reverse_of：rule 删规则，step 删技能步骤）
         for name in REPOS:
             if not snap_ok:
                 break
             tg = self.reverse_targets(name)
             self.state.setdefault("reverse_targets", {})[name] = tg
+            rt = self.state["real_targets"].get(name, {})
             groups = {}
             for _, q in self.snap_questions(name):
-                if q["id"] in tg:
-                    for r in rules_of(q):
-                        groups.setdefault((q["author"], r), []).append(q["id"])
-            for (au, drop), ids in sorted(groups.items()):
-                self.step(f"neg:{name}:{au}:{drop}", f"反跑 {name} {au} 出题 删 {drop}（{'、'.join(ids)}）",
-                          lambda n=name, a=au, i=ids, d=drop: self.behavior(n, a, i, d), blocked=nas or model)
+                if q["id"] in tg or q["id"] in rt:
+                    for r in fp.reverse_of(q):
+                        groups.setdefault((q["author"], r, q["type"] == "真跑"), []).append(q["id"])
+            for (au, drop, is_real), ids in sorted(groups.items()):
+                key = f"neg:{name}:{au}:{drop}" + (":真跑" if is_real else "")
+                title = f"反跑 {name} {au} 出题 删 {drop}（{'、'.join(ids)}）"
+                if is_real and not drop.startswith("step:"):
+                    self.state["steps"][key] = {"title": title, "status": "出错", "reason": "真跑题只支持删步反跑（step:）"}
+                    continue
+                if is_real:
+                    fn = lambda n=name, a=au, i=ids, d=drop: self.skillrun(n, a, i, d)
+                elif drop.startswith("step:"):
+                    fn = lambda n=name, a=au, i=ids, d=drop: self.behavior(n, a, i, skills=self.drop_skills(d))
+                else:
+                    fn = lambda n=name, a=au, i=ids, d=drop: self.behavior(n, a, i, d)
+                self.step(key, title, fn, blocked=nas or model)
         # O6 机制题
         for name in REPOS:
             has = snap_ok and any(q.get("type") == "机制" and q.get("status") != "退役" for _, q in self.snap_questions(name))
@@ -750,7 +827,7 @@ class Run:
                "resumed": st["resumed"], "codex_answer_model": self.answer_model(), "answer_models_seen": models,
                "n": self.a.n, "only": self.a.only, "no_commit": self.a.no_commit,
                "preflight": st.get("preflight"), "steps": {k: {x: v.get(x) for x in ("title", "status", "reason", "secs")} for k, v in steps.items()},
-               "reverse_targets": st.get("reverse_targets", {}),
+               "reverse_targets": st.get("reverse_targets", {}), "real_targets": st.get("real_targets", {}),
                "verdicts": g("judge").get("verdicts", {}), "reverse": g("judge").get("reverse", {}), "prev_date": g("judge").get("prev_date"),
                "todo": g("judge").get("todo", []), "promote": g("promote").get("rows", []), "verify": g("verify").get("rows", []),
                "coverage": g("coverage").get("rows", []), "rate_by_rule": g("coverage").get("rate_by_rule", {}),

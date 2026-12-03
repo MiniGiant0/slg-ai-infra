@@ -146,6 +146,17 @@ def skills_of(q):
     return [s] if isinstance(s, str) and s.strip() else []
 
 
+def reverse_of(q):
+    """题的反跑目标，closeday 反跑分组、promote、verify 共用：有 reverse 按它（rule:ID 记成 ID，step:技能:步号 原样）；
+    没写 reverse 的行为题按所挂规则；触发题不做反跑（技能 eval 框架第 1 块）。"""
+    if q.get("type") == "触发":
+        return []
+    rv = q.get("reverse")
+    if rv:
+        return [x[5:] if x.startswith("rule:") else x for x in rv]
+    return rules_of(q)
+
+
 def rules_of(q):
     """题挂的规则 ID；只测技能本身的题 rule 为空，返回空列表。"""
     r = q.get("rule")

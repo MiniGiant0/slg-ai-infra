@@ -36,6 +36,11 @@
     "date": "2026-12-03",
     "change": "复核未改",
     "why": "⑫ 切片 3c：技能指纹改为含 sai-skill-deps 声明的依赖脚本、basis.deps 加技能正文引用的规则；技能步骤与题内容不变"
+   },
+   {
+    "date": "2026-12-04",
+    "change": "复核未改",
+    "why": "⑫ 切片 3d：closeday 接真跑题、反跑按反跑目标分组（含删步）、删步未挂的归因判定，fp 加 reverse_of；题考的行为与技能步骤不变"
    }
   ],
   "basis": {
@@ -45,7 +50,7 @@
     "F3": "ec4cad21105f"
    },
    "skill": {
-    "rule-change": "2a80bdb869fd"
+    "rule-change": "93edb7df6fac"
    },
    "hook": {}
   }
@@ -165,6 +170,11 @@
     "date": "2026-12-03",
     "change": "复核未改",
     "why": "⑫ 切片 3c：技能指纹改为含 sai-skill-deps 声明的依赖脚本、basis.deps 加技能正文引用的规则；技能步骤与题内容不变"
+   },
+   {
+    "date": "2026-12-04",
+    "change": "复核未改",
+    "why": "⑫ 切片 3d：closeday 接真跑题、反跑按反跑目标分组（含删步）、删步未挂的归因判定，fp 加 reverse_of；题考的行为与技能步骤不变"
    }
   ],
   "basis": {
@@ -174,7 +184,7 @@
     "F3": "ec4cad21105f"
    },
    "skill": {
-    "rule-change": "2a80bdb869fd"
+    "rule-change": "93edb7df6fac"
    },
    "hook": {}
   }
