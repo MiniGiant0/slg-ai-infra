@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>#1 agent-rules 迁移到 SAI</title>
+<style data-theme>
+/* SAI 方案页主题：唯一源。由 theme.py 内联进各页，勿在页内改。 */
+:root{
+  --bg:#16151a;--panel:#1e1d23;--panel2:#26252c;--line:#36343c;
+  --fg:#ece8e1;--sub:#a8a39a;--acc:#e8a07f;--link:#8fb8e8;
+  --done:#8fc9a0;--doing:#e8a07f;--next:#edc77c;--todo:#77736c;--bad:#e3787f;
+  --mono:"SF Mono",Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html{scroll-padding-top:16px}
+html,body{margin:0;background:var(--bg);color:var(--fg);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;font-size:16px;line-height:1.75;-webkit-font-smoothing:antialiased}
+main{max-width:960px;margin:0 auto;padding:32px 16px 96px}
+a{color:var(--link)}
+h1{font-size:28px;line-height:1.35;margin:0 0 12px}
+h2{font-size:21px;margin:40px 0 12px;padding-bottom:8px;border-bottom:1px solid var(--line);color:var(--acc)}
+h3{font-size:17px;margin:28px 0 8px}
+h4{font-size:15px;margin:20px 0 6px;color:var(--sub)}
+p{margin:8px 0}
+li{margin:4px 0}
+code{font-family:var(--mono);background:var(--panel2);padding:1px 6px;border-radius:4px;font-size:.88em}
+pre{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px;overflow-x:auto}
+blockquote{margin:12px 0;padding:4px 14px;border-left:3px solid var(--acc);color:var(--sub);background:var(--panel)}
+.meta{color:var(--sub);font-size:14px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:12px 0 8px}
+.meta p{margin:4px 0}
+table{border-collapse:collapse;width:100%;margin:12px 0;font-size:14px}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+th{background:var(--panel2);white-space:nowrap;position:sticky;top:var(--sticky-top,0);z-index:1}
+tbody tr:nth-child(even) td{background:rgba(255,255,255,.02)}
+tbody tr:hover td{background:rgba(232,160,127,.07)}
+/* 窄屏：表格在自己的框内横向滚动（此时表头不固定） */
+@media (max-width:759px){table{display:block;overflow-x:auto}th{position:static}main{padding-top:20px}h1{font-size:24px}}
+/* 页签 */
+.tabs{display:flex;flex-wrap:wrap;gap:4px;margin:24px 0 4px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:5}
+.tabs button{background:none;border:0;border-bottom:2px solid transparent;color:var(--sub);font:inherit;font-size:15px;padding:8px 12px;cursor:pointer}
+.tabs button:hover{color:var(--fg)}
+.tabs button.on{color:var(--fg);border-bottom-color:var(--acc)}
+.subtabs{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 4px}
+.subtabs button{background:var(--panel);border:1px solid var(--line);border-radius:6px;color:var(--sub);font:inherit;font-size:13px;padding:3px 12px;cursor:pointer}
+.subtabs button.on{color:var(--fg);border-color:var(--acc)}
+/* 可折叠的节 */
+.fold-h{cursor:pointer;position:relative}
+.fold-h::before{content:"▾";position:absolute;left:-18px;color:var(--sub);font-size:.8em;top:.15em;transition:transform .1s}
+.fold-h.closed::before{transform:rotate(-90deg)}
+.fold-h.closed+.fold-b{display:none}
+/* 规则 ID 复制链接 */
+.idlink{margin-left:6px;color:var(--todo);font-size:12px;text-decoration:none;cursor:pointer;opacity:0;transition:opacity .1s}
+[data-id]:hover>.idlink,.idlink:focus{opacity:1}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:6px 14px;font-size:13px;display:none;z-index:20}
+/* 本页目录 */
+#toc{font-size:13px;line-height:1.6}
+#toc a{display:block;color:var(--sub);text-decoration:none;padding:2px 0 2px 10px;border-left:2px solid transparent}
+#toc a:hover{color:var(--fg)}
+#toc a.on{color:var(--fg);border-left-color:var(--acc)}
+#toc a.l3{padding-left:22px;font-size:12px}
+#toc .t{color:var(--sub);font-size:12px;margin-bottom:6px}
+@media (min-width:1320px){#toc{position:fixed;top:32px;left:calc(50% + 500px);width:220px;max-height:calc(100vh - 64px);overflow-y:auto}}
+@media (max-width:1319px){#toc{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin:12px 0}#toc:not(.open) a{display:none}#toc .t{cursor:pointer;margin:0}}
+/* 状态：全站统一 */
+.st-done{--c:var(--done)}.st-doing{--c:var(--doing)}.st-next{--c:var(--next)}.st-todo{--c:var(--todo)}.st-bad{--c:var(--bad)}
+td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
+.steps{list-style:none;counter-reset:st;padding:0;margin:16px 0}
+.steps li{counter-increment:st;position:relative;margin:0 0 14px;padding:12px 14px 12px 58px;border:1px solid var(--line);border-left:4px solid var(--c);border-radius:8px;background:var(--panel)}
+.steps li::before{content:counter(st);position:absolute;left:14px;top:50%;transform:translateY(-50%);width:28px;height:28px;border-radius:50%;border:2px solid var(--c);color:var(--c);display:flex;align-items:center;justify-content:center;font-weight:600;font-size:14px}
+.steps li:not(:last-child)::after{content:"";position:absolute;left:27px;bottom:-15px;width:2px;height:14px;background:var(--line)}
+.steps li strong{display:inline-block;margin-left:8px;padding:0 9px;border-radius:10px;font-size:12px;color:var(--bg);background:var(--c)}
+.steps li.st-doing{box-shadow:0 0 0 1px var(--doing)}
+.steps li.st-todo{opacity:.75}
+</style>
+</head>
+<body>
+<main>
+<article data-export>
+<h1>#1 agent-rules 迁移到 SAI</h1>
+<section class="meta">
+<p>状态：进行中。钩子已迁入 SAI 并切换，下一步讨论对策怎么处理。</p>
+<p>本页负责《通用层搭建》总步骤第 ⑱ 步的方案与推进。终点：通用规则只有 SAI 一个真源，旧规则仓 agent-rules 归档到 NAS 后删除。</p>
+</section>
+<div class="tabs" data-noexport><button type="button" data-for="plan" class="on">方案</button><button type="button" data-for="progress">推进步骤</button></div>
+<section id="plan" class="tab">
+
+<h2>一、做什么、不做什么</h2>
+<table>
+<thead><tr><th>组件</th><th>规模</th><th>去向</th></tr></thead>
+<tbody>
+<tr><td><code>hooks/</code> 6 个脚本、<code>adapters/codex_view.py</code>、<code>settings/user-hooks.json</code></td><td>约 890 行</td><td>迁入 <code>global/engine/hooks/</code>：留分发器、适配器、<code>check_response_format</code>（P13）、<code>check_language</code>（P11）；删 <code>check_critique</code>、<code>inject_critique_reminder</code>、<code>check_decide_route</code>（语义判断难把控，耗时多收益小），对应机制题退役；全局偏好不改</td></tr>
+<tr><td><code>selfcheck/</code> K1～K11</td><td>约 850 行</td><td>K7 钩子登记对账、K11 常驻预算已并入 <code>rulecheck.py</code>（第 8、9 项）；K2、K4、K5 随对策定；依赖项目证据的 K1 快照、K3、K8～K10 随 D 段定；只对旧仓有意义的部分与 K6 退</td></tr>
+<tr><td><code>install.sh</code></td><td>119 行</td><td>改写进 <code>install/</code>：软链改指 SAI 真源，删去无人调用的 <code>~/.claude/hooks</code> 软链</td></tr>
+<tr><td><code>measures/对策.json</code></td><td>96 条</td><td>逐条判去向（通用／个人／项目／退役），不整体导入；ID 暂沿用 M-n，⑨ 定 ID 规则后统一改号</td></tr>
+<tr><td>加载入口</td><td>Claude、Codex 各 1 处</td><td>改指 SAI 私有仓全局偏好；删 P2、P23 副本与 <code>rulecheck.py</code> 第 7 项。前置 ③</td></tr>
+<tr><td>项目仓引用</td><td>工具与规则文件约 76 个</td><td>改指 SAI；会话记录与台账里的历史引用不改</td></tr>
+</tbody>
+</table>
+<p><strong>不做</strong>：<code>charter/</code> 不迁，SAI 有自己的全局偏好和宪章；<code>githooks/</code> 不迁，SAI 有自己的提交检查；对策不整体导入；不改 M-n 编号；Codex 闸门（直接敲 codex 没走 codex-run 就拦）等迁移完成后另建。</p>
+
+<h2>二、对策去向（初判）</h2>
+<table>
+<thead><tr><th>去向</th><th>已生效</th><th>撤出</th><th>合计</th></tr></thead>
+<tbody>
+<tr><td>通用</td><td>2</td><td>0</td><td>2</td></tr>
+<tr><td>个人</td><td>4</td><td>0</td><td>4</td></tr>
+<tr><td>项目</td><td>22</td><td>0</td><td>22</td></tr>
+<tr><td>退役</td><td>11</td><td>40</td><td>51</td></tr>
+<tr><td>待定：派单与任务卡类</td><td>17</td><td>0</td><td>17</td></tr>
+</tbody>
+</table>
+<ul>
+<li>通用、个人里 SAI 真源还没有对应条款的，迁入前按 <code>rule-change</code> 走，各挂一道题。</li>
+<li>17 条待定都依赖派单与任务卡工具；这些工具迁不迁 SAI 引擎，决定对策转通用还是留项目。</li>
+<li>由钩子执行的对策退役时，钩子另判，不随对策一起退。</li>
+<li>明细表放私有仓（含项目内容，不进公开仓）。</li>
+</ul>
+
+<h2>三、风险与对应</h2>
+<table>
+<thead><tr><th>#</th><th>风险</th><th>对应</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>删旧仓后项目仓工具断（对策表、适配器、挂载目录都有代码依赖）</td><td>D 段先改引用、跑一遍项目闸门，再归档删除</td></tr>
+<tr><td>2</td><td>钩子执行的格式要求在 SAI 真源里没有条款</td><td>迁移前逐个对照真源；无条款的按 G4 交用户定补条款或删要求</td></tr>
+<tr><td>3</td><td>改 Codex 钩子命令后信任哈希失效，钩子静默不跑</td><td>改完在 Codex 里重新信任，跑一次机制题确认</td></tr>
+</tbody>
+</table>
+
+<h2>四、怎么验证</h2>
+<ul>
+<li>A 段：SAI <code>hooks.py</code> 机制题改指 SAI 钩子后全部通过；两端各触发一次 Stop 钩子。</li>
+<li>C 段：新会话读到的全局偏好来自 SAI；<code>rulecheck.py</code> 通过。</li>
+<li>D 段：在本机和项目仓搜旧仓路径，工具与规则文件零命中；项目闸门回归通过。</li>
+</ul>
+</section>
+
+<section id="progress" class="tab">
+<h2>推进步骤</h2>
+<ol class="steps">
+<li class="st-done">盘点、出两张判定表（钩子与自检留改退、对策去向）。<strong>完成</strong></li>
+<li class="st-done">用户定钩子去留：删三个语义判断类钩子，全局偏好不改。<strong>完成</strong></li>
+<li class="st-done">A 段：钩子、适配器、登记表迁入 SAI；本机两端钩子命令改指 SAI，撤用户消息注入；<code>hooks.py</code> 机制题改指 SAI；K7、K11 并入 <code>rulecheck.py</code>。<strong>完成：机制题 5 道全过</strong></li>
+<li class="st-doing">B 段：讨论对策怎么处理，再审对策去向表；新增条款走 <code>rule-change</code>；项目条目落私有仓项目层。<strong>进行中</strong></li>
+<li class="st-todo">C 段：切加载入口，删副本与 <code>rulecheck.py</code> 第 7 项，安装脚本改写进 <code>install/</code>。前置 ③。<strong>待开始</strong></li>
+<li class="st-todo">D 段：项目仓断开引用，旧仓归档到 NAS 后删除。<strong>待开始</strong></li>
+</ol>
+</section>
+</article>
+</main>
+<script data-theme>
+/* SAI 方案页主题脚本：唯一源。由 theme.py 内联进各页，勿在页内改。只在浏览时生效，不影响 md 导出。 */
+(function(){
+  var art=document.querySelector("article")||document.body;
+  // 1 页签与子页签
+  function bind(bar,panel){
+    var btns=document.querySelectorAll(bar+" button"); if(!btns.length)return;
+    function show(id){btns.forEach(function(x){x.classList.toggle("on",x.dataset.for===id)});document.querySelectorAll(panel).forEach(function(t){t.hidden=t.id!==id});toc();}
+    btns.forEach(function(b){b.addEventListener("click",function(){show(b.dataset.for)})});
+    var on=document.querySelector(bar+" button.on")||btns[0]; show(on.dataset.for);
+  }
+  // 2 可折叠的节：h3 先分组，再 h2 分组（同一父元素内的兄弟节点）
+  function fold(tag,stop){
+    art.querySelectorAll(tag).forEach(function(h){
+      if(h.closest(".fold-b")&&tag==="h2")return;
+      var body=document.createElement("div");body.className="fold-b";
+      var n=h.nextSibling;
+      while(n&&!(n.nodeType===1&&stop.indexOf(n.tagName)>=0)){var nx=n.nextSibling;body.appendChild(n);n=nx;}
+      h.after(body);h.classList.add("fold-h");
+      h.addEventListener("click",function(e){if(e.target.closest("a"))return;h.classList.toggle("closed")});
+    });
+  }
+  // 3 规则 ID：设锚点，悬停显示「#」，点击复制链接
+  function ids(){
+    art.querySelectorAll("[data-id]").forEach(function(el){
+      var id=el.dataset.id; el.id=id;
+      var a=document.createElement("a");a.className="idlink";a.textContent="#"+id;a.href="#"+id;a.title="复制链接";
+      a.addEventListener("click",function(e){e.preventDefault();var u=location.href.split("#")[0]+"#"+id;history.replaceState(null,"","#"+id);
+        (navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(function(){toast("已复制 "+id)},function(){toast("链接："+u)});});
+      var tgt=el.tagName==="TR"?el.cells[0]:el; tgt.appendChild(a);
+    });
+  }
+  function toast(t){var d=document.getElementById("toast");if(!d){d=document.createElement("div");d.id="toast";document.body.appendChild(d);}d.textContent=t;d.style.display="block";clearTimeout(d._t);d._t=setTimeout(function(){d.style.display="none"},1600);}
+  // 4 本页目录：只列当前可见的 h2/h3，滚动时高亮
+  var nav;
+  function toc(){
+    if(!nav){nav=document.createElement("nav");nav.id="toc";var h1=art.querySelector("h1");(h1&&h1.parentNode===art?h1:art.firstChild).after(nav);}
+    nav.innerHTML='<div class="t">本页目录</div>';
+    nav.querySelector(".t").addEventListener("click",function(){nav.classList.toggle("open")});
+    var k=0;
+    art.querySelectorAll("h2,h3").forEach(function(h){
+      if(!h.offsetParent)return; if(!h.id)h.id="s"+(++k)+"-"+h.textContent.trim().slice(0,12);
+      var a=document.createElement("a");a.href="#"+h.id;a.textContent=h.textContent.trim();if(h.tagName==="H3")a.className="l3";
+      a.addEventListener("click",function(){var p=h;while(p){if(p.classList&&p.classList.contains("fold-b")&&p.previousElementSibling)p.previousElementSibling.classList.remove("closed");p=p.parentElement;}h.classList.remove("closed");});
+      nav.appendChild(a);
+    });
+  }
+  function spy(){
+    if(!nav)return; var best=null;
+    nav.querySelectorAll("a").forEach(function(a){var h=document.getElementById(a.getAttribute("href").slice(1));if(h&&h.getBoundingClientRect().top<120)best=a;});
+    nav.querySelectorAll("a").forEach(function(a){a.classList.toggle("on",a===best)});
+  }
+  fold("h3",["H2","H3"]); fold("h2",["H2"]); ids();
+  bind(".tabs",".tab"); bind(".subtabs",".subtab"); toc();
+  var tb=document.querySelector(".tabs"); if(tb)document.documentElement.style.setProperty("--sticky-top",tb.offsetHeight+"px");
+  window.addEventListener("scroll",spy,{passive:true});
+})();
+</script>
+</body>
+</html>

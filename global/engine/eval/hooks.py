@@ -68,7 +68,7 @@ def main():
     ap.add_argument("--out", help="汇总输出目录（入库）；--check 时不用")
     ap.add_argument("--check", action="store_true", help="提交检查：不归档、不写汇总")
     ap.add_argument("--private", default=os.environ.get("SAI_PRIVATE", str(Path(__file__).resolve().parents[3].parent / "SAI-private")))
-    ap.add_argument("--hooks-root", default=os.environ.get("AGENT_RULES", str(Path.home() / "agent-rules")))
+    ap.add_argument("--hooks-root", default=str(Path(__file__).resolve().parents[1]), help="含 hooks/run.py 的目录，缺省为本仓 global/engine")
     ap.add_argument("--trigger", default="手动")
     a = ap.parse_args()
     if not a.check and not a.out:
@@ -100,7 +100,7 @@ def main():
             print(f"机制题不过：{f['id']}（{f['client']}）", json.dumps(f["raw"], ensure_ascii=False)[:800])
         print(f"机制题 {len(qs)} 道，不过 {len(fails)} 处")
         sys.exit(1 if fails else 0)
-    summary = {"run": stamp, "kind": "钩子组机制题", "trigger": a.trigger, "hooks_root": "AGENT_RULES",
+    summary = {"run": stamp, "kind": "钩子组机制题", "trigger": a.trigger, "hooks_root": "SAI global/engine",
                "archive": f"{run_arc.name}（归档目录下）", "total": len(qs), "results": results, "fails": fails}
     out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
     (out / f"{stamp}-钩子组.json").write_text(json.dumps(summary, ensure_ascii=False, indent=1), encoding="utf-8")

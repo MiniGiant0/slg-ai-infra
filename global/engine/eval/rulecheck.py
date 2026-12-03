@@ -9,6 +9,8 @@
   拦  5 题库格式：必填字段、题号不重复、取值合法
   拦  6 正在提交的仓库题库里的机制题全过（调 hooks.py --check）
   拦  7 旧规则仓副本与真源逐字一致：~/agent-rules/charter/全局偏好.md 里以「- **P<n> 」开头的行，须与私有仓导出 md 同号行相同（⑤ 删副本时删本项；旧仓不在则跳过）
+  拦  8 钩子登记对账：global/engine/hooks/user-hooks.json 登记的脚本都在目录里；目录里的钩子脚本（除 run.py、codex_view.py）都已登记
+  列  9 常驻预算：本机启动常驻读入的全局偏好 ≤ 8KB、宪章必读页（通用宪章、红线授权分工）合计 ≤ 4KB，超了只报不拦
 导出一致由 export_md.py --check 负责，这里不重复。
 规则 ID 定义：元素上的 data-id；退役编号：元素上的 data-retired（空格分隔）。
 """
@@ -157,6 +159,24 @@ def main():
             m = pid.match(l)
             if m and src.get(m.group(1)) != l:
                 block.append(f"7 旧规则仓副本与真源不一致：{m.group(1)}（改真源后重新复制到 {old}）")
+
+    hooks_dir = PUBLIC / "global/engine/hooks"
+    try:
+        reg = {h["script"] for h in json.loads((hooks_dir / "user-hooks.json").read_text(encoding="utf-8"))["hooks"]}
+        disk = {p.name for p in hooks_dir.glob("*.py")} - {"run.py", "codex_view.py"}
+        for s in sorted(reg - disk):
+            block.append(f"8 钩子登记有、目录无：{s}")
+        for s in sorted(disk - reg):
+            block.append(f"8 钩子目录有、登记无：{s}")
+    except (OSError, ValueError, KeyError) as e:
+        block.append(f"8 钩子登记表读不了：{e}")
+
+    budget = {"全局偏好": ([private / "personal/docs/规格/偏好/全局偏好.md"], 8 * 1024),
+              "宪章必读页": ([PUBLIC / "docs/规格/宪章/通用宪章.md", PUBLIC / "docs/规格/宪章/红线授权分工.md"], 4 * 1024)}
+    for name, (files, limit) in budget.items():
+        size = sum(f.stat().st_size for f in files if f.is_file())
+        if size > limit:
+            note.append(f"9 常驻预算超限：{name} {size}B＞{limit}B，细节压到下层、入口留指针")
 
     for n in note:
         print(n)

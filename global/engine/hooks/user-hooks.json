@@ -1,0 +1,14 @@
+{
+  "hooks": [
+    {
+      "event": "Stop",
+      "script": "check_response_format.py",
+      "timeout": 5
+    },
+    {
+      "event": "Stop",
+      "script": "check_language.py",
+      "timeout": 5
+    }
+  ]
+}
