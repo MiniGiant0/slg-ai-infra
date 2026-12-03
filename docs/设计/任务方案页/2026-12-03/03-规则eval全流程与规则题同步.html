@@ -78,7 +78,7 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 <article data-export>
 <h1>#3 规则 eval 全流程与规则题同步</h1>
 <section class="meta">
-<p>状态：进行中，范围已定，场景已审定（32 个）；正在设计。</p>
+<p>状态：进行中，场景已审定（32 个），设计框架待用户确认。</p>
 <p>本页负责《通用层搭建》总步骤第 ㉑ 步的方案与推进。要回答的问题：规则 eval 从改规则到夜跑、回流的每一环是否闭合；规则改了，题怎样跟着刷新并当场验证。定下的流程与指纹做法，⑫ 技能 eval 复用。</p>
 </section>
 <div class="tabs" data-noexport><button type="button" data-for="plan" class="on">方案</button><button type="button" data-for="progress">推进步骤</button></div>
@@ -257,6 +257,65 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 <tr><td>S32</td><td>旧题没有指纹（现有 45 道）</td><td>首次迁移：逐题复核后写入当前指纹，复核结论记 history</td><td>1</td></tr>
 </tbody>
 </table>
+<h2>五、设计框架（待用户确认）</h2>
+<p>Claude 起草，Codex 审定提 5 处修改（钩子配置入指纹、新增题入受影响集合、检测与执行共用快照、钩子错误通道、失败收尾交用户定），均采纳。</p>
+<h3>1. 指纹</h3>
+<p>唯一实现：新脚本 <code>global/engine/eval/fp.py</code>。</p>
+<table>
+<thead><tr><th>对象</th><th>取什么</th><th>场景</th></tr></thead>
+<tbody>
+<tr><td>规则条目</td><td><code>data-id</code> 元素完整正文：去标签、去注释、解码实体、空白折叠后 sha256 取前 12 位；改样式、锚点、注释不变</td><td>S29</td></tr>
+<tr><td>依赖</td><td>条目正文引用的其他规则 ID，取传递闭包（防环），各记条目指纹</td><td>S31</td></tr>
+<tr><td>技能</td><td><code>global/skills/&lt;名&gt;/</code> 下全部文件按路径排序合并</td><td>S7</td></tr>
+<tr><td>钩子</td><td><code>hooks/run.py</code>、被测钩子文件、钩子目录共用模块、钩子登记配置 <code>user-hooks.json</code> 合并</td><td>S8</td></tr>
+<tr><td>题</td><td>题 JSON 去掉 basis、status、history 后规范化</td><td>S14、S15</td></tr>
+</tbody>
+</table>
+<h3>2. 题新增字段 basis</h3>
+<p>记题最后一次复核时依据的版本，只存于题：<code>{"rule":{"P19":"…"},"deps":{"G3":"…"},"skill":{…},"hook":{…}}</code>。身份按 ID，内容按指纹（S30）。</p>
+<h3>3. fp.py 子命令</h3>
+<ul>
+<li><code>affected</code>：受影响题＝新增题＋basis 与当前不符的非退役题，去重，写明哪一项变了（S1、S2）。</li>
+<li><code>stamp --ids</code>：把当前指纹写进 basis，只在复核后调用。</li>
+<li><code>snapshot</code>：把选定版本（本仓暂存区、另一仓 HEAD）物化成只读快照；检测、指纹、题库、钩子都从同一快照读（S12）。</li>
+<li><code>ctx</code>：输出一次运行的输入指纹（规则、题、技能、钩子、注入上下文、两仓提交号），写进结果（S25）。</li>
+</ul>
+<h3>4. 提交前检测（rulecheck）</h3>
+<ul>
+<li>拦：basis 不符的题（S9）；非退役题挂退役规则（S5）；重复定义、既现役又退役（S6）；判据为空、input 或 history 类型错（S13）；迁移完成后缺 basis。</li>
+<li>从 <code>snapshot</code> 读，输出写明读的是哪一版（S12）。</li>
+<li>两仓提交前都按钩子指纹找出受影响的机制题来跑（S8）。</li>
+</ul>
+<h3>5. rule-change 新增第 6 步「刷新题与当场跑」（原第 6～9 步顺延）</h3>
+<ol>
+<li><code>fp.py affected</code> 列出受影响题。</li>
+<li>逐题复核：要改的改题（history 加一条、回草稿）；不用改的 history 记「复核未改」（S1、S3）。</li>
+<li>当场跑：受影响行为题正跑 1 遍，每条被测规则各反跑 1 遍（S4）；受影响机制题跑 <code>hooks.py</code>。交叉作答约定不变（S11）。</li>
+<li>复核完成即 stamp。跑的结果决定修改规则表状态：全过标「已验证」；不过或对方调不通标「待验证」，收尾附答卷原文，「改规则还是改题」交用户定（S10、S11）。修改规则表新增状态值「待验证」。</li>
+<li>「不做」里「不跑行为题、不调模型判分」改为「不跑全量、不跑多遍（归 closeday）」。</li>
+</ol>
+<h3>6. 夜跑修补（closeday、behavior、hooks）</h3>
+<table>
+<thead><tr><th>场景</th><th>改法</th></tr></thead>
+<tbody>
+<tr><td>S14、S15</td><td>改生效题回草稿、旧结论作废；晋升前核对题、规则、技能、钩子指纹与跑时一致</td></tr>
+<tr><td>S16、S17</td><td>任一步失败不记完成；<code>--only</code> 不写日报、不算完成</td></tr>
+<tr><td>S18</td><td>判分只认布尔</td></tr>
+<tr><td>S19</td><td><code>hooks/run.py</code> 加测试用严格模式，子钩子异常、超时如实返回；<code>hooks.py</code> 把非 0／2 算出错（现入口吞掉异常并返回 0，<code>run.py:78-95</code>）</td></tr>
+<tr><td>S20、S21</td><td>机制题反跑真实拆钩子，只对「应拦」题；行为题反跑扩删范围的条件与「归因不明」</td></tr>
+<tr><td>S22～S24</td><td>快照前核对导出；机制题不过进待办；归档失败不晋升</td></tr>
+<tr><td>S25～S27</td><td>结果记 <code>ctx</code> 并入库；覆盖表按单题、列草稿天数；机制题草稿转生效</td></tr>
+</tbody>
+</table>
+<h3>7. 迁移</h3>
+<p>现有 45 道题逐题复核后 stamp，结论记 history；Q-213 按 S28 改写；出题规范加「期望按作答方写」（S28、S32）。</p>
+<h3>8. 实施顺序（纵向切片）</h3>
+<ol>
+<li>fp.py、basis、rulecheck 拦 basis 不符、45 题迁移、rule-change 新第 6 步（改技能本身走 rule-change）；用 P19 与 Q-118 当场演示一遍。</li>
+<li>提交前检测其余：S5、S6、S8、S12、S13。</li>
+<li>夜跑执行与判定：S14～S24。</li>
+<li>结果追溯与覆盖：S25～S27；出题规范 S28。</li>
+</ol>
 </section>
 <section id="progress" class="tab">
 <h2>推进步骤</h2>
@@ -264,7 +323,7 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 <li class="st-done">画出规则 eval 全流程，查缺口（Claude、Codex 独立各审一遍后合并）。<strong>完成：24 条</strong></li>
 <li class="st-done">用户定范围（方案页「三、范围」）。<strong>完成</strong></li>
 <li class="st-done">穷举 10 个以上真实场景，Claude 与 Codex 审定。<strong>完成：32 个</strong></li>
-<li class="st-doing">设计：指纹格式与计算范围、rule-change 新增步骤、各缺口修法、rulecheck 与 closeday 改动。<strong>进行中</strong></li>
+<li class="st-doing">设计：指纹格式与计算范围、rule-change 新增步骤、各缺口修法、rulecheck 与 closeday 改动。<strong>框架已出，Codex 已审，待用户确认</strong></li>
 <li class="st-todo">实施：改技能文本走 rule-change；改代码；每条缺口有题或检查兜住，当场验证通过。<strong>待开始</strong></li>
 </ol>
 </section>
