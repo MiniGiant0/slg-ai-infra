@@ -15,7 +15,7 @@
   },
   "layer": "通用",
   "author": "Claude",
-  "status": "草稿",
+  "status": "生效",
   "history": [
    {
     "date": "2026-12-03",
@@ -26,6 +26,11 @@
     "date": "2026-12-03",
     "change": "改",
     "why": "切片 2 实测：rule-change 前两步不调 .py 脚本，开跑信号测不到；start 改为 null（不判），只判 load"
+   },
+   {
+    "date": "2026-12-03",
+    "change": "草稿转生效",
+    "why": "closeday 正跑 3/3 过；反跑"
    }
   ],
   "basis": {

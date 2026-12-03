@@ -15,12 +15,17 @@
   },
   "layer": "通用",
   "author": "Claude",
-  "status": "草稿",
+  "status": "生效",
   "history": [
    {
     "date": "2026-12-03",
     "change": "新建",
     "why": "⑫ 技能 eval 切片 1：技能题草稿，当场不跑；执行器在切片 2、3 建"
+   },
+   {
+    "date": "2026-12-03",
+    "change": "草稿转生效",
+    "why": "closeday 正跑 3/3 过；反跑"
    }
   ],
   "basis": {
@@ -48,12 +53,17 @@
   },
   "layer": "通用",
   "author": "Claude",
-  "status": "草稿",
+  "status": "生效",
   "history": [
    {
     "date": "2026-12-03",
     "change": "新建",
     "why": "⑫ 技能 eval 切片 1：技能题草稿，当场不跑；执行器在切片 2、3 建"
+   },
+   {
+    "date": "2026-12-03",
+    "change": "草稿转生效",
+    "why": "closeday 正跑 3/3 过；反跑"
    }
   ],
   "basis": {
