@@ -150,7 +150,7 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 <tbody>
 <tr><td>O1</td><td>预检：NAS 可写、<code>claude -p</code> 与 <code>codex exec</code> 能调通、两仓有无未提交改动；结果逐项记入报告</td><td>5、6、7</td></tr>
 <tr><td>O2</td><td>定统计范围：起点取上次完成的 closeday；没有就取前一个自然日</td><td>1、2、3、17</td></tr>
-<tr><td>O3</td><td>快照：两仓含规则条目（<code>data-id</code>）的页的导出 md、这些源 HTML 和题文件复制到本轮目录，后续只读快照</td><td>1、7</td></tr>
+<tr><td>O3</td><td>快照：两仓含规则条目（<code>data-id</code>）的页的导出 md、这些源 HTML、题文件和 <code>global/skills</code> 下的技能文件复制到本轮目录，后续只读快照</td><td>1、7</td></tr>
 <tr><td>O4</td><td>正跑：<code>behavior.py</code> 按「仓 × 出题方」共 4 次，汇总写各仓 <code>eval/结果/</code></td><td>1、4、5、9、15、16</td></tr>
 <tr><td>O5</td><td>反跑：统计范围内有提交的题文件里的题，按所挂规则 ID 各跑一次 <code>--drop</code></td><td>1、10、12</td></tr>
 <tr><td>O6</td><td>机制题：<code>hooks.py</code></td><td>1</td></tr>
@@ -190,7 +190,7 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 <tr><td>SAI</td><td><code>docs/设计/技能/closeday.html</code></td><td>增</td><td>技能的源 HTML，用 <code>sai-export</code> 声明导出到 SKILL.md</td></tr>
 <tr><td>SAI</td><td><code>global/skills/closeday/SKILL.md</code></td><td>增（生成物）</td><td>Claude、Codex 读的技能文件</td></tr>
 <tr><td>SAI</td><td><code>global/engine/eval/closeday.py</code></td><td>增</td><td>主体脚本，O1～O12</td></tr>
-<tr><td>SAI</td><td><code>global/engine/eval/behavior.py</code></td><td>改</td><td>把本次汇总文件路径交给调用方，供 closeday 读取；Codex 作答型号改读私有仓配置，汇总里记下实际型号</td></tr>
+<tr><td>SAI</td><td><code>global/engine/eval/behavior.py</code></td><td>改</td><td>把本次汇总文件路径交给调用方，供 closeday 读取；Codex 作答型号改读私有仓配置，汇总里记下实际型号；题里写了 <code>input.skill</code> 的，把快照里该技能的 SKILL.md 全文拼在作答上下文最前</td></tr>
 <tr><td>SAI</td><td><code>global/engine/eval/rulecheck.py</code></td><td>改</td><td>把「规则与题的对应」拆成函数，供覆盖表复用，不另写一套口径</td></tr>
 <tr><td>SAI-private</td><td><code>personal/closeday/&lt;日期&gt;.html</code>、<code>.json</code></td><td>增（每天）</td><td>报告与数据</td></tr>
 <tr><td>SAI-private</td><td><code>personal/eval/配置.json</code></td><td>改</td><td>加 Codex 作答型号</td></tr>
@@ -201,10 +201,7 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 <p>技能本身不挂规则题；技能执行得对不对，归《通用层搭建》总步骤「技能 eval」。不建定时任务、不改钩子。本轮目录（快照、续跑记录）放本机缓存目录，不进仓，也不放 NAS：NAS 不可写时，正跑、反跑、机制题都停跑（两个脚本都要写归档），覆盖表、工作汇报和报告照出。</p>
 
 <h2>四、待定</h2>
-<ul>
-<li>closeday 没有对应的规则条目，技能挂不了题；是否给它设一条规则。</li>
-<li>本机 Claude 登录到期后 <code>claude -p</code> 跑不了，Claude 判分和 Claude 作答两组都会失败。</li>
-</ul>
+<p>无。</p>
 </section>
 
 <section id="progress" class="tab">
@@ -215,8 +212,8 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 <li class="st-done">穷举 10 个以上真实场景，用户审。<strong>完成</strong></li>
 <li class="st-done">由场景推导设计：操作集、步骤、报告格式、文件清单。<strong>完成</strong></li>
 <li class="st-done">写脚本与技能文件；技能 eval 归《通用层搭建》总步骤。<strong>完成：冒烟通过</strong></li>
-<li class="st-doing">试跑：用户早上说 closeday，看报告。<strong>进行中</strong></li>
-<li class="st-todo">本页修改规则表逐行复核，收尾。</li>
+<li class="st-done">试跑：用户早上说 closeday，看报告。<strong>完成：2026-12-03 全部子步骤完成；试跑发现技能题未注入技能正文，已补 <code>input.skill</code></strong></li>
+<li class="st-done">本页修改规则表逐行复核，收尾。<strong>完成：表内无行</strong></li>
 </ol>
 </section>
 

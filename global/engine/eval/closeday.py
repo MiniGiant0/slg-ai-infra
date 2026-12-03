@@ -221,6 +221,7 @@ class Run:
                 dst = root / f.relative_to(repo); dst.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(f, dst); n_q += 1
         pub, priv = self.snap / "公开仓", self.snap / "私有仓"
+        shutil.copytree(PUBLIC / "global/skills", pub / "global/skills")  # 题的 input.skill 从快照取
         for p in rulecheck.pages(PUBLIC, PRIVATE):
             t = p.read_text(encoding="utf-8")
             d, r = rulecheck.ids(t)
@@ -257,7 +258,8 @@ class Run:
         repo, eval_rel = REPOS[name]
         cmd = [sys.executable, "-I", str(HERE / "behavior.py"), "--bank", str(self.snap / name / eval_rel / "题"),
                "--rules", *self.state["steps"]["snapshot"]["data"]["rules_md"], "--author", author,
-               "--out", str(repo / eval_rel / "结果"), "-n", str(self.a.n), "--private", str(PRIVATE)]
+               "--out", str(repo / eval_rel / "结果"), "-n", str(self.a.n), "--private", str(PRIVATE),
+               "--skills", str(self.snap / "公开仓/global/skills")]
         if ids:
             cmd += ["--only", *ids]
         if drop:

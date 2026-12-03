@@ -70,7 +70,7 @@
 |---|---|---|
 | O1 | 预检：NAS 可写、`claude -p` 与 `codex exec` 能调通、两仓有无未提交改动；结果逐项记入报告 | 5、6、7 |
 | O2 | 定统计范围：起点取上次完成的 closeday；没有就取前一个自然日 | 1、2、3、17 |
-| O3 | 快照：两仓含规则条目（`data-id`）的页的导出 md、这些源 HTML 和题文件复制到本轮目录，后续只读快照 | 1、7 |
+| O3 | 快照：两仓含规则条目（`data-id`）的页的导出 md、这些源 HTML、题文件和 `global/skills` 下的技能文件复制到本轮目录，后续只读快照 | 1、7 |
 | O4 | 正跑：`behavior.py` 按「仓 × 出题方」共 4 次，汇总写各仓 `eval/结果/` | 1、4、5、9、15、16 |
 | O5 | 反跑：统计范围内有提交的题文件里的题，按所挂规则 ID 各跑一次 `--drop` | 1、10、12 |
 | O6 | 机制题：`hooks.py` | 1 |
@@ -110,7 +110,7 @@
 | SAI | `docs/设计/技能/closeday.html` | 增 | 技能的源 HTML，用 `sai-export` 声明导出到 SKILL.md |
 | SAI | `global/skills/closeday/SKILL.md` | 增（生成物） | Claude、Codex 读的技能文件 |
 | SAI | `global/engine/eval/closeday.py` | 增 | 主体脚本，O1～O12 |
-| SAI | `global/engine/eval/behavior.py` | 改 | 把本次汇总文件路径交给调用方，供 closeday 读取；Codex 作答型号改读私有仓配置，汇总里记下实际型号 |
+| SAI | `global/engine/eval/behavior.py` | 改 | 把本次汇总文件路径交给调用方，供 closeday 读取；Codex 作答型号改读私有仓配置，汇总里记下实际型号；题里写了 `input.skill` 的，把快照里该技能的 SKILL.md 全文拼在作答上下文最前 |
 | SAI | `global/engine/eval/rulecheck.py` | 改 | 把「规则与题的对应」拆成函数，供覆盖表复用，不另写一套口径 |
 | SAI-private | `personal/closeday/<日期>.html`、`.json` | 增（每天） | 报告与数据 |
 | SAI-private | `personal/eval/配置.json` | 改 | 加 Codex 作答型号 |
@@ -121,8 +121,7 @@
 
 ## 四、待定
 
-- closeday 没有对应的规则条目，技能挂不了题；是否给它设一条规则。
-- 本机 Claude 登录到期后 `claude -p` 跑不了，Claude 判分和 Claude 作答两组都会失败。
+无。
 
 ## 推进步骤
 
@@ -131,8 +130,8 @@
 3. 穷举 10 个以上真实场景，用户审。**完成**
 4. 由场景推导设计：操作集、步骤、报告格式、文件清单。**完成**
 5. 写脚本与技能文件；技能 eval 归《通用层搭建》总步骤。**完成：冒烟通过**
-6. 试跑：用户早上说 closeday，看报告。**进行中**
-7. 本页修改规则表逐行复核，收尾。
+6. 试跑：用户早上说 closeday，看报告。**完成：2026-12-03 全部子步骤完成；试跑发现技能题未注入技能正文，已补 `input.skill**`
+7. 本页修改规则表逐行复核，收尾。**完成：表内无行**
 
 ## 旧系统教训
 

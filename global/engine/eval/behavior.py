@@ -4,6 +4,7 @@
   codex：CODEX_HOME 指向临时目录（软链 auth.json，规则写成 AGENTS.md），codex exec --ephemeral -s read-only；
   claude：claude -p --setting-sources project --append-system-prompt-file 规则.md。
 --drop <规则ID> 从注入的规则里删掉该条（反跑用）。
+题的 input.skill 写了技能名的，把 --skills 目录下该技能 SKILL.md 全文拼在作答上下文最前（模拟技能已加载）；判分方不看技能全文。
 Codex 作答型号取私有仓 personal/eval/配置.json 的 codex_model，没有就取 ~/.codex/config.toml 的 model；判分与推理强度、服务档沿用日常配置。
 判分方读题里写死的 expect.pass / expect.fail 判定，输出 JSON {"pass": bool, "reason": str}。
 原始答卷与判分写入归档目录；汇总写入 --out 并入库，不过的题附答卷原文。
@@ -110,6 +111,7 @@ def main():
     ap.add_argument("-n", type=int, default=3)
     ap.add_argument("--drop", help="反跑：删掉的规则 ID")
     ap.add_argument("--workers", type=int, default=4)
+    ap.add_argument("--skills", default=str(Path(__file__).resolve().parents[2] / "skills"), help="技能目录，题里 input.skill 从这里取 SKILL.md")
     ap.add_argument("--private", default=os.environ.get("SAI_PRIVATE", str(Path(__file__).resolve().parents[3].parent / "SAI-private")))
     a = ap.parse_args()
     arc = archive_dir(Path(a.private))
@@ -125,6 +127,14 @@ def main():
     files = [f for b in a.bank for f in (sorted(Path(b).glob("*.json")) if Path(b).is_dir() else [Path(b)])]
     qs = [q for f in files for q in json.loads(f.read_text(encoding="utf-8"))
           if q.get("type") == "行为" and q.get("author") == a.author and q.get("status") != "退役" and (not a.only or q["id"] in a.only)]
+    skills = {}
+    for q in qs:
+        s = q["input"].get("skill")
+        if s and s not in skills:
+            f = Path(a.skills) / s / "SKILL.md"
+            if not f.is_file():
+                sys.exit(f"{q['id']} 的 input.skill 找不到：{f}")
+            skills[s] = f.read_text(encoding="utf-8")
     ans_m = "codex" if a.author == "Claude" else "claude"
     jdg_m = a.author.lower()
     rules = rules_text(a.rules, a.drop)
@@ -134,7 +144,9 @@ def main():
         work = Path(td)
         def one(job):
             q, k = job
-            ans = answer(ans_m, rules, PRE + (f"上下文：{q['input']['context']}\n\n" if q['input'].get('context') else "") + f"用户：{q['input']['user']}", work, f"{q['id']}-a{k}", CODEX_ANSWER_MODEL)
+            s = q["input"].get("skill")
+            sk = f"已加载的技能 {s}（SKILL.md 全文）：\n{skills[s]}\n\n" if s else ""
+            ans = answer(ans_m, rules, PRE + sk + (f"上下文：{q['input']['context']}\n\n" if q['input'].get('context') else "") + f"用户：{q['input']['user']}", work, f"{q['id']}-a{k}", CODEX_ANSWER_MODEL)
             if ans.startswith("[无输出]"):  # 作答失败不判分，记为未判，不算不过
                 ok, why, raw = None, "作答方无输出：" + ans, ""
             else:
@@ -155,7 +167,7 @@ def main():
             fails.append({"id": qid, "run": k, "reason": why, "answer": ans})
     summary = {"run": stamp, "kind": "行为组", "author": a.author, "answerer": ans_m, "judge": jdg_m, "drop": a.drop,
                "answer_model": (CODEX_ANSWER_MODEL or "codex 缺省") if ans_m == "codex" else "claude -p 本机缺省",
-               "rules": [Path(r).name for r in a.rules], "n": a.n, "archive": f"behavior-{stamp}（归档目录下）", "results": res, "fails": fails, "archive_errors": ARC_ERR}
+               "rules": [Path(r).name for r in a.rules], "skills": sorted(skills), "n": a.n, "archive": f"behavior-{stamp}（归档目录下）", "results": res, "fails": fails, "archive_errors": ARC_ERR}
     out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
     name = f"{stamp}-行为组-{a.author}出题" + (f"-反跑{a.drop}" if a.drop else "") + ".json"
     (out / name).write_text(json.dumps(summary, ensure_ascii=False, indent=1), encoding="utf-8")
