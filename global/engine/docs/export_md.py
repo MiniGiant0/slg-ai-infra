@@ -181,7 +181,7 @@ def listing(n, src, depth) -> str:
         if li.tag != "li":
             raise ExportError(f"{src}: 列表里出现 <{li.tag}>")
         k += 1
-        mark = f"{k}." if n.tag == "ol" else "-"
+        mark = f"{li.attrs.get('data-step') or k}." if n.tag == "ol" else "-"
         head = [c for c in li.children if not (isinstance(c, Node) and c.tag in ("ul", "ol"))]
         subs = [c for c in li.children if isinstance(c, Node) and c.tag in ("ul", "ol")]
         if any(is_block(c) for c in head):
