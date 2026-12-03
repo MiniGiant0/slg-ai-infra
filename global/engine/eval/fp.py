@@ -15,7 +15,7 @@
   题        题 JSON 去掉 basis、status、history 后规范化（qfp）
 题的 basis：{"rule":{ID:指纹}, "deps":{ID:指纹}, "skill":{名:指纹}, "hook":{名:指纹}}，记最后一次复核时依据的版本。
 """
-import argparse, hashlib, html, json, re, subprocess, sys
+import argparse, hashlib, html, json, os, re, subprocess, sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -188,8 +188,8 @@ def commits(public=PUBLIC, private=None):
     private = private or private_root()
     out = {}
     for name, repo in (("公开仓", public), ("私有仓", private)):
-        h = subprocess.run(["git", "-C", str(repo), "rev-parse", "--short", "HEAD"], capture_output=True, text=True).stdout.strip()
-        d = subprocess.run(["git", "-C", str(repo), "status", "--porcelain"], capture_output=True, text=True).stdout.strip()
+        h = subprocess.run(["git", "-C", str(repo), "rev-parse", "--short", "HEAD"], capture_output=True, text=True, env=git_env(repo)).stdout.strip()
+        d = subprocess.run(["git", "-C", str(repo), "status", "--porcelain"], capture_output=True, text=True, env=git_env(repo)).stdout.strip()
         out[name] = {"head": h, "dirty": bool(d)}
     return out
 
@@ -215,6 +215,20 @@ def rules_md(public=PUBLIC, private=None):
     return sorted(out, key=lambda x: (not x.startswith(str(private)), x))
 
 
+def git_env(repo: Path):
+    """对 repo 调 git 用的环境：git 钩子里带的 GIT_INDEX_FILE（部分提交 `git commit -- 路径` 时是本仓的临时索引）、
+    GIT_DIR、GIT_WORK_TREE 只属于正在提交的仓；对另一仓调 git 时去掉，否则拿本仓索引去读另一仓，报 unable to read sha1（总步骤 ㉘）。"""
+    env = dict(os.environ)
+    idx = env.get("GIT_INDEX_FILE")
+    if idx:
+        gd = subprocess.run(["git", "-C", str(repo), "rev-parse", "--absolute-git-dir"], capture_output=True, text=True,
+                            env={k: v for k, v in env.items() if k not in ("GIT_INDEX_FILE", "GIT_DIR", "GIT_WORK_TREE")}).stdout.strip()
+        if not gd or not Path(idx).resolve().is_relative_to(Path(gd).resolve()):
+            for k in ("GIT_INDEX_FILE", "GIT_DIR", "GIT_WORK_TREE"):
+                env.pop(k, None)
+    return env
+
+
 def snapshot(dest: Path, public=PUBLIC, private=None):
     """两仓暂存区物化成快照（git checkout-index），检测、指纹、题库、钩子都从这里读；返回 (公开仓快照, 私有仓快照)。
     两仓都取暂存区而不取另一仓 HEAD：跨仓改动（如公开仓改钩子、私有仓改机制题）两边先各自 git add，再先后提交，两次检测看到的是同一组输入。"""
@@ -222,7 +236,7 @@ def snapshot(dest: Path, public=PUBLIC, private=None):
     out = []
     for name, repo in (("公开仓", public), ("私有仓", private)):
         d = dest / name
-        r = subprocess.run(["git", "-C", str(repo), "checkout-index", "-a", "-f", f"--prefix={d}/"], capture_output=True, text=True)
+        r = subprocess.run(["git", "-C", str(repo), "checkout-index", "-a", "-f", f"--prefix={d}/"], capture_output=True, text=True, env=git_env(repo))
         if r.returncode:
             raise RuntimeError(f"{name}暂存区物化失败：{r.stderr.strip()}")
         out.append(d)

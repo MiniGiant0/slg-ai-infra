@@ -131,7 +131,7 @@ def dangling(qs, defined, retired):
 
 
 def git(repo: Path, *a):
-    r = subprocess.run(["git", "-C", str(repo), *a], capture_output=True, text=True)
+    r = subprocess.run(["git", "-C", str(repo), *a], capture_output=True, text=True, env=fp.git_env(repo))  # ㉘
     return r.stdout if r.returncode == 0 else None
 
 
