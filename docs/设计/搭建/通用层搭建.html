@@ -171,18 +171,18 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 <li style="counter-set:st 1" data-step="1" class="st-done">docs 分类与格式。<strong>完成</strong></li>
 <li style="counter-set:st 2" data-step="2" class="st-done">rule-change 技能（独立任务）：改规则的入口，调用 eval 的「当场验证」——用户与 AI 逻辑分析、写题或挂题、跑 rulecheck、登记修改规则表；即修改规则表 F3 行的「改规则流程」。<strong>完成：见《rule-change 搭建》</strong></li>
 <li style="counter-set:st 3" data-step="3" class="st-done">closeday 技能（独立任务）：对前一天的工作做总结和验收，第一项是夜跑全量行为题并出报告，报告含覆盖表（每条规则挂几道题、最近通过率、未覆盖条目）；另起方案页，先定做什么、不做什么，穷举真实场景请用户审，再设计。<strong>完成：见《closeday 搭建》</strong></li>
+<li style="counter-set:st 4" data-step="4" class="st-done">全仓方案页按 F5 清理历史信息（独立任务）：两仓方案页正文里的来源原话、决定日期、取代说明，逐条判断后删除或移进修改规则表。<strong>完成：清理与防复发（提交检查只提示）；见《#1 方案页历史清理》（任务方案页 2026-12-02）</strong></li>
 <li style="counter-set:st 18" data-step="18" class="st-done">agent-rules 迁移到 SAI（独立任务）：<code>hooks/</code>（含 <code>run.py</code>、<code>check_decide_route.py</code>）、<code>adapters/codex_view.py</code>、<code>settings/user-hooks.json</code>、<code>selfcheck/</code>（K1～K11）逐个判留、改、退后迁入 SAI，代码不从 0 写；<code>measures/对策.json</code> 96 条逐条分析去向（通用／个人／项目／退役），不整体导入，ID 暂沿用 M-n，⑨ 定 ID 规则后统一改号；<code>charter/</code> 不迁，只把本机 Claude、Codex 加载入口切到 SAI，并删 P2、P23 副本与 <code>rulecheck.py</code> 第 7 项；SAI <code>hooks.py</code> 机制题改指 SAI 钩子；断开项目仓对旧规则仓的引用后，旧规则仓归档到 NAS 并删除。先于 ⑬ 推进，另开会话。<strong>完成：钩子与加载入口切到 SAI，对策全部退役，旧仓归档 NAS 后已从本机删除；见《#1 agent-rules 迁移到 SAI》（任务方案页 2026-12-03）</strong></li>
 <li style="counter-set:st 19" class="st-done" data-step="19">步骤依赖排序技能 step-order（独立任务）：步骤编号固定当 ID，每步带编号与前置字段，脚本 <code>global/engine/docs/steps.py</code> 按依赖重排显示顺序，md 导出按编号；先用本页总步骤试跑。<strong>完成：技能 step-order；本页总步骤已按依赖重排</strong></li>
-<li style="counter-set:st 4" data-step="4" class="st-done">全仓方案页按 F5 清理历史信息（独立任务）：两仓方案页正文里的来源原话、决定日期、取代说明，逐条判断后删除或移进修改规则表。<strong>完成：清理与防复发（提交检查只提示）；见《#1 方案页历史清理》（任务方案页 2026-12-02）</strong></li>
-<li style="counter-set:st 16" data-step="16" class="st-doing">规则存量整改技能（独立任务）：把《#1 方案页历史清理》的推进封装成 noidle-mode 路由后的执行路径技能；路由器本身仍归 ⑬。另开会话推进，任务页为任务方案页 2026-12-02 #2。<strong>进行中</strong></li>
 <li style="counter-set:st 7" data-step="7" data-pre="18" class="st-todo">个人层搭建：另起页面，含每个席位用哪个模型、外壳选什么。前置：⑱。<strong>待开始</strong></li>
 <li style="counter-set:st 8" data-step="8" data-pre="7 18" class="st-todo">席位机制（平移块 4）：席位与模型分离的数据结构、通用席位卡；席位卡的「闸门」一节等 ⑪ 补齐。前置：⑦、⑱。<strong>待开始</strong></li>
 <li style="counter-set:st 9" data-step="9" data-pre="18" class="st-todo">文档生成规则：ID、任务卡、任务页模板；开工前先定框架（预期重构页签）是否定版。前置：⑱。<strong>待开始</strong></li>
 <li style="counter-set:st 11" data-step="11" data-pre="8 18" class="st-todo">钩子与自检（平移块 3）：钩子与自检的迁移并入 ⑱；本步只留补齐席位卡的「闸门」。前置：⑧、⑱。<strong>待开始</strong></li>
 <li style="counter-set:st 12" data-step="12" data-pre="2 3" class="st-todo">技能 eval（独立任务）：测技能本身执行得对不对（触发、步骤、产出），与测规则遵守的规则 eval 分开；先覆盖 rule-change、closeday。前置：②、③。<strong>待开始</strong></li>
-<li style="counter-set:st 6" data-step="6" data-pre="18" class="st-todo">清理 <code>~/.claude</code> 旧系统残留（独立任务）：备份文件、旧席位定时任务、旧系统会话记录与临时目录，以及指向旧规则仓的配置；旧规则仓归档删除并入 ⑱。前置：⑱。<strong>待开始</strong></li>
 <li style="counter-set:st 13" data-step="13" data-pre="8 9 11 12" class="st-todo">noidle-mode 路由技能及其余通用技能（平移块 5）。前置：⑧、⑨、⑪、⑫。<strong>待开始</strong></li>
+<li style="counter-set:st 6" data-step="6" data-pre="18" class="st-todo">清理 <code>~/.claude</code> 旧系统残留（独立任务）：备份文件、旧席位定时任务、旧系统会话记录与临时目录，以及指向旧规则仓的配置；旧规则仓归档删除并入 ⑱。前置：⑱。<strong>待开始</strong></li>
 <li style="counter-set:st 15" data-step="15" class="st-todo">修改规则表同一规则多行的定位（独立任务）：本页修改规则表 P19 有两行，《rule-change 搭建》推进步骤「G3、P19、F3 三行」指其中与 G3 同批的一行，光看文字分不出；定一种能唯一指到表行的写法并改掉现有引用。<strong>待开始</strong></li>
+<li style="counter-set:st 16" data-step="16" data-pre="13" class="st-todo">规则存量整改技能（独立任务）：把《#1 方案页历史清理》的推进封装成 noidle-mode 路由后的执行路径技能；路由器本身仍归 ⑬。席位（⑦、⑧）做完、⑬ 完成后再开，另开会话推进，任务页为任务方案页 2026-12-02 #2。前置：⑬。<strong>待开始</strong></li>
 <li style="counter-set:st 17" data-step="17" class="st-todo">会话自动归档到 NAS（独立任务）：Claude Code、Codex 会话原件与派生 md、html 每天定时复制到 NAS，派生文件不留本机；本机原件核对一致后保留 30 天自动删除；脚本从旧系统会话导出脚本改，不从 0 写。待核实：T3 删除线程是否连带删除会话原件。<strong>待开始</strong></li>
 <li style="counter-set:st 20" data-step="20" data-pre="3" class="st-todo">旧错误转题（独立任务）：NAS 归档的旧规则仓里，157 条问题清单与 56 条原生效对策中仍成立的，逐条写成行为题（场景输入 → 期望行为），挂到现行规则上，正跑过线、反跑能挂；找不到现行规则可挂的列出交用户定。前置：③。<strong>待开始</strong></li>
 <li style="counter-set:st 14" data-step="14" class="st-todo">中台收尾：目录树自测推送、写《中台》方案页。<strong>暂停</strong></li>
