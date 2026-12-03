@@ -103,17 +103,16 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 <thead><tr><th>去向</th><th>已生效</th><th>撤出</th><th>合计</th></tr></thead>
 <tbody>
 <tr><td>通用</td><td>2</td><td>0</td><td>2</td></tr>
-<tr><td>个人</td><td>4</td><td>0</td><td>4</td></tr>
+<tr><td>个人</td><td>3</td><td>0</td><td>3</td></tr>
 <tr><td>项目</td><td>22</td><td>0</td><td>22</td></tr>
-<tr><td>退役</td><td>11</td><td>40</td><td>51</td></tr>
-<tr><td>待定：派单与任务卡类</td><td>17</td><td>0</td><td>17</td></tr>
+<tr><td>退役</td><td>29</td><td>40</td><td>69</td></tr>
 </tbody>
 </table>
 <ul>
 <li>通用、个人里 SAI 真源还没有对应条款的，迁入前按 <code>rule-change</code> 走，各挂一道题。</li>
-<li>17 条待定都依赖派单与任务卡工具；这些工具迁不迁 SAI 引擎，决定对策转通用还是留项目。</li>
 <li>由钩子执行的对策退役时，钩子另判，不随对策一起退。</li>
-<li>明细表放私有仓（含项目内容，不进公开仓）。</li>
+<li>保留对策表，按层存放；明细在私有仓 <code>personal/整改记录/对策迁移/去向.json</code>（含项目内容，不进公开仓）。</li>
+<li>项目 22 条随 D 段一起落私有仓项目层，和项目工具改读新位置同一次完成，避免两处并存。</li>
 </ul>
 
 <h2>三、风险与对应</h2>
