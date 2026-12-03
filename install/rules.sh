@@ -7,6 +7,9 @@
 #      已存在且不是同一指向的，先改名备份为 <原名>.bak-<时间戳>
 #   2. ~/.claude/settings.json 的 hooks：按 global/engine/hooks/user-hooks.json 每个事件登记一条 run.py <事件>
 #   3. ~/.codex/hooks.json：同上，命令带 --client codex
+#   4. global/skills 下每个技能软链到 ~/.claude/skills/<名> 和 ~/.codex/skills/<名>（技能 eval S4）
+#      已是指向同一目录的软链（大小写不同也算）不动；指向别处的软链直接换（软链不是数据，不备份，
+#      备份名留在技能目录里会被当成技能加载）；同名的真实目录或文件不动，报出来由人处理。
 #   2、3 先删掉指向 run.py 的旧条目（含旧规则仓的），保留其他钩子；改前备份 .bak-<时间戳>。
 #   单条超时 = 该事件各脚本超时之和 + 5 秒（run.py 串行跑各脚本，留解释器启动余量）。
 # Codex 钩子命令有变时，要在 Codex 的 /hooks 里重新信任一次，否则钩子静默不跑。
@@ -30,6 +33,22 @@ link() {  # link <源> <目标>
 
 link "$PREF" "$HOME/.claude/CLAUDE.md"
 link "$PREF" "$HOME/.codex/AGENTS.md"
+
+for d in "$SAI"/global/skills/*/; do
+  [ -f "$d/SKILL.md" ] || continue
+  src="${d%/}"; name="$(basename "$src")"
+  for dst in "$HOME/.claude/skills/$name" "$HOME/.codex/skills/$name"; do
+    if [ -L "$dst" ]; then
+      if [ "$(cd "$dst" 2>/dev/null && pwd -P)" = "$(cd "$src" && pwd -P)" ]; then echo "不变 $dst"; continue; fi
+      rm "$dst"
+    elif [ -e "$dst" ]; then
+      echo "跳过 $dst：已有同名真实目录或文件，请人工处理" >&2; continue
+    fi
+    mkdir -p "$(dirname "$dst")"
+    ln -s "$src" "$dst"
+    echo "软链 $dst → $src"
+  done
+done
 
 SAI="$SAI" TS="$TS" python3 -I - <<'PY'
 import json, os

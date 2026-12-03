@@ -115,7 +115,14 @@ def qfp(q):
     return h(json.dumps(core, sort_keys=True, ensure_ascii=False).encode())
 
 
+def skills_of(q):
+    """题关联的技能：一律取 input.skill（技能 eval 框架第 1 块）。fp、closeday、覆盖表共用。"""
+    s = (q.get("input") or {}).get("skill")
+    return [s] if isinstance(s, str) and s.strip() else []
+
+
 def rules_of(q):
+    """题挂的规则 ID；只测技能本身的题 rule 为空，返回空列表。"""
     r = q.get("rule")
     if isinstance(r, list):
         return [x for x in r if x]

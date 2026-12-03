@@ -14,6 +14,9 @@
   拦 12 现役题挂在退役规则上（S5）
   拦 13 生效题内容（去掉 basis、status、history）与 HEAD 不同却仍是「生效」（S14）
   拦 10 题的 basis 与当前指纹一致（fp.py）：规则、所引规则、技能、钩子改了，挂着的题要先复核、再 stamp；没有 basis 也拦
+  拦 14 本次提交新增的技能（global/skills/<名>/SKILL.md）至少挂一道非退役题（input.skill 为该名）；已有技能没挂题只列
+  拦 15 SKILL.md 代码片段里 $SAI／$PRIV／$E 开头的路径存在；同一片段调 .py 脚本时，--参数须在该脚本源码里（其他写法不查）
+  拦 16 现役题的 input.skill 指向退役技能（技能源 HTML 带 <meta name="sai-skill-retired">）或不存在的技能
   列  9 常驻预算：本机启动常驻读入的全局偏好 ≤ 8KB、宪章必读页（通用宪章、红线授权分工）合计 ≤ 4KB，超了只报不拦
 导出一致由 export_md.py --check 负责，这里不重复。
 规则 ID 定义：元素上的 data-id；退役编号：元素上的 data-retired（空格分隔）。
@@ -31,7 +34,7 @@ RET = re.compile(r'data-retired="([^"]*)"')
 REF = re.compile(rf"(?<![A-Za-z0-9_-])({ID})(?![A-Za-z0-9_])")
 TAGS = re.compile(r"<(style|script)\b.*?</\1>|<[^>]+>", re.S)
 FIELDS = ("id", "rule", "layer", "type", "source", "input", "expect", "author", "status", "history")
-ENUM = {"layer": {"通用", "个人", "项目"}, "type": {"机制", "行为"}, "author": {"Claude", "Codex"}, "status": {"草稿", "生效", "退役"}}
+ENUM = {"layer": {"通用", "个人", "项目"}, "type": {"机制", "行为", "触发", "真跑"}, "author": {"Claude", "Codex"}, "status": {"草稿", "生效", "退役"}}
 
 
 def pages(public: Path, private: Path):
@@ -69,7 +72,44 @@ def load_questions(public: Path, private: Path):
 
 
 def is_dangling(q, defined, retired):
+    if q.get("rule") == "" and fp.skills_of(q):  # 只测技能的题：技能是否存在由第 16 项查
+        return False
     return q.get("rule") not in defined | retired
+
+
+REV = re.compile(rf"rule:{ID}|step:[A-Za-z][\w-]*:[0-9]+(?:\.[0-9]+)*")
+SKILL_META = re.compile(r'<meta name="sai-export" content="global/skills/([^/"]+)/SKILL\.md">')
+
+
+def skills(pub: Path):
+    """技能名 → 是否退役（源 HTML 带 sai-skill-retired）；以 global/skills 下有 SKILL.md 的目录为准。"""
+    out = {p.parent.name: False for p in (pub / "global/skills").glob("*/SKILL.md")}
+    for h in (pub / "docs").rglob("*.html"):
+        t = h.read_text(encoding="utf-8")
+        m = SKILL_META.search(t)
+        if m and 'name="sai-skill-retired"' in t:
+            out[m.group(1)] = True
+    return out
+
+
+def skill_ref_errors(md: str, pub: Path, priv: Path):
+    """第 15 项：SKILL.md 反引号片段里的仓内路径与脚本参数。"""
+    roots = {"$SAI": pub, "$PRIV": priv, "$E": pub / "global/engine/eval"}
+    errs = []
+    for span in re.findall(r"`([^`\n]+)`", md):
+        scripts = []
+        for var, root in roots.items():
+            for m in re.finditer(re.escape(var) + r"/([^\s`'\"()<>…*$|;，。、]+)", span):
+                rel = m.group(1).rstrip("/")
+                if not (root / rel).exists():
+                    errs.append(f"{var}/{rel} 不存在")
+                elif rel.endswith(".py"):
+                    scripts.append((root / rel).read_text(encoding="utf-8"))
+        if scripts:
+            for flag in sorted(set(re.findall(r"(?<![\w-])(--[a-z][\w-]*)", span))):
+                if not any(f'"{flag}"' in src or f"'{flag}'" in src for src in scripts):
+                    errs.append(f"「{span[:60]}」里的 {flag} 不在所调脚本里")
+    return errs
 
 
 def rule_map(qs):
@@ -109,14 +149,32 @@ def added_ids(repo: Path):
 def fmt_errors(q):
     """题库格式加严（S13）：判据非空、input／history 类型对。"""
     e, s = [], lambda v: isinstance(v, str) and v.strip()
-    for k in ("id", "rule", "source"):
+    for k in ("id", "source"):
         if k in q and not s(q[k]):
             e.append(f"{k} 为空或不是文本")
     inp, exp = q.get("input"), q.get("expect")
+    skill = isinstance(inp, dict) and s(inp.get("skill"))
+    if "rule" in q and not s(q["rule"]) and not (q["rule"] == "" and skill):
+        e.append("rule 为空或不是文本（只测技能的题 rule 可为空字符串，此时 input.skill 必填）")
+    typ, rv = q.get("type"), q.get("reverse")
+    if rv is not None:
+        if typ == "触发":
+            e.append("触发题不做反跑，不写 reverse")
+        elif not isinstance(rv, list) or not rv or not all(isinstance(x, str) and REV.fullmatch(x) for x in rv):
+            e.append("reverse 须为非空列表，每项写 rule:规则ID 或 step:技能名:步号")
+    if typ in ("触发", "真跑") and not skill:
+        e.append(f"{typ}题 input.skill 必填")
     if not isinstance(inp, dict):
         e.append("input 不是对象")
     if not isinstance(exp, dict):
         e.append("expect 不是对象")
+    elif typ == "触发":
+        vals = [exp.get(k) for k in ("load", "start")]
+        if any(k not in exp for k in ("load", "start")) or not all(v is None or isinstance(v, bool) for v in vals) \
+                or not any(isinstance(v, bool) for v in vals):
+            e.append("触发题 expect.load、expect.start 须为布尔或 null（null＝不判），至少一项是布尔")
+        if isinstance(inp, dict) and not s(inp.get("user")):
+            e.append("触发题 input.user 为空")
     elif q.get("type") == "机制":
         if not isinstance(exp.get("block"), bool):
             e.append("机制题 expect.block 不是布尔")
@@ -127,7 +185,20 @@ def fmt_errors(q):
             if not s(exp.get(k)):
                 e.append(f"expect.{k} 为空")
         if isinstance(inp, dict) and not isinstance(inp.get("user"), str):
-            e.append("行为题 input.user 不是文本")
+            e.append(f"{typ}题 input.user 不是文本")
+        if typ == "真跑":
+            fx = q.get("fixture")
+            if not isinstance(fx, dict):
+                e.append("真跑题 fixture 不是对象")
+            else:
+                if not (isinstance(fx.get("files"), list) and fx["files"] and all(s(x) for x in fx["files"])):
+                    e.append("真跑题 fixture.files 须为非空路径列表")
+                if not (isinstance(fx.get("replies"), list) and all(isinstance(x, dict) and s(x.get("when")) and s(x.get("say")) for x in fx["replies"])):
+                    e.append("真跑题 fixture.replies 须为列表，每项含非空 when、say")
+                if not (isinstance(fx.get("checks"), list) and fx["checks"] and all(s(x) for x in fx["checks"])):
+                    e.append("真跑题 fixture.checks 须为非空列表")
+                if not (isinstance(fx.get("timeout"), int) and fx["timeout"] > 0):
+                    e.append("真跑题 fixture.timeout 须为正整数（秒）")
     h = q.get("history")
     if not isinstance(h, list) or not h or not all(isinstance(x, dict) and all(s(x.get(k)) for k in ("date", "change", "why")) for x in h):
         e.append("history 须为非空列表，每条含非空 date、change、why")
@@ -208,6 +279,26 @@ def main():
     for i, name in sorted(added_ids(repo).items()):
         if i not in hung:
             block.append(f"2 新规则没挂题：{i}（{name}）")
+
+    sk = skills(pub)
+    sk_hung = {s for f, q in qs if q.get("status") != "退役" for s in fp.skills_of(q)}
+    for f, q in qs:
+        if q.get("status") == "退役":
+            continue
+        for s in fp.skills_of(q):
+            if s not in sk:
+                block.append(f"16 题挂不存在的技能：{f.name} {q.get('id')} input.skill={s}")
+            elif sk[s]:
+                block.append(f"16 现役题挂退役技能：{f.name} {q.get('id')} input.skill={s}；题随之退役或改挂")
+    new_sk = {Path(n).parent.name for n in filter(None, (git(repo, "diff", "--cached", "--name-only", "-z", "--diff-filter=A", "--", "global/skills/*/SKILL.md") or "").split("\0"))}
+    for s in sorted(n for n in sk if not sk[n] and n not in sk_hung):
+        if s in new_sk:
+            block.append(f"14 新技能没挂题：{s}")
+        else:
+            note.append(f"14 技能未覆盖（没挂题）：{s}")
+    for s in sorted(sk):
+        for e in skill_ref_errors((pub / "global/skills" / s / "SKILL.md").read_text(encoding="utf-8"), pub, priv):
+            block.append(f"15 技能 {s} 的 SKILL.md：{e}")
 
     bare = uncovered(defined, hung)
     if bare:

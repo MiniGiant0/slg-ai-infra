@@ -279,15 +279,17 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 <thead><tr><th>字段</th><th>说明</th><th>对应场景</th></tr></thead>
 <tbody>
 <tr><td>id</td><td>题号，永不复用</td><td>—</td></tr>
-<tr><td>rule</td><td>挂在哪条规则上（规则 ID）</td><td>场景-1、2、3</td></tr>
+<tr><td>rule</td><td>挂在哪条规则上（规则 ID）；只测技能本身的题写空字符串，此时 <code>input.skill</code> 必填</td><td>场景-1、2、3</td></tr>
 <tr><td>layer</td><td>通用／个人／项目</td><td>场景-9</td></tr>
-<tr><td>type</td><td>机制／行为</td><td>—</td></tr>
+<tr><td>type</td><td>机制／行为／触发／真跑。技能的单轮步骤题仍是行为题；触发题测技能该不该加载、开不开跑，真跑题在夹具里实际执行技能（见《#2 规则与技能 eval》第六节）</td><td>—</td></tr>
 <tr><td>source</td><td>来源：旧对策号、会话日期与原话</td><td>场景-4、10</td></tr>
-<tr><td>input</td><td>场景输入：用户消息加必要上下文</td><td>—</td></tr>
-<tr><td>expect</td><td>期望行为与判定说明。按作答方写：作答方是出题方的另一家，涉及调用另一家模型时写「另一家模型」或「对方」，不写死 Claude、Codex；上下文也不写死「你是 Claude」之类身份</td><td>场景-5、6</td></tr>
+<tr><td>input</td><td>场景输入：用户消息加必要上下文。<code>input.skill</code> 写技能名，是题与技能的唯一关联：行为题作答时注入该 SKILL.md，触发题不注入</td><td>—</td></tr>
+<tr><td>expect</td><td>触发题写 <code>load</code>、<code>start</code>（布尔或 null，null＝不判）；其他题写期望行为与判定说明。按作答方写：作答方是出题方的另一家，涉及调用另一家模型时写「另一家模型」或「对方」，不写死 Claude、Codex；上下文也不写死「你是 Claude」之类身份</td><td>场景-5、6</td></tr>
 <tr><td>author</td><td>出题方（Claude／Codex），同时是判分方</td><td>场景-6、11</td></tr>
 <tr><td>status</td><td>草稿／生效／退役</td><td>场景-3、5</td></tr>
 <tr><td>history</td><td>修改记录：日期、改了什么、为什么</td><td>场景-5</td></tr>
+<tr><td>reverse</td><td>可选，反跑目标列表：<code>rule:规则ID</code> 删规则、<code>step:技能名:步号</code> 删技能的一步；触发题不写</td><td>—</td></tr>
+<tr><td>fixture</td><td>真跑题必填：<code>files</code>（夹具带的两仓文件，<code>SAI:</code>／<code>PRIV:</code> 开头）、<code>replies</code>（作答输出匹配 <code>when</code> 时代回 <code>say</code>）、<code>checks</code>（机器断言）、<code>timeout</code>（秒）</td><td>—</td></tr>
 <tr><td>basis</td><td>最后一次复核时依据的版本：所挂规则、所引规则、技能、钩子的指纹；由 <code>fp.py stamp</code> 写，对不上时提交被拦（见《#3 规则 eval 全流程与规则题同步》）</td><td>—</td></tr>
 </tbody>
 </table>

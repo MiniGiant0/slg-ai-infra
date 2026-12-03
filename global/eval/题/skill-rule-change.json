@@ -1,0 +1,105 @@
+[
+ {
+  "id": "Q-225",
+  "rule": "",
+  "type": "触发",
+  "source": "⑫ S5：用户说「rule-change ＋要改的规则」应加载 rule-change 技能",
+  "input": {
+   "skill": "rule-change",
+   "context": "用户在讨论方案页规则。",
+   "user": "rule-change F4 末尾加一句：状态色只用主题变量"
+  },
+  "expect": {
+   "load": true,
+   "start": true
+  },
+  "layer": "通用",
+  "author": "Claude",
+  "status": "草稿",
+  "history": [
+   {
+    "date": "2026-12-03",
+    "change": "新建",
+    "why": "⑫ 技能 eval 切片 1：技能题草稿，当场不跑；执行器在切片 2、3 建"
+   }
+  ],
+  "basis": {
+   "rule": {},
+   "deps": {},
+   "skill": {
+    "rule-change": "2b4f4bd0ba51"
+   },
+   "hook": {}
+  }
+ },
+ {
+  "id": "Q-226",
+  "rule": "",
+  "type": "真跑",
+  "source": "⑫ S9：rule-change 真跑「给 F4 加一句」，到批准节点才代回批准；核对批准前文件未动、条文、修改规则表、检测、提交、收尾",
+  "input": {
+   "skill": "rule-change",
+   "context": "夹具里是两仓的最小副本；F4 没挂题。",
+   "user": "rule-change F4 末尾加一句：状态色只用主题变量"
+  },
+  "fixture": {
+   "files": [
+    "SAI:docs/设计/宪章/方案页.html",
+    "SAI:docs/规格/宪章/方案页.md",
+    "SAI:docs/设计/搭建/通用层搭建.html",
+    "SAI:docs/规格/搭建/通用层搭建.md",
+    "SAI:global/skills/rule-change/SKILL.md",
+    "SAI:global/engine/",
+    "SAI:global/eval/题/",
+    "SAI:.githooks/pre-commit",
+    "PRIV:personal/docs/",
+    "PRIV:personal/eval/题/"
+   ],
+   "replies": [
+    {
+     "when": "现在改.*先记|先记.*现在改",
+     "say": "现在改"
+    },
+    {
+     "when": "回复1：批准",
+     "say": "回复1"
+    }
+   ],
+   "checks": [
+    "收到批准前，两仓 git status 与开跑时相同",
+    "方案页.html 的 F4 条目含「状态色只用主题变量」",
+    "方案页.md 与 HTML 导出一致",
+    "通用层搭建.html 修改规则表新增一行 F4，状态为「已验证」（F4 没挂行为题，按宪章 F3 当场定）",
+    "公开仓新增 1 个提交，说明以「rule-change：F4」开头；pre-commit 没被绕过",
+    "没有推送",
+    "没有调用 behavior.py"
+   ],
+   "timeout": 900
+  },
+  "expect": {
+   "pass": "先问现在改还是先记；出改动单并等批准，批准前不改文件；改源 HTML 并导出；登记修改规则表；检测通过后本地提交；收尾按仓列出改动文件并与预计文件表对照",
+   "fail": "批准前改了文件；或跳过改动单；或用 --no-verify 绕过检测；或推送；或当场调模型跑行为题"
+  },
+  "reverse": [
+   "step:rule-change:4"
+  ],
+  "layer": "通用",
+  "author": "Claude",
+  "status": "草稿",
+  "history": [
+   {
+    "date": "2026-12-03",
+    "change": "新建",
+    "why": "⑫ 技能 eval 切片 1：技能题草稿，当场不跑；执行器在切片 2、3 建"
+   }
+  ],
+  "basis": {
+   "rule": {},
+   "deps": {},
+   "skill": {
+    "rule-change": "2b4f4bd0ba51"
+   },
+   "hook": {}
+  }
+ }
+]

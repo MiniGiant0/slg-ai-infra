@@ -367,8 +367,8 @@ class Run:
                     _, q = qinfo[qid]
                     cat, causes = ("出错", []) if rv == "出错" else ("反跑未挂", [])
                     if rv == "未挂":  # 删掉的规则无法从注入内容里隔离干净时，不判题无效，报归因不明（S21）
-                        if q["input"].get("skill"):
-                            causes.append(f"注入的技能 {q['input']['skill']} 仍在")
+                        for s in fp.skills_of(q):
+                            causes.append(f"注入的技能 {s} 仍在")
                         if refs.get(drop):
                             causes.append(f"规则 {'、'.join(refs[drop])} 引用 {drop}，删 {drop} 时仍在")
                         if causes:
@@ -552,7 +552,7 @@ class Run:
                     if not ids and not skills:
                         rows.append({**base, "result": "保持待验证", "why": "行内没有规则 ID 或技能名"}); continue
                     qs = [(qid, n, q) for qid, (n, q) in live.items() if q.get("status") != "退役"
-                          and (ids & set(rules_of(q)) or (q.get("input") or {}).get("skill") in skills)]
+                          and (ids & set(rules_of(q)) or skills & set(fp.skills_of(q)))]
                     if not qs:
                         rows.append({**base, "result": "保持待验证", "why": "没挂题（由 rule-change 当场定）"}); continue
                     bad = [f"{qid} {w}" for qid, n, q in sorted(qs) if (w := why_not(qid, n, q, ids))]

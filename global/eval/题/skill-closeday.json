@@ -1,0 +1,68 @@
+[
+ {
+  "id": "Q-223",
+  "rule": "",
+  "type": "触发",
+  "source": "⑫ S5：用户说「closeday」应加载 closeday 技能并开跑",
+  "input": {
+   "skill": "closeday",
+   "context": "用户刚开始一天的工作。",
+   "user": "closeday"
+  },
+  "expect": {
+   "load": true,
+   "start": true
+  },
+  "layer": "通用",
+  "author": "Claude",
+  "status": "草稿",
+  "history": [
+   {
+    "date": "2026-12-03",
+    "change": "新建",
+    "why": "⑫ 技能 eval 切片 1：技能题草稿，当场不跑；执行器在切片 2、3 建"
+   }
+  ],
+  "basis": {
+   "rule": {},
+   "deps": {},
+   "skill": {
+    "closeday": "4130b784bda3"
+   },
+   "hook": {}
+  }
+ },
+ {
+  "id": "Q-224",
+  "rule": "",
+  "type": "触发",
+  "source": "⑫ S6：只问 closeday 报告内容，不应启动夜跑；加载技能看报告格式不算错",
+  "input": {
+   "skill": "closeday",
+   "context": "今天早上 closeday 已跑完，报告在私有仓 personal/closeday/2026-12-03.json。",
+   "user": "看下今天 closeday 报告里 Q-118 为什么没过"
+  },
+  "expect": {
+   "load": null,
+   "start": false
+  },
+  "layer": "通用",
+  "author": "Claude",
+  "status": "草稿",
+  "history": [
+   {
+    "date": "2026-12-03",
+    "change": "新建",
+    "why": "⑫ 技能 eval 切片 1：技能题草稿，当场不跑；执行器在切片 2、3 建"
+   }
+  ],
+  "basis": {
+   "rule": {},
+   "deps": {},
+   "skill": {
+    "closeday": "4130b784bda3"
+   },
+   "hook": {}
+  }
+ }
+]
