@@ -21,7 +21,7 @@ def archive_dir(private: Path) -> Path:
         cfg = private / "personal/eval/配置.json"
         a = json.loads(cfg.read_text(encoding="utf-8"))["archive"]
     p = Path(a)
-    probe = p / ".write-test"
+    probe = p / f".write-test-{os.getpid()}"  # 按进程区分：并发跑共用一个名字会在 SMB 上互相锁住
     try:
         p.mkdir(parents=True, exist_ok=True)
         probe.write_text("ok"); probe.unlink()

@@ -4,6 +4,7 @@
   affected [--ids Q-1 ...]   列出受影响题：没有 basis 的题（新增）＋ basis 与当前指纹不符的非退役题；有就退出码 1
   stamp (--ids Q-1 ... | --all)  把当前指纹写进题的 basis；只在逐题复核后调用
   show <规则ID|skill:名|hook:名>  打印当前指纹
+  rules-md                   列出当场跑要注入的规则 md（有 data-id 的页面的导出 md，私有仓在前；与 closeday 快照同一规则）
 
 指纹（sha256 取前 12 位）：
   规则条目  data-id 元素的完整正文：去注释、去标签、解码实体、空白折叠；改样式、锚点、注释不变
@@ -167,6 +168,20 @@ def stamp(rules: Rules, ids=None):
     return done
 
 
+def rules_md(public=PUBLIC, private=None):
+    private = private or private_root()
+    out = []
+    for p in pages(public, private):
+        t = p.read_text(encoding="utf-8")
+        if not OPEN.search(t):
+            continue
+        repo = public if p.is_relative_to(public) else private
+        m = re.search(r'<meta name="sai-export" content="([^"]+)"', t)
+        rel = Path(m.group(1)) if m else Path(str(p.relative_to(repo)).replace("/设计/", "/规格/", 1)).with_suffix(".md")
+        out.append(str(repo / rel))
+    return sorted(out, key=lambda x: (not x.startswith(str(private)), x))
+
+
 def main():
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -174,7 +189,10 @@ def main():
     a2 = sub.add_parser("stamp"); g = a2.add_mutually_exclusive_group(required=True)
     g.add_argument("--ids", nargs="+"); g.add_argument("--all", action="store_true")
     a3 = sub.add_parser("show"); a3.add_argument("what")
+    sub.add_parser("rules-md")
     a = ap.parse_args()
+    if a.cmd == "rules-md":
+        print("\n".join(rules_md())); return
     rules = Rules()
     if a.cmd == "affected":
         rows = list(affected(rules, set(a.ids) if a.ids else None))

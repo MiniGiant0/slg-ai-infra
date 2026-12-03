@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>rule-change</title>
 <meta name="sai-export" content="global/skills/rule-change/SKILL.md">
-<meta name="sai-skill-description" content="改规则：用户说「rule-change ＋要改的规则」时使用。逻辑分析、出改动单待批准、挂题、改真源、检测、登记修改规则表、本地提交、列出改动文件。">
+<meta name="sai-skill-description" content="改规则：用户说「rule-change ＋要改的规则」时使用。逻辑分析、出改动单待批准、挂题、改真源、刷新题并当场跑、检测、登记修改规则表、本地提交、列出改动文件。">
 <style data-theme>
 /* SAI 方案页主题：唯一源。由 theme.py 内联进各页，勿在页内改。 */
 :root{
@@ -79,7 +79,7 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 <main>
 <article data-export>
 <h1>rule-change：改规则</h1>
-<p>用户说「rule-change ＋要改的规则」时使用。一次改动走完下面 9 步；设计见《rule-change 搭建》方案页。</p>
+<p>用户说「rule-change ＋要改的规则」时使用。一次改动走完下面 10 步；设计见《rule-change 搭建》方案页。</p>
 
 <h2>找仓</h2>
 <ul>
@@ -90,7 +90,7 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 
 <h2>步骤</h2>
 <ol>
-<li><strong>接需求</strong>：一句话复述要改什么，问用户「现在改，还是先记进修改规则表」（宪章 F1）。选先记的：在所在方案页修改规则表加一行，状态「待改」，然后做第 6～8 步，结束。</li>
+<li><strong>接需求</strong>：一句话复述要改什么，问用户「现在改，还是先记进修改规则表」（宪章 F1）。选先记的：在所在方案页修改规则表加一行，状态「待改」，然后做第 7～9 步，结束。</li>
 <li><strong>定位</strong>：
 <ul>
 <li>条目：<code>grep -rn 'data-id="ID"' $SAI/docs $PRIV/personal/docs</code>；新增条目按所在页编号规则给新 ID。</li>
@@ -114,9 +114,17 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 <li>退役条目加 <code>data-retired</code>，不删。</li>
 <li>题：新题 <code>status</code> 写「草稿」；改题在 <code>history</code> 加一条；退役题 <code>status</code> 改「退役」，不删。</li>
 <li>连带代码（钩子、读阈值的地方）一并改。</li>
-<li>在所在方案页修改规则表登记：<code>规则｜改什么｜来源｜状态</code>。同一改动已有「待改」行的，就改那一行：来源末尾追加「rule-change 改动单用户回复1 批准」，状态改成「已验证」，不另加行；没有的才加新行。来源写用户原话或「用户回复1 批准改动单」，状态写「已验证」（第 6 步不过会整体撤回，不会留下错标）。</li>
+<li>在所在方案页修改规则表登记：<code>规则｜改什么｜来源｜状态</code>。同一改动已有「待改」行的，就改那一行：来源末尾追加「rule-change 改动单用户回复1 批准」，状态同下，不另加行；没有的才加新行。来源写用户原话或「用户回复1 批准改动单」。状态先写「待验证」，由第 6 步定；第 7 步不过会整体撤回，不会留下错标。</li>
 <li>导出：<code>python3 -I $SAI/global/engine/docs/export_md.py --repo 仓</code>。</li>
 </ul></li>
+<li><strong>刷新题与当场跑</strong>（下文 <code>$E</code> 指 <code>$SAI/global/engine/eval</code>）：
+<ol>
+<li>列受影响题：<code>python3 -I $E/fp.py affected</code>，即新增的题加上 basis 与当前指纹不符的非退役题（规则、所引规则、技能、钩子任一项变了）。</li>
+<li>逐题复核：对照现行规则，要改的改题（<code>history</code> 加一条，回「草稿」）；不用改的 <code>history</code> 记「复核未改」。</li>
+<li>写指纹：<code>python3 -I $E/fp.py stamp --ids 题号…</code>。</li>
+<li>当场跑：行为题按出题方分组，正跑 <code>python3 -I $E/behavior.py --bank 题文件 --rules $(python3 -I $E/fp.py rules-md) --author 出题方 --only 题号… -n 1 --out 该仓 eval/结果</code>；每条被测规则各反跑一次，加 <code>--drop 规则ID</code>。机制题跑 <code>python3 -I $E/hooks.py --bank 题库目录 --check</code>。作答方、判分方按出题方定，不换单家。预计 ≥ 10 分钟的，先按个人层 P3 说明再跑。</li>
+<li>定状态：正跑全过、反跑全挂、机制题全过，修改规则表这一行改「已验证」；否则留「待验证」，收尾附不过的答卷原文，「改规则还是改题」交用户定。对方模型调不通也留「待验证」。</li>
+</ol></li>
 <li><strong>检测</strong>：<code>git add</code> 预计文件和导出 md，在该仓运行 <code>sh .githooks/pre-commit</code>（公私分流、主题核对、rulecheck 含机制题、导出一致）。不过：<code>git restore --staged --worktree -- 文件</code>，删掉本次新建的文件，报告原因，不改。不得用 <code>--no-verify</code> 绕过。</li>
 <li><strong>提交</strong>：每个仓提交一次，只提交本次文件，提交说明写「rule-change：ID 改什么」。不推送公开仓。</li>
 <li><strong>收尾</strong>：每个仓运行 <code>git show --name-status --format= HEAD</code>，按仓列出增、删、改的文件，导出 md 标为生成物；与预计文件表逐行对照，多出来的、没改到的单独列出。</li>
@@ -124,11 +132,11 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 </ol>
 
 <h2>批量复核</h2>
-<p>对一页修改规则表的「待改」行逐行走第 2～8 步；每行单独批准、单独提交，一行不过不挡其他行。</p>
+<p>对一页修改规则表的「待改」行逐行走第 2～9 步；每行单独批准、单独提交，一行不过不挡其他行。</p>
 
 <h2>不做</h2>
 <ul>
-<li>不跑行为题、不调模型判分（归 closeday 夜跑）。</li>
+<li>不跑全量、不跑多遍（归 closeday 夜跑）。</li>
 <li>不登记对策。</li>
 <li>不推送公开仓。</li>
 </ul>

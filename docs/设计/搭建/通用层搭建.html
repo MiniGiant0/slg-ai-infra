@@ -208,7 +208,7 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 <table>
 <thead><tr><th>检查</th><th>什么时候</th><th>做什么</th><th>结论</th></tr></thead>
 <tbody>
-<tr><td>当场验证</td><td>改规则、加规则时</td><td>用户与 AI 逻辑分析（成立条件、反例、与其他规则是否冲突、挂哪道题）；脚本检测（被测条目都挂了题、规则 ID 不悬空、导出一致、机制题全过）。不调模型</td><td>两项都过即验证通过，修改规则表标「已验证」</td></tr>
+<tr><td>当场验证</td><td>改规则、加规则时</td><td>用户与 AI 逻辑分析（成立条件、反例、与其他规则是否冲突、挂哪道题）；脚本检测（被测条目都挂了题、规则 ID 不悬空、题的指纹与规则一致、导出一致、机制题全过）；受影响题当场跑（行为题正跑、反跑各一轮）</td><td>三项都过标「已验证」，否则「待验证」（宪章 F3）</td></tr>
 <tr><td>夜跑检查</td><td>每夜 closeday</td><td>需要模型的行为题全量跑，Claude、Codex 交叉作答，遍数、过线、作答型号见《closeday 搭建》；新题和当天改过的题另做反跑（删掉规则后题要挂，挂不了就重写题）</td><td>过了不再处理；不过的在 closeday 报告里给出结论（规则、题、答卷原文），要修的再走一遍当场验证。closeday 建成前，行为题按需手动跑（<code>behavior.py</code>）</td></tr>
 </tbody>
 </table>
@@ -387,6 +387,9 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 <tr><td>文档格式规格·五</td><td>按设计与规格目录的子路径映射导出</td><td>用户 2026-12-02 定</td><td>已验证</td></tr>
 <tr><td>全局偏好·开工先读</td><td>宪章必读页路径由「公开仓 <code>docs/规格/宪章/…</code>」改为 <code>~/SAI-PROJECT/SAI/docs/规格/宪章/红线授权分工.md</code>，知识与记忆写「同目录」</td><td>⑱ C 段切加载入口：会话在其他项目目录启动时定位不到公开仓；⑱ 去掉前置 ③ 现在做，用户回复1 批准</td><td>已验证</td></tr>
 <tr><td>F3（题 Q-118）</td><td>删甲（F4 对 P19「点名浅色改用浅色」，P19 旧条文已不是现行条文），只留乙（G1 对 P22 字面不齐由 AI 定、不上报）；真冲突报用户暂无现行真实例子，不出题</td><td>用户「要跑rule-change吧，把旧条纹删除，然后在改题或者删题」；rule-change 改动单用户回复1 批准</td><td>已验证</td></tr>
+<tr><td>F2</td><td>状态加「待验证」：已改，但当场跑题未全过或跑不了</td><td>《#3 规则 eval 全流程与规则题同步》设计框架用户回复1 确认；rule-change 改动单用户回复1 批准</td><td>待验证</td></tr>
+<tr><td>F3</td><td>「已验证」改由逻辑分析、脚本检测、受影响题当场跑（行为题正跑、反跑各一轮）三项定；不过或跑不了标「待验证」；全量与多遍归夜跑</td><td>《#3 规则 eval 全流程与规则题同步》设计框架用户回复1 确认；rule-change 改动单用户回复1 批准</td><td>待验证</td></tr>
+<tr><td>技能 rule-change</td><td>新增第 6 步「刷新题与当场跑」（fp.py affected、复核、stamp、当场跑、定状态），原第 6～9 步顺延；登记时状态先写「待验证」；「不做」改为不跑全量、不跑多遍；挂新题 Q-119</td><td>《#3 规则 eval 全流程与规则题同步》设计框架用户回复1 确认；rule-change 改动单用户回复1 批准</td><td>待验证</td></tr>
 </tbody>
 </table>
 </section>
