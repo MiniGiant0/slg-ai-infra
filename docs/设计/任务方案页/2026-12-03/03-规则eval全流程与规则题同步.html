@@ -78,7 +78,7 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 <article data-export>
 <h1>#3 规则 eval 全流程与规则题同步</h1>
 <section class="meta">
-<p>状态：进行中，场景已审定（32 个），设计框架待用户确认。</p>
+<p>状态：进行中，框架已确认；切片 1 代码与题迁移完成，rule-change 改动单待批准。</p>
 <p>本页负责《通用层搭建》总步骤第 ㉑ 步的方案与推进。要回答的问题：规则 eval 从改规则到夜跑、回流的每一环是否闭合；规则改了，题怎样跟着刷新并当场验证。定下的流程与指纹做法，⑫ 技能 eval 复用。</p>
 </section>
 <div class="tabs" data-noexport><button type="button" data-for="plan" class="on">方案</button><button type="button" data-for="progress">推进步骤</button></div>
@@ -257,7 +257,7 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 <tr><td>S32</td><td>旧题没有指纹（现有 45 道）</td><td>首次迁移：逐题复核后写入当前指纹，复核结论记 history</td><td>1</td></tr>
 </tbody>
 </table>
-<h2>五、设计框架（待用户确认）</h2>
+<h2>五、设计框架（已确认）</h2>
 <p>Claude 起草，Codex 审定提 5 处修改（钩子配置入指纹、新增题入受影响集合、检测与执行共用快照、钩子错误通道、失败收尾交用户定），均采纳。</p>
 <h3>1. 指纹</h3>
 <p>唯一实现：新脚本 <code>global/engine/eval/fp.py</code>。</p>
@@ -323,8 +323,11 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 <li class="st-done">画出规则 eval 全流程，查缺口（Claude、Codex 独立各审一遍后合并）。<strong>完成：24 条</strong></li>
 <li class="st-done">用户定范围（方案页「三、范围」）。<strong>完成</strong></li>
 <li class="st-done">穷举 10 个以上真实场景，Claude 与 Codex 审定。<strong>完成：32 个</strong></li>
-<li class="st-doing">设计：指纹格式与计算范围、rule-change 新增步骤、各缺口修法、rulecheck 与 closeday 改动。<strong>框架已出，Codex 已审，待用户确认</strong></li>
-<li class="st-todo">实施：改技能文本走 rule-change；改代码；每条缺口有题或检查兜住，当场验证通过。<strong>待开始</strong></li>
+<li class="st-doing">设计：指纹格式与计算范围、rule-change 新增步骤、各缺口修法、rulecheck 与 closeday 改动。<strong>完成：框架已确认</strong></li>
+<li class="st-doing">切片 1：fp.py、basis、rulecheck 拦 basis 不符、45 题迁移、rule-change 新第 6 步。<strong>进行中：代码与迁移完成（38 道写 basis，6 道按现行规则改写，7 道退役跳过）；F2、F3、rule-change 改动单待批准</strong></li>
+<li class="st-todo">切片 2：提交前检测其余（S5、S6、S8、S12、S13）。<strong>待开始</strong></li>
+<li class="st-todo">切片 3：夜跑执行与判定（S14～S24）。<strong>待开始</strong></li>
+<li class="st-todo">切片 4：结果追溯与覆盖（S25～S27）、出题规范（S28）。<strong>待开始</strong></li>
 </ol>
 </section>
 </article>
