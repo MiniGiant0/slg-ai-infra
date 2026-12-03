@@ -171,8 +171,8 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 <li style="counter-set:st 1" data-step="1" class="st-done">docs 分类与格式。<strong>完成</strong></li>
 <li style="counter-set:st 2" data-step="2" class="st-done">rule-change 技能（独立任务）：改规则的入口，调用 eval 的「当场验证」——用户与 AI 逻辑分析、写题或挂题、跑 rulecheck、登记修改规则表；即修改规则表 F3 行的「改规则流程」。<strong>完成：见《rule-change 搭建》</strong></li>
 <li style="counter-set:st 19" class="st-done" data-step="19">步骤依赖排序技能 step-order（独立任务）：步骤编号固定当 ID，每步带编号与前置字段，脚本 <code>global/engine/docs/steps.py</code> 按依赖重排显示顺序，md 导出按编号；先用本页总步骤试跑。<strong>完成：技能 step-order；本页总步骤已按依赖重排</strong></li>
+<li style="counter-set:st 18" data-step="18" class="st-doing">agent-rules 迁移到 SAI（独立任务）：<code>hooks/</code>（含 <code>run.py</code>、<code>check_decide_route.py</code>）、<code>adapters/codex_view.py</code>、<code>settings/user-hooks.json</code>、<code>selfcheck/</code>（K1～K11）逐个判留、改、退后迁入 SAI，代码不从 0 写；<code>measures/对策.json</code> 96 条逐条分析去向（通用／个人／项目／退役），不整体导入，ID 暂沿用 M-n，⑨ 定 ID 规则后统一改号；<code>charter/</code> 不迁，只把本机 Claude、Codex 加载入口切到 SAI，并删 P2、P23 副本与 <code>rulecheck.py</code> 第 7 项；SAI <code>hooks.py</code> 机制题改指 SAI 钩子；断开项目仓对旧规则仓的引用后，旧规则仓归档到 NAS 并删除。先于 ⑬ 推进，另开会话。<strong>进行中：钩子迁移、对策（全部退役）、旧仓归档 NAS、切加载入口已完成；剩删除本机旧仓；见《#1 agent-rules 迁移到 SAI》（任务方案页 2026-12-03）</strong></li>
 <li style="counter-set:st 3" data-step="3" class="st-doing">closeday 技能（独立任务）：对前一天的工作做总结和验收，第一项是夜跑全量行为题并出报告，报告含覆盖表（每条规则挂几道题、最近通过率、未覆盖条目）；另起方案页，先定做什么、不做什么，穷举真实场景请用户审，再设计。<strong>进行中</strong></li>
-<li style="counter-set:st 18" data-step="18" data-pre="3" class="st-doing">agent-rules 迁移到 SAI（独立任务）：<code>hooks/</code>（含 <code>run.py</code>、<code>check_decide_route.py</code>）、<code>adapters/codex_view.py</code>、<code>settings/user-hooks.json</code>、<code>selfcheck/</code>（K1～K11）逐个判留、改、退后迁入 SAI，代码不从 0 写；<code>measures/对策.json</code> 96 条逐条分析去向（通用／个人／项目／退役），不整体导入，ID 暂沿用 M-n，⑨ 定 ID 规则后统一改号；<code>charter/</code> 不迁，只把本机 Claude、Codex 加载入口切到 SAI，并删 P2、P23 副本与 <code>rulecheck.py</code> 第 7 项（这一项前置 ③）；SAI <code>hooks.py</code> 机制题改指 SAI 钩子；断开项目仓对旧规则仓的引用后，旧规则仓归档到 NAS 并删除。先于 ⑬ 推进，另开会话。前置：③（只管切加载入口）。<strong>进行中：钩子迁移、对策（全部退役）、旧仓归档 NAS 已完成；切加载入口与删除本机旧仓等 ③；见《#1 agent-rules 迁移到 SAI》（任务方案页 2026-12-03）</strong></li>
 <li style="counter-set:st 4" data-step="4" class="st-doing">全仓方案页按 F5 清理历史信息（独立任务）：两仓方案页正文里的来源原话、决定日期、取代说明，逐条判断后删除或移进修改规则表。<strong>进行中：清理与防复发已完成，提示模式试跑到 2026-12-09 再定是否拦；见《#1 方案页历史清理》（任务方案页 2026-12-02）</strong></li>
 <li style="counter-set:st 16" data-step="16" class="st-doing">规则存量整改技能（独立任务）：把《#1 方案页历史清理》的推进封装成 noidle-mode 路由后的执行路径技能；路由器本身仍归 ⑬。另开会话推进，任务页为任务方案页 2026-12-02 #2。<strong>进行中</strong></li>
 <li style="counter-set:st 7" data-step="7" data-pre="18" class="st-todo">个人层搭建：另起页面，含每个席位用哪个模型、外壳选什么。前置：⑱。<strong>待开始</strong></li>
@@ -383,6 +383,7 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 <tr><td>分层规格·二</td><td>代码按三类分层</td><td>原写「代码只在通用层」过宽（用户 2026-12-02 指出）</td><td>已验证</td></tr>
 <tr><td>文档格式规格·四</td><td>对策.json 走执行生成</td><td>用户 2026-12-02「对策.json 他就是不能是 html 导出的，而是走任务生成的」</td><td>已验证</td></tr>
 <tr><td>文档格式规格·五</td><td>按设计与规格目录的子路径映射导出</td><td>用户 2026-12-02 定</td><td>已验证</td></tr>
+<tr><td>全局偏好·开工先读</td><td>宪章必读页路径由「公开仓 <code>docs/规格/宪章/…</code>」改为 <code>~/SAI-PROJECT/SAI/docs/规格/宪章/红线授权分工.md</code>，知识与记忆写「同目录」</td><td>⑱ C 段切加载入口：会话在其他项目目录启动时定位不到公开仓；⑱ 去掉前置 ③ 现在做，用户回复1 批准</td><td>已验证</td></tr>
 </tbody>
 </table>
 </section>

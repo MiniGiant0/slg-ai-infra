@@ -78,7 +78,7 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 <article data-export>
 <h1>#1 agent-rules 迁移到 SAI</h1>
 <section class="meta">
-<p>状态：进行中。钩子已迁入 SAI 并切换，对策全部退役，旧仓已归档到 NAS；剩切加载入口与删除本机旧仓，等 ③。</p>
+<p>状态：进行中。钩子已迁入 SAI 并切换，对策全部退役，旧仓已归档到 NAS；加载入口已切到 SAI；剩删除本机旧仓。</p>
 <p>本页负责《通用层搭建》总步骤第 ⑱ 步的方案与推进。终点：通用规则只有 SAI 一个真源，旧规则仓 agent-rules 归档到 NAS 后删除。</p>
 </section>
 <div class="tabs" data-noexport><button type="button" data-for="plan" class="on">方案</button><button type="button" data-for="progress">推进步骤</button></div>
@@ -92,7 +92,7 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 <tr><td><code>selfcheck/</code> K1～K11</td><td>约 850 行</td><td>K7 钩子登记对账、K11 常驻预算已并入 <code>rulecheck.py</code>（第 8、9 项）；K2、K4、K5 随对策定；依赖项目证据的 K1 快照、K3、K8～K10 随 D 段定；只对旧仓有意义的部分与 K6 退</td></tr>
 <tr><td><code>install.sh</code></td><td>119 行</td><td>改写进 <code>install/</code>：软链改指 SAI 真源，删去无人调用的 <code>~/.claude/hooks</code> 软链</td></tr>
 <tr><td><code>measures/对策.json</code></td><td>96 条</td><td>全部退役，不导入</td></tr>
-<tr><td>加载入口</td><td>Claude、Codex 各 1 处</td><td>改指 SAI 私有仓全局偏好；删 P2、P23 副本与 <code>rulecheck.py</code> 第 7 项。前置 ③</td></tr>
+<tr><td>加载入口</td><td>Claude、Codex 各 1 处</td><td>改指 SAI 私有仓全局偏好（安装脚本 <code>install/rules.sh</code>）；删 <code>rulecheck.py</code> 第 7 项；旧仓里的 P2、P23 副本不再加载，随旧仓删除</td></tr>
 <tr><td>项目仓引用</td><td>工具与规则文件约 76 个</td><td>不改：项目仓已冻结，随项目归档方案整体归档为只读参考</td></tr>
 </tbody>
 </table>
@@ -127,7 +127,7 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 <li class="st-done">用户定钩子去留：删三个语义判断类钩子，全局偏好不改。<strong>完成</strong></li>
 <li class="st-done">A 段：钩子、适配器、登记表迁入 SAI；本机两端钩子命令改指 SAI，撤用户消息注入；<code>hooks.py</code> 机制题改指 SAI；K7、K11 并入 <code>rulecheck.py</code>。<strong>完成：机制题 5 道全过</strong></li>
 <li class="st-done">B 段：对策 96 条全部退役，SAI 保留对策表结构、不导入旧条目。<strong>完成</strong></li>
-<li class="st-todo">C 段：切加载入口，删副本与 <code>rulecheck.py</code> 第 7 项，安装脚本改写进 <code>install/</code>。前置 ③。<strong>待开始</strong></li>
+<li class="st-done">C 段：Claude、Codex 加载入口改指 SAI 私有仓全局偏好，全局偏好「开工先读」的宪章路径改为绝对路径；删 <code>rulecheck.py</code> 第 7 项；安装脚本改写为 <code>install/rules.sh</code>；P2、P23 副本随旧仓删除。<strong>完成：两仓 rulecheck 通过，两端新会话读到 SAI 版</strong></li>
 <li class="st-done">D 段：项目仓保持冻结、不改，随项目归档方案原样归档；私有仓项目层只留只读快照；旧规则仓已归档到 NAS <code>归档/agent-rules/</code>（全量 bundle 校验通过，工作树副本校验和比对 0 差异）。<strong>完成</strong></li>
 <li class="st-todo">删除本机旧规则仓。前置 C 段。<strong>待开始</strong></li>
 </ol>

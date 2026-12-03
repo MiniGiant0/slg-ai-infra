@@ -8,7 +8,6 @@
   列  4 页面正文引用了未定义的规则 ID
   拦  5 题库格式：必填字段、题号不重复、取值合法
   拦  6 正在提交的仓库题库里的机制题全过（调 hooks.py --check）
-  拦  7 旧规则仓副本与真源逐字一致：~/agent-rules/charter/全局偏好.md 里以「- **P<n> 」开头的行，须与私有仓导出 md 同号行相同（⑤ 删副本时删本项；旧仓不在则跳过）
   拦  8 钩子登记对账：global/engine/hooks/user-hooks.json 登记的脚本都在目录里；目录里的钩子脚本（除 run.py、codex_view.py）都已登记
   列  9 常驻预算：本机启动常驻读入的全局偏好 ≤ 8KB、宪章必读页（通用宪章、红线授权分工）合计 ≤ 4KB，超了只报不拦
 导出一致由 export_md.py --check 负责，这里不重复。
@@ -149,16 +148,6 @@ def main():
                             "--private", str(private)], capture_output=True, text=True)
         if r.returncode != 0:
             block.append("6 机制题不过：\n" + (r.stdout + r.stderr).strip())
-
-    old = Path(os.environ.get("AGENT_RULES") or Path.home() / "agent-rules") / "charter/全局偏好.md"
-    truth = private / "personal/docs/规格/偏好/全局偏好.md"
-    if old.is_file() and truth.is_file():
-        pid = re.compile(r"^- \*\*(P[0-9]+) ")
-        src = {m.group(1): l for l in truth.read_text(encoding="utf-8").splitlines() if (m := pid.match(l))}
-        for l in old.read_text(encoding="utf-8").splitlines():
-            m = pid.match(l)
-            if m and src.get(m.group(1)) != l:
-                block.append(f"7 旧规则仓副本与真源不一致：{m.group(1)}（改真源后重新复制到 {old}）")
 
     hooks_dir = PUBLIC / "global/engine/hooks"
     try:
