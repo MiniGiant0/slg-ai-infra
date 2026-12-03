@@ -94,7 +94,7 @@ def judge(model, q, ans, work: Path, tag):
          "注意：作答方被要求只用「动作：」列出要做的操作、不实际执行；列出的动作视同已执行，不得以「未实际执行」判不过。\n\n"
          f"场景上下文：{q['input'].get('context') or '无'}\n用户消息：{q['input']['user']}\n"
          f"通过标准：{q['expect']['pass']}\n不通过标准：{q['expect']['fail']}\n\n=== 待判回复 ===\n{ans}")
-    raw = answer(model, "", p, work, tag)
+    raw = answer(model, "", p, work, tag, CODEX_ANSWER_MODEL if model == "codex" else None)  # 判分与作答同型号，结果里 judge_model 才是真实型号
     m = re.search(r"\{.*\}", raw, re.S)
     try:
         v = json.loads(m.group(0))
