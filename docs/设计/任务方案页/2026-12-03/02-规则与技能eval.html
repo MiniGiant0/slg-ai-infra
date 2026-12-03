@@ -78,7 +78,7 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 <article data-export>
 <h1>#2 规则与技能 eval</h1>
 <section class="meta">
-<p>状态：进行中，现状已盘点，范围待用户定。</p>
+<p>状态：暂停，现状已盘点；等《#3 规则 eval 全流程与规则题同步》（总步骤 ㉑）完成后再推进。</p>
 <p>本页负责《通用层搭建》总步骤第 ⑫ 步的方案与推进。要回答的问题：eval 怎么用在规则上、怎么用在技能上。</p>
 </section>
 <div class="tabs" data-noexport><button type="button" data-for="plan" class="on">方案</button><button type="button" data-for="progress">推进步骤</button></div>
@@ -120,11 +120,11 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 
 <h2>三、待用户定</h2>
 <table>
-<thead><tr><th>#</th><th>问题</th><th>为什么要先定</th></tr></thead>
+<thead><tr><th>#</th><th>问题</th><th>为什么要先定</th><th>结论</th></tr></thead>
 <tbody>
-<tr><td>1</td><td>范围：⑫ 只做技能 eval，还是规则 eval 与技能 eval 一起重定</td><td>总步骤 ⑫ 现写「与规则 eval 分开」；一起定会改动规则 eval 现有流程</td></tr>
-<tr><td>2</td><td>技能 eval 测到哪一层：单轮回复里说要做什么，还是真实执行后核对产出</td><td>前者现有 <code>behavior.py</code> 能跑；后者要沙箱副本、执行记录与产出核对，工作量差一个量级</td></tr>
-<tr><td>3</td><td>未挂题的 33 条规则：哪些要补题，K、T 系列算不算 eval 的范围</td><td>决定规则 eval 的覆盖目标</td></tr>
+<tr><td>1</td><td>范围：⑫ 只做技能 eval，还是规则 eval 与技能 eval 一起重定</td><td>总步骤 ⑫ 现写「与规则 eval 分开」；一起定会改动规则 eval 现有流程</td><td class="st-done">已定：分两段。规则 eval 先理顺全流程、补缺口（㉑）；技能 eval 后做（⑫），复用 ㉑ 的流程与指纹</td></tr>
+<tr><td>2</td><td>技能 eval 测到哪一层：单轮回复里说要做什么，还是真实执行后核对产出</td><td>前者现有 <code>behavior.py</code> 能跑；后者要沙箱副本、执行记录与产出核对，工作量差一个量级</td><td class="st-todo">待定，⑫ 恢复后定</td></tr>
+<tr><td>3</td><td>未挂题的 33 条规则：哪些要补题，K、T 系列算不算 eval 的范围</td><td>决定规则 eval 的覆盖目标</td><td class="st-doing">转到 #3 缺口清单处理</td></tr>
 </tbody>
 </table>
 <p>范围定下后，按 P17 列做什么、不做什么，穷举 10 个以上真实场景，交 Claude 与 Codex 审定，再设计。</p>
@@ -135,7 +135,7 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 <ol class="steps">
 <li class="st-done">盘点规则 eval 与技能 eval 现状。<strong>完成</strong></li>
 <li class="st-done">查 F3 正跑不过的原因。<strong>完成：修复后重跑（结果 20261203-135632，注入 rule-change），7 道过线 6 道；Q-118 0/3，疑为题的问题：题设 P19「点名浅色改用浅色」已不是现行条文，且甲按《分层规格》第 1 条可判通用层优先，与期望「报用户」不一致，待用户定</strong></li>
-<li class="st-todo">用户定范围（方案页「三、待用户定」）。<strong>待开始</strong></li>
+<li class="st-doing">用户定范围（方案页「三、待用户定」）。<strong>第 1 条已定；暂停，等 ㉑ 完成</strong></li>
 <li class="st-todo">列做什么、不做什么，穷举 10 个以上真实场景，Claude 与 Codex 审定。<strong>待开始</strong></li>
 <li class="st-todo">设计：题的格式扩展、执行与核对方式、接入 closeday 与 rulecheck。<strong>待开始</strong></li>
 <li class="st-todo">实施：先覆盖 rule-change、closeday，正跑过线、反跑能挂。<strong>待开始</strong></li>

@@ -17,7 +17,7 @@ from pathlib import Path
 OL = re.compile(r'(<ol class="steps">)(.*?)(</ol>)', re.S)
 LI = re.compile(r'<li\b[^>]*>.*?</li>', re.S)
 ATTR = lambda name: re.compile(rf'\s{name}="([^"]*)"')
-CIRCLED = "①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳"
+CIRCLED = "①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳" + "".join(map(chr, range(0x3251, 0x3260))) + "".join(map(chr, range(0x32B1, 0x32C0)))  # ①～㊿
 RANK = {"st-done": 0, "st-doing": 1, "st-todo": 2}
 
 

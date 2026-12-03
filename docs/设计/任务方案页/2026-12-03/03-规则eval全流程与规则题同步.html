@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>#3 规则 eval 全流程与规则题同步</title>
+<style data-theme>
+/* SAI 方案页主题：唯一源。由 theme.py 内联进各页，勿在页内改。 */
+:root{
+  --bg:#16151a;--panel:#1e1d23;--panel2:#26252c;--line:#36343c;
+  --fg:#ece8e1;--sub:#a8a39a;--acc:#e8a07f;--link:#8fb8e8;
+  --done:#8fc9a0;--doing:#e8a07f;--next:#edc77c;--todo:#77736c;--bad:#e3787f;
+  --mono:"SF Mono",Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html{scroll-padding-top:16px}
+html,body{margin:0;background:var(--bg);color:var(--fg);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;font-size:16px;line-height:1.75;-webkit-font-smoothing:antialiased}
+main{max-width:960px;margin:0 auto;padding:32px 16px 96px}
+a{color:var(--link)}
+h1{font-size:28px;line-height:1.35;margin:0 0 12px}
+h2{font-size:21px;margin:40px 0 12px;padding-bottom:8px;border-bottom:1px solid var(--line);color:var(--acc)}
+h3{font-size:17px;margin:28px 0 8px}
+h4{font-size:15px;margin:20px 0 6px;color:var(--sub)}
+p{margin:8px 0}
+li{margin:4px 0}
+code{font-family:var(--mono);background:var(--panel2);padding:1px 6px;border-radius:4px;font-size:.88em}
+pre{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px;overflow-x:auto}
+blockquote{margin:12px 0;padding:4px 14px;border-left:3px solid var(--acc);color:var(--sub);background:var(--panel)}
+.meta{color:var(--sub);font-size:14px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:12px 0 8px}
+.meta p{margin:4px 0}
+table{border-collapse:collapse;width:100%;margin:12px 0;font-size:14px}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+th{background:var(--panel2);white-space:nowrap;position:sticky;top:var(--sticky-top,0);z-index:1}
+tbody tr:nth-child(even) td{background:rgba(255,255,255,.02)}
+tbody tr:hover td{background:rgba(232,160,127,.07)}
+/* 窄屏：表格在自己的框内横向滚动（此时表头不固定） */
+@media (max-width:759px){table{display:block;overflow-x:auto}th{position:static}main{padding-top:20px}h1{font-size:24px}}
+/* 页签 */
+.tabs{display:flex;flex-wrap:wrap;gap:4px;margin:24px 0 4px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:5}
+.tabs button{background:none;border:0;border-bottom:2px solid transparent;color:var(--sub);font:inherit;font-size:15px;padding:8px 12px;cursor:pointer}
+.tabs button:hover{color:var(--fg)}
+.tabs button.on{color:var(--fg);border-bottom-color:var(--acc)}
+.subtabs{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 4px}
+.subtabs button{background:var(--panel);border:1px solid var(--line);border-radius:6px;color:var(--sub);font:inherit;font-size:13px;padding:3px 12px;cursor:pointer}
+.subtabs button.on{color:var(--fg);border-color:var(--acc)}
+/* 可折叠的节 */
+.fold-h{cursor:pointer;position:relative}
+.fold-h::before{content:"▾";position:absolute;left:-18px;color:var(--sub);font-size:.8em;top:.15em;transition:transform .1s}
+.fold-h.closed::before{transform:rotate(-90deg)}
+.fold-h.closed+.fold-b{display:none}
+/* 规则 ID 复制链接 */
+.idlink{margin-left:6px;color:var(--todo);font-size:12px;text-decoration:none;cursor:pointer;opacity:0;transition:opacity .1s}
+[data-id]:hover>.idlink,.idlink:focus{opacity:1}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:6px 14px;font-size:13px;display:none;z-index:20}
+/* 本页目录 */
+#toc{font-size:13px;line-height:1.6}
+#toc a{display:block;color:var(--sub);text-decoration:none;padding:2px 0 2px 10px;border-left:2px solid transparent}
+#toc a:hover{color:var(--fg)}
+#toc a.on{color:var(--fg);border-left-color:var(--acc)}
+#toc a.l3{padding-left:22px;font-size:12px}
+#toc .t{color:var(--sub);font-size:12px;margin-bottom:6px}
+@media (min-width:1320px){#toc{position:fixed;top:32px;left:calc(50% + 500px);width:220px;max-height:calc(100vh - 64px);overflow-y:auto}}
+@media (max-width:1319px){#toc{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin:12px 0}#toc:not(.open) a{display:none}#toc .t{cursor:pointer;margin:0}}
+/* 状态：全站统一 */
+.st-done{--c:var(--done)}.st-doing{--c:var(--doing)}.st-next{--c:var(--next)}.st-todo{--c:var(--todo)}.st-bad{--c:var(--bad)}
+td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
+.steps{list-style:none;counter-reset:st;padding:0;margin:16px 0}
+.steps li{counter-increment:st;position:relative;margin:0 0 14px;padding:12px 14px 12px 58px;border:1px solid var(--line);border-left:4px solid var(--c);border-radius:8px;background:var(--panel)}
+.steps li::before{content:counter(st);position:absolute;left:14px;top:50%;transform:translateY(-50%);width:28px;height:28px;border-radius:50%;border:2px solid var(--c);color:var(--c);display:flex;align-items:center;justify-content:center;font-weight:600;font-size:14px}
+.steps li:not(:last-child)::after{content:"";position:absolute;left:27px;bottom:-15px;width:2px;height:14px;background:var(--line)}
+.steps li strong{display:inline-block;margin-left:8px;padding:0 9px;border-radius:10px;font-size:12px;color:var(--bg);background:var(--c)}
+.steps li.st-doing{box-shadow:0 0 0 1px var(--doing)}
+.steps li.st-todo{opacity:.75}
+</style>
+</head>
+<body>
+<main>
+<article data-export>
+<h1>#3 规则 eval 全流程与规则题同步</h1>
+<section class="meta">
+<p>状态：进行中，全流程已画出，缺口已查出 24 条；范围待用户定。</p>
+<p>本页负责《通用层搭建》总步骤第 ㉑ 步的方案与推进。要回答的问题：规则 eval 从改规则到夜跑、回流的每一环是否闭合；规则改了，题怎样跟着刷新并当场验证。定下的流程与指纹做法，⑫ 技能 eval 复用。</p>
+</section>
+<div class="tabs" data-noexport><button type="button" data-for="plan" class="on">方案</button><button type="button" data-for="progress">推进步骤</button></div>
+<section id="plan" class="tab">
+<h2>一、现行全流程</h2>
+<div data-noexport style="background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:12px;margin:12px 0;overflow-x:auto">
+<svg viewBox="0 0 940 640" role="img" aria-label="规则 eval 全流程" style="width:100%;height:auto;display:block">
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="var(--sub)"/></marker></defs>
+<style>.bx{fill:var(--panel);stroke:var(--line);stroke-width:1.5}.bx.gap{stroke:var(--bad)}.t1{fill:var(--fg);font-size:15px;font-weight:600}.t2{fill:var(--sub);font-size:12px}.ln{stroke:var(--sub);stroke-width:1.5;fill:none;marker-end:url(#ar)}.dl{stroke-dasharray:5 4}.lane{fill:var(--acc);font-size:14px;font-weight:600}.gb{fill:var(--bad)}.gt{fill:var(--bg);font-size:11px;font-weight:700;text-anchor:middle}.lb{fill:var(--sub);font-size:12px}</style>
+<text class="lane" x="20" y="40">改规则当场（rule-change）</text><text class="lane" x="500" y="40">夜跑（closeday）</text>
+<rect class="bx gap" x="20" y="70" width="420" height="58" rx="8"/>
+<text class="t1" x="34" y="94">① 改规则</text><text class="t2" x="34" y="115">rule-change：改动单 → 改源 HTML → 登记「已验证」</text>
+<circle class="gb" cx="426" cy="88" r="10"/><text class="gt" x="426" y="92">5</text>
+<circle class="gb" cx="403" cy="88" r="10"/><text class="gt" x="403" y="92">1</text>
+<rect class="bx gap" x="20" y="170" width="420" height="58" rx="8"/>
+<text class="t1" x="34" y="194">② 出题／挂题</text><text class="t2" x="34" y="215">按 &quot;rule&quot;:&quot;ID&quot; 找题；新题草稿、改题加 history</text>
+<circle class="gb" cx="426" cy="188" r="10"/><text class="gt" x="426" y="192">6</text>
+<circle class="gb" cx="403" cy="188" r="10"/><text class="gt" x="403" y="192">4</text>
+<circle class="gb" cx="380" cy="188" r="10"/><text class="gt" x="380" y="192">3</text>
+<circle class="gb" cx="357" cy="188" r="10"/><text class="gt" x="357" y="192">2</text>
+<circle class="gb" cx="334" cy="188" r="10"/><text class="gt" x="334" y="192">1</text>
+<rect class="bx gap" x="20" y="270" width="420" height="58" rx="8"/>
+<text class="t1" x="34" y="294">③ 提交前检测</text><text class="t2" x="34" y="315">pre-commit → rulecheck：悬空、格式、机制题</text>
+<circle class="gb" cx="426" cy="288" r="10"/><text class="gt" x="426" y="292">10</text>
+<circle class="gb" cx="403" cy="288" r="10"/><text class="gt" x="403" y="292">9</text>
+<circle class="gb" cx="380" cy="288" r="10"/><text class="gt" x="380" y="292">8</text>
+<circle class="gb" cx="357" cy="288" r="10"/><text class="gt" x="357" y="292">7</text>
+<rect class="bx" x="20" y="370" width="420" height="58" rx="8"/>
+<text class="t1" x="34" y="394">④ 本地提交</text><text class="t2" x="34" y="415">两仓各提交一次</text>
+<rect class="bx gap" x="500" y="70" width="420" height="58" rx="8"/>
+<text class="t1" x="514" y="94">⑤ 快照</text><text class="t2" x="514" y="115">复制两仓题、技能、导出 md</text>
+<circle class="gb" cx="906" cy="88" r="10"/><text class="gt" x="906" y="92">11</text>
+<rect class="bx gap" x="500" y="150" width="420" height="58" rx="8"/>
+<text class="t1" x="514" y="174">⑥ 正跑（行为题）</text><text class="t2" x="514" y="195">一家答、另一家判，每题 n 遍；写结果</text>
+<circle class="gb" cx="906" cy="168" r="10"/><text class="gt" x="906" y="172">24</text>
+<circle class="gb" cx="883" cy="168" r="10"/><text class="gt" x="883" y="172">23</text>
+<circle class="gb" cx="860" cy="168" r="10"/><text class="gt" x="860" y="172">15</text>
+<rect class="bx gap" x="500" y="230" width="420" height="58" rx="8"/>
+<text class="t1" x="514" y="254">⑦ 反跑（行为题）</text><text class="t2" x="514" y="275">只跑草稿与改过的题；删规则行再答</text>
+<circle class="gb" cx="906" cy="248" r="10"/><text class="gt" x="906" y="252">12</text>
+<circle class="gb" cx="883" cy="248" r="10"/><text class="gt" x="883" y="252">2</text>
+<circle class="gb" cx="860" cy="248" r="10"/><text class="gt" x="860" y="252">1</text>
+<rect class="bx gap" x="500" y="310" width="420" height="58" rx="8"/>
+<text class="t1" x="514" y="334">⑧ 机制题</text><text class="t2" x="514" y="355">带钩子＝正跑；不跑钩子＝反跑</text>
+<circle class="gb" cx="906" cy="328" r="10"/><text class="gt" x="906" y="332">14</text>
+<circle class="gb" cx="883" cy="328" r="10"/><text class="gt" x="883" y="332">13</text>
+<circle class="gb" cx="860" cy="328" r="10"/><text class="gt" x="860" y="332">8</text>
+<rect class="bx gap" x="500" y="390" width="420" height="58" rx="8"/>
+<text class="t1" x="514" y="414">⑨ 判定</text><text class="t2" x="514" y="435">过线 ceil(2n/3)，与上次比</text>
+<circle class="gb" cx="906" cy="408" r="10"/><text class="gt" x="906" y="412">19</text>
+<circle class="gb" cx="883" cy="408" r="10"/><text class="gt" x="883" y="412">18</text>
+<circle class="gb" cx="860" cy="408" r="10"/><text class="gt" x="860" y="412">17</text>
+<circle class="gb" cx="837" cy="408" r="10"/><text class="gt" x="837" y="412">16</text>
+<rect class="bx gap" x="500" y="470" width="420" height="58" rx="8"/>
+<text class="t1" x="514" y="494">⑩ 草稿转生效</text><text class="t2" x="514" y="515">正跑过且反跑全挂 → 改 status 并提交</text>
+<circle class="gb" cx="906" cy="488" r="10"/><text class="gt" x="906" y="492">22</text>
+<circle class="gb" cx="883" cy="488" r="10"/><text class="gt" x="883" y="492">19</text>
+<circle class="gb" cx="860" cy="488" r="10"/><text class="gt" x="860" y="492">2</text>
+<rect class="bx gap" x="500" y="550" width="420" height="58" rx="8"/>
+<text class="t1" x="514" y="574">⑪ 覆盖表与汇报</text><text class="t2" x="514" y="595">未覆盖、通过率、修改规则表非已验证行</text>
+<circle class="gb" cx="906" cy="568" r="10"/><text class="gt" x="906" y="572">24</text>
+<circle class="gb" cx="883" cy="568" r="10"/><text class="gt" x="883" y="572">22</text>
+<circle class="gb" cx="860" cy="568" r="10"/><text class="gt" x="860" y="572">21</text>
+<circle class="gb" cx="837" cy="568" r="10"/><text class="gt" x="837" y="572">20</text>
+<path class="ln" d="M230.0,128 L230.0,168"/>
+<path class="ln" d="M230.0,228 L230.0,268"/>
+<path class="ln" d="M230.0,328 L230.0,368"/>
+<path class="ln" d="M710.0,128 L710.0,148"/>
+<path class="ln" d="M710.0,208 L710.0,228"/>
+<path class="ln" d="M710.0,288 L710.0,308"/>
+<path class="ln" d="M710.0,368 L710.0,388"/>
+<path class="ln" d="M710.0,448 L710.0,468"/>
+<path class="ln" d="M710.0,528 L710.0,548"/>
+<path class="ln dl" d="M440,399.0 L470,399.0 L470,99.0 L498,99.0"/><text class="lb" x="446" y="391.0" text-anchor="end">每夜</text>
+<path class="ln dl" d="M500,579.0 L8,579.0 L8,99.0 L18,99.0"/><text class="lb" x="30" y="571.0">不过的条目：用户再走 rule-change（缺口 5：「已验证」不随结果变）</text>
+</svg>
+<p style="color:var(--sub);font-size:13px;margin:8px 0 0">红色圆圈是缺口编号，对应第二节；带缺口的环节红框。</p>
+</div>
+<table>
+<thead><tr><th>环节</th><th>谁触发</th><th>做什么</th><th>出处</th></tr></thead>
+<tbody>
+<tr><td>① 改规则</td><td>用户说 rule-change</td><td>出改动单，批准后改源 HTML；退役加 <code>data-retired</code>；登记修改规则表并标「已验证」</td><td><code>rule-change/SKILL.md:27-39</code></td></tr>
+<tr><td>② 出题／挂题</td><td>rule-change 第 2、5 步</td><td>按 <code>"rule":"ID"</code> 找题；新题草稿、改题加 history、退役题改状态</td><td><code>rule-change/SKILL.md:24、37</code></td></tr>
+<tr><td>③ 提交前检测</td><td>git commit（两仓 pre-commit）</td><td>rulecheck：悬空挂题、新 ID 必须挂题、格式、本仓机制题、钩子登记对账；未覆盖只列</td><td><code>rulecheck.py:113-150</code></td></tr>
+<tr><td>④ 本地提交</td><td>rule-change 第 7 步</td><td>每仓提交一次，不推送公开仓</td><td><code>rule-change/SKILL.md:43</code></td></tr>
+<tr><td>⑤ 快照</td><td>closeday</td><td>复制两仓题、技能、带 data-id 页面的导出 md</td><td><code>closeday.py:214-243</code></td></tr>
+<tr><td>⑥ 正跑</td><td>closeday → behavior.py</td><td>全部非退役行为题，一家答、另一家判，每题 n 遍；结果写两仓 eval/结果与 NAS</td><td><code>closeday.py:493-501</code>、<code>behavior.py:140-173</code></td></tr>
+<tr><td>⑦ 反跑</td><td>closeday → behavior.py</td><td>只跑草稿与改过的题，删掉被测规则所在行再答</td><td><code>closeday.py:277-298</code>、<code>behavior.py:58-63</code></td></tr>
+<tr><td>⑧ 机制题</td><td>closeday → hooks.py</td><td>带钩子跑为正跑，不跑钩子为反跑</td><td><code>hooks.py:85-96</code></td></tr>
+<tr><td>⑨ 判定</td><td>closeday</td><td>过线 ceil(2n/3)，与上次比，找出由过变不过</td><td><code>closeday.py:33-45、317-357</code></td></tr>
+<tr><td>⑩ 草稿转生效</td><td>closeday</td><td>正跑过且反跑全挂才转，改题文件并提交</td><td><code>closeday.py:368-419</code></td></tr>
+<tr><td>⑪ 覆盖表与汇报</td><td>closeday</td><td>未覆盖、悬空、各规则通过率、修改规则表非「已验证」行；报告提交到私有仓</td><td><code>closeday.py:422-475、563-567</code></td></tr>
+<tr><td>回流</td><td>用户</td><td>报告列出要处理的条目，用户再走 rule-change</td><td><code>closeday/SKILL.md:21-28</code></td></tr>
+</tbody>
+</table>
+
+<h2>二、缺口清单</h2>
+<p>Claude 子线程与 Codex 各自独立审一遍，合并去重；主线程抽查 6 条（判分 <code>bool</code>、rulecheck 读工作区、机制题反跑常量、钩子组版本字段、只提交报告、Q-213 期望），均与代码一致。出处行号指 <code>global/engine/eval/</code> 下文件，另注的除外。</p>
+<table>
+<thead><tr><th>#</th><th>环节</th><th>现象</th><th>会怎样出错</th><th>出处</th><th>发现方</th><th>把握</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>规则↔题</td><td>题只记 <code>"rule":"ID"</code>，不记所挂规则的版本指纹；反跑只挑草稿题和题 JSON 改过的题</td><td>规则改了而题没改，题不刷新也不反跑；Q-118 按旧版 P19 写成，0/3 不过</td><td><code>closeday.py:278</code></td><td>用户</td><td>确认</td></tr>
+<tr><td>2</td><td>规则↔题</td><td>改「生效」题后状态不回草稿；判定拿改题前的结论比较；夜跑期间题被改并提交，仍按旧成绩晋升</td><td>改过的题沿用旧结论，误报或漏报「由过变不过」</td><td><code>rule-change/SKILL.md:37</code>、<code>closeday.py:332</code>、<code>closeday.py:391-400</code></td><td>两家</td><td>确认</td></tr>
+<tr><td>3</td><td>规则↔题</td><td>规则退役后，挂在上面的题仍算合法、照跑</td><td>注入文本里已没有这条规则，正跑等同反跑；目前没有实例</td><td><code>rulecheck.py:65</code>、<code>closeday.py:447</code></td><td>两家</td><td>逻辑确认，后果推测</td></tr>
+<tr><td>4</td><td>规则↔题</td><td>两页重复 ID、同一 ID 既现役又退役，被集合合并后不报</td><td>挂题指向哪一条规则不确定</td><td><code>rulecheck.py:49</code>「defined |= d」</td><td>Codex</td><td>确认</td></tr>
+<tr><td>5</td><td>规则↔题</td><td>修改规则表在行为题没跑之前就标「已验证」，之后也不随题的结果变</td><td>规则标了已验证，题一直不过，表上看不出</td><td><code>rule-change/SKILL.md:39、52</code></td><td>两家</td><td>确认</td></tr>
+<tr><td>6</td><td>规则↔题</td><td>题的期望写死了作答方身份</td><td>Q-213 期望「交 Codex 提议」，实际由 Codex 作答；按 P2 它应找 Claude，答对反被判错</td><td>私有仓 <code>P2.json</code> Q-213 expect.pass、<code>behavior.py:138</code></td><td>Codex</td><td>确认</td></tr>
+<tr><td>7</td><td>提交前检测</td><td>rulecheck 读两仓工作区，不读暂存区（只有新 ID 一项读暂存区）</td><td>暂存了坏题、工作区已修好，检测照样过，提交进去的是坏题</td><td><code>rulecheck.py:47、56</code></td><td>两家</td><td>确认</td></tr>
+<tr><td>8</td><td>提交前检测</td><td>钩子代码在公开仓，机制题全在私有仓；公开仓提交只跑本仓机制题</td><td>改钩子提交公开仓时一道机制题都不跑；钩子组结果也不记钩子代码版本</td><td><code>rulecheck.py:145-146</code>、<code>hooks.py:103</code></td><td>两家</td><td>确认</td></tr>
+<tr><td>9</td><td>提交前检测</td><td>题格式只查字段在不在、枚举对不对</td><td>空判据、input／history 类型错也能过，夜跑才崩</td><td><code>rulecheck.py:118</code>「k not in q」</td><td>Codex</td><td>确认</td></tr>
+<tr><td>10</td><td>提交前检测</td><td>未覆盖的规则只列不拦；规则改了也不要求复核挂着的题</td><td>规则改动不触发题复核</td><td><code>rulecheck.py:131-137</code></td><td>Claude</td><td>确认</td></tr>
+<tr><td>11</td><td>夜跑·快照</td><td>快照取工作区的导出 md，不核对是否与 HTML 一致</td><td>HTML 改了没导出时，注入的是旧规则文本</td><td><code>closeday.py:237-241</code></td><td>两家</td><td>确认</td></tr>
+<tr><td>12</td><td>夜跑·反跑</td><td>反跑只删以规则 ID 开头的那一行；同义内容还在别的规则、技能文本里</td><td>反跑不挂、题被判无效或误判有效：Q-118 删 F3 后仍 2/3 过（SKILL.md 有同一段）；G3 四题、F5 反跑全 3/3 过（原因推测：P19 写有「依 G3」、模型本身就这样做）</td><td><code>behavior.py:61-62</code>、结果 090132／090248／090302</td><td>两家</td><td>现象确认，G3、F5 原因推测</td></tr>
+<tr><td>13</td><td>夜跑·机制题</td><td>机制题反跑直接返回「不拦」常量</td><td>钩子空了也报「挂（题有效）」，反跑没测到任何东西</td><td><code>hooks.py:43-44</code></td><td>两家</td><td>确认</td></tr>
+<tr><td>14</td><td>夜跑·机制题</td><td>钩子异常退出（码 1）算「没拦」</td><td>钩子崩了，「应放行」的题照样通过</td><td><code>hooks.py:57</code>「returncode == 2」</td><td>Codex</td><td>确认</td></tr>
+<tr><td>15</td><td>夜跑·正跑</td><td>判分结果用 <code>bool(v["pass"])</code></td><td>判分员输出 <code>"pass":"false"</code>（字符串）会算通过</td><td><code>behavior.py:99</code></td><td>Codex</td><td>确认</td></tr>
+<tr><td>16</td><td>判定</td><td>任一步失败，整轮仍记为完成，下次起点后移</td><td>某晚 NAS 掉线、反跑没跑，改过的生效题从此不再反跑</td><td><code>closeday.py:197、208、558-561</code></td><td>两家</td><td>确认</td></tr>
+<tr><td>17</td><td>判定</td><td>用 <code>--only</code> 跑也写同名日报，也算一次完成</td><td>同一天的全量报告被覆盖，比较基线变了</td><td><code>closeday.py:207、553</code></td><td>两家</td><td>确认</td></tr>
+<tr><td>18</td><td>判定</td><td>机制题不过不进待办</td><td>步骤显示完成，技能转告的待办为空</td><td><code>closeday.py:313-356</code></td><td>Codex</td><td>确认</td></tr>
+<tr><td>19</td><td>判定</td><td>答卷归档失败只记进 archive_errors，成绩照样用</td><td>没有答卷原文可查的成绩被用来转生效</td><td><code>behavior.py:156-158</code>、<code>closeday.py:375</code></td><td>Codex</td><td>确认</td></tr>
+<tr><td>20</td><td>覆盖表</td><td>覆盖表按规则合计通过次数，过线按单题算</td><td>一条规则下题越多，单题不过越不显眼</td><td><code>closeday.py:430-434</code></td><td>Claude</td><td>确认</td></tr>
+<tr><td>21</td><td>覆盖表</td><td>草稿题没有时限，也不报警</td><td>P5、P6 的题自 12-02 起一直是草稿</td><td><code>closeday.py:375</code></td><td>Claude</td><td>确认</td></tr>
+<tr><td>22</td><td>覆盖表</td><td>只挂草稿题也算覆盖；机制题没有草稿转生效的路径</td><td>覆盖表显得已覆盖，其实没有一道生效题</td><td><code>rulecheck.py:72</code>、<code>closeday.py:374</code></td><td>Codex</td><td>确认</td></tr>
+<tr><td>23</td><td>结果追溯</td><td>结果不记规则指纹、题版本、提交号、判分型号；Claude 作答型号只写「本机缺省」</td><td>分不清某次结果跑的是哪一版：Q-118 13:56 跑出 0/3，改题提交在 14:03</td><td><code>behavior.py:96、168-170</code></td><td>Claude</td><td>确认</td></tr>
+<tr><td>24</td><td>结果追溯</td><td>closeday 只提交报告，不提交结果 JSON</td><td>公开仓 13 个、私有仓至少 10 个结果文件没有入库</td><td><code>closeday.py:563-566</code></td><td>Claude</td><td>确认</td></tr>
+</tbody>
+</table>
+<p>按环节归类：规则↔题 1～6；提交前检测 7～10；夜跑执行 11～15；判定 16～19；覆盖表 20～22；结果追溯 23～24。</p>
+
+<h2>三、范围（待用户定）</h2>
+<table>
+<thead><tr><th>类</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>做</td><td>补上第二节 24 条缺口；指纹做成通用的（规则条目、技能文件、钩子代码都能算），题与结果都记被测对象指纹；rule-change 改完规则后加一步：指纹对不上的题按新规则刷新，刷新后当场跑受影响的题</td></tr>
+<tr><td>做（改现行约定）</td><td>当场跑包含行为题：只跑本次受影响的题，正跑、反跑各一轮；全量与多遍仍归 closeday。rule-change「不做」里的「不跑行为题、不调模型判分」随之改写</td></tr>
+<tr><td>不做</td><td>给 33 条未挂题的规则补题（K、T 系列是否属于 eval 范围另定）；技能 eval 本身（⑫）；改过线标准与判分模型</td></tr>
+</tbody>
+</table>
+<p>范围定下后，按 P17 穷举 10 个以上真实场景，交 Claude 与 Codex 审定，再设计。</p>
+</section>
+<section id="progress" class="tab">
+<h2>推进步骤</h2>
+<ol class="steps">
+<li class="st-done">画出规则 eval 全流程，查缺口（Claude、Codex 独立各审一遍后合并）。<strong>完成：24 条</strong></li>
+<li class="st-doing">用户定范围（方案页「三、范围」）。<strong>进行中</strong></li>
+<li class="st-todo">穷举 10 个以上真实场景，Claude 与 Codex 审定。<strong>待开始</strong></li>
+<li class="st-todo">设计：指纹格式与计算范围、rule-change 新增步骤、各缺口修法、rulecheck 与 closeday 改动。<strong>待开始</strong></li>
+<li class="st-todo">实施：改技能文本走 rule-change；改代码；每条缺口有题或检查兜住，当场验证通过。<strong>待开始</strong></li>
+</ol>
+</section>
+</article>
+</main>
+<script data-theme>
+/* SAI 方案页主题脚本：唯一源。由 theme.py 内联进各页，勿在页内改。只在浏览时生效，不影响 md 导出。 */
+(function(){
+  var art=document.querySelector("article")||document.body;
+  // 1 页签与子页签
+  function bind(bar,panel){
+    var btns=document.querySelectorAll(bar+" button"); if(!btns.length)return;
+    function show(id){btns.forEach(function(x){x.classList.toggle("on",x.dataset.for===id)});document.querySelectorAll(panel).forEach(function(t){t.hidden=t.id!==id});toc();}
+    btns.forEach(function(b){b.addEventListener("click",function(){show(b.dataset.for)})});
+    var on=document.querySelector(bar+" button.on")||btns[0]; show(on.dataset.for);
+  }
+  // 2 可折叠的节：h3 先分组，再 h2 分组（同一父元素内的兄弟节点）
+  function fold(tag,stop){
+    art.querySelectorAll(tag).forEach(function(h){
+      if(h.closest(".fold-b")&&tag==="h2")return;
+      var body=document.createElement("div");body.className="fold-b";
+      var n=h.nextSibling;
+      while(n&&!(n.nodeType===1&&stop.indexOf(n.tagName)>=0)){var nx=n.nextSibling;body.appendChild(n);n=nx;}
+      h.after(body);h.classList.add("fold-h");
+      h.addEventListener("click",function(e){if(e.target.closest("a"))return;h.classList.toggle("closed")});
+    });
+  }
+  // 3 规则 ID：设锚点，悬停显示「#」，点击复制链接
+  function ids(){
+    art.querySelectorAll("[data-id]").forEach(function(el){
+      var id=el.dataset.id; el.id=id;
+      var a=document.createElement("a");a.className="idlink";a.textContent="#"+id;a.href="#"+id;a.title="复制链接";
+      a.addEventListener("click",function(e){e.preventDefault();var u=location.href.split("#")[0]+"#"+id;history.replaceState(null,"","#"+id);
+        (navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(function(){toast("已复制 "+id)},function(){toast("链接："+u)});});
+      var tgt=el.tagName==="TR"?el.cells[0]:el; tgt.appendChild(a);
+    });
+  }
+  function toast(t){var d=document.getElementById("toast");if(!d){d=document.createElement("div");d.id="toast";document.body.appendChild(d);}d.textContent=t;d.style.display="block";clearTimeout(d._t);d._t=setTimeout(function(){d.style.display="none"},1600);}
+  // 4 本页目录：只列当前可见的 h2/h3，滚动时高亮
+  var nav;
+  function toc(){
+    if(!nav){nav=document.createElement("nav");nav.id="toc";var h1=art.querySelector("h1");(h1&&h1.parentNode===art?h1:art.firstChild).after(nav);}
+    nav.innerHTML='<div class="t">本页目录</div>';
+    nav.querySelector(".t").addEventListener("click",function(){nav.classList.toggle("open")});
+    var k=0;
+    art.querySelectorAll("h2,h3").forEach(function(h){
+      if(!h.offsetParent)return; if(!h.id)h.id="s"+(++k)+"-"+h.textContent.trim().slice(0,12);
+      var a=document.createElement("a");a.href="#"+h.id;a.textContent=h.textContent.trim();if(h.tagName==="H3")a.className="l3";
+      a.addEventListener("click",function(){var p=h;while(p){if(p.classList&&p.classList.contains("fold-b")&&p.previousElementSibling)p.previousElementSibling.classList.remove("closed");p=p.parentElement;}h.classList.remove("closed");});
+      nav.appendChild(a);
+    });
+  }
+  function spy(){
+    if(!nav)return; var best=null;
+    nav.querySelectorAll("a").forEach(function(a){var h=document.getElementById(a.getAttribute("href").slice(1));if(h&&h.getBoundingClientRect().top<120)best=a;});
+    nav.querySelectorAll("a").forEach(function(a){a.classList.toggle("on",a===best)});
+  }
+  fold("h3",["H2","H3"]); fold("h2",["H2"]); ids();
+  bind(".tabs",".tab"); bind(".subtabs",".subtab"); toc();
+  var tb=document.querySelector(".tabs"); if(tb)document.documentElement.style.setProperty("--sticky-top",tb.offsetHeight+"px");
+  window.addEventListener("scroll",spy,{passive:true});
+})();
+</script>
+</body>
+</html>
