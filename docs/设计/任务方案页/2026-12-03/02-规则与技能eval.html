@@ -78,7 +78,7 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 <article data-export>
 <h1>#2 规则与技能 eval</h1>
 <section class="meta">
-<p>状态：进行中，框架已确认，切片 1 完成。</p>
+<p>状态：进行中，框架已确认，切片 1、2 完成。</p>
 <p>本页负责《通用层搭建》总步骤第 ⑫ 步的方案与推进。要回答的问题：eval 怎么用在规则上、怎么用在技能上。</p>
 </section>
 <div class="tabs" data-noexport><button type="button" data-for="plan" class="on">方案</button><button type="button" data-for="progress">推进步骤</button></div>
@@ -269,8 +269,8 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 <li class="st-done">列做什么、不做什么，穷举 10 个以上真实场景，Claude 与 Codex 审定。<strong>完成：33 个</strong></li>
 <li class="st-done">设计：题的格式扩展、执行与核对方式、接入 closeday 与 rulecheck。<strong>完成：框架已确认（第六节）</strong></li>
 <li class="st-done">切片 1：题格式与 <code>skills_of()</code>、rulecheck 第 14～16 项、安装两家建链、两个技能的草稿题。<strong>完成：rulecheck 加新题型与 reverse、fixture 校验，第 14～16 项在克隆副本上能拦（新技能没挂题、SKILL.md 参数不存在、现役题挂退役技能）；本机已给 Claude、Codex 两家建链；新题 Q-223～Q-226（草稿，执行器建成前不跑）。技能依赖清单（第六节第 2 块）移到切片 3</strong></li>
-<li class="st-next">切片 2：<code>skilltrigger.py</code> 与 closeday 接入（触发题）。<strong>待开始</strong></li>
-<li class="st-todo">切片 3：<code>skillrun.py</code>、技能依赖清单、删步反跑、promote 与 verify 扩展；先 1 道 rule-change 真跑题验证沙箱、量耗时。<strong>待开始</strong></li>
+<li class="st-done">切片 2：<code>skilltrigger.py</code> 与 closeday 接入（触发题）。<strong>完成：Claude 用 <code>--setting-sources project</code> 只加载临时目录里的技能副本、<code>dontAsk</code> 拒掉所有命令只留调用记录；Codex 用临时 <code>CODEX_HOME</code>（复制模型缓存，免首次初始化 5 分钟以上）、<code>workspace-write</code>（用只读沙箱时作答方以「写不了」为由不开跑）、看到开跑即杀；作答方环境去掉 <code>SAI_HOME</code> 等变量。closeday 新增 O4b，缓存目录可用 <code>SAI_CLOSEDAY_CACHE</code> 注入。克隆副本部分跑：Q-223～Q-225 各 3/3 过，9 次作答 66 秒；开跑命令都落在临时目录，未碰真实仓。Q-225 改为不判开跑（rule-change 前两步不调脚本）</strong></li>
+<li class="st-next">切片 3：<code>skillrun.py</code>、技能依赖清单、删步反跑、promote 与 verify 扩展；先 1 道 rule-change 真跑题验证沙箱、量耗时。<strong>待开始</strong></li>
 <li class="st-todo">切片 4：closeday 真跑（替身）。<strong>待开始</strong></li>
 <li class="st-todo">切片 5：待转题清单、新规则（rule-change）、积压与覆盖表技能一节。<strong>待开始</strong></li>
 </ol>

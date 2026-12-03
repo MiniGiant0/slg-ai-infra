@@ -11,7 +11,7 @@
   },
   "expect": {
    "load": true,
-   "start": true
+   "start": null
   },
   "layer": "通用",
   "author": "Claude",
@@ -21,6 +21,11 @@
     "date": "2026-12-03",
     "change": "新建",
     "why": "⑫ 技能 eval 切片 1：技能题草稿，当场不跑；执行器在切片 2、3 建"
+   },
+   {
+    "date": "2026-12-03",
+    "change": "改",
+    "why": "切片 2 实测：rule-change 前两步不调 .py 脚本，开跑信号测不到；start 改为 null（不判），只判 load"
    }
   ],
   "basis": {

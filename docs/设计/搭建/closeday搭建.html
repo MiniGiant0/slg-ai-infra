@@ -152,6 +152,7 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 <tr><td>O2</td><td>定统计范围：起点取上次完成的 closeday；没有就取前一个自然日</td><td>1、2、3、17</td></tr>
 <tr><td>O3</td><td>快照：两仓含规则条目（<code>data-id</code>）的页的导出 md、这些源 HTML、题文件和 <code>global/skills</code> 下的技能文件复制到本轮目录，后续只读快照</td><td>1、7</td></tr>
 <tr><td>O4</td><td>正跑：<code>behavior.py</code> 按「仓 × 出题方」共 4 次，汇总写各仓 <code>eval/结果/</code></td><td>1、4、5、9、15、16</td></tr>
+<tr><td>O4b</td><td>触发题（⑫ 技能 eval）：草稿与改过的触发题交 <code>skilltrigger.py</code>，作答方为出题方的另一家，脚本判「加载」「开跑」；汇总格式同行为题，判定、转生效、待验证转已验证照用</td><td>—</td></tr>
 <tr><td>O5</td><td>反跑：统计范围内有提交的题文件里的题，按所挂规则 ID 各跑一次 <code>--drop</code></td><td>1、10、12</td></tr>
 <tr><td>O6</td><td>机制题：<code>hooks.py</code></td><td>1</td></tr>
 <tr><td>O7</td><td>判定：每题 3 遍过 2 遍算过；判了的不够过线、加上未判的又可能过线时记「出错」，「出错」单列；与上一次结果比，找出由过变不过</td><td>3、9、11、15</td></tr>

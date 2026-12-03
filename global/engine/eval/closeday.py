@@ -19,7 +19,7 @@ from hooks import archive_dir  # noqa: E402
 
 PUBLIC = Path(os.environ.get("SAI_HOME") or HERE.parents[2]).resolve()
 PRIVATE = Path(os.environ.get("SAI_PRIVATE") or PUBLIC.parent / "SAI-private").resolve()
-CACHE = Path.home() / ".cache/sai/closeday"
+CACHE = Path(os.environ.get("SAI_CLOSEDAY_CACHE") or Path.home() / ".cache/sai/closeday")  # 可注入：真跑与克隆实测不碰本机正式轮次
 REPOS = {"公开仓": (PUBLIC, "global/eval"), "私有仓": (PRIVATE, "personal/eval")}
 AUTHORS = ("Claude", "Codex")
 ID = re.compile(rf"\b({rulecheck.ID})\b")
@@ -264,9 +264,9 @@ class Run:
         return q.get("type") == "行为" and q.get("status") != "退役" and (not self.a.only or q["id"] in self.a.only)
 
     # ---------- O4 / O5 调 behavior.py ----------
-    def behavior(self, name, author, ids=None, drop=None):
+    def behavior(self, name, author, ids=None, drop=None, script="behavior.py"):
         repo, eval_rel = REPOS[name]
-        cmd = [sys.executable, "-I", str(HERE / "behavior.py"), "--bank", str(self.snap / name / eval_rel / "题"),
+        cmd = [sys.executable, "-I", str(HERE / script), "--bank", str(self.snap / name / eval_rel / "题"),
                "--rules", *self.state["steps"]["snapshot"]["data"]["rules_md"], "--author", author,
                "--out", str(repo / eval_rel / "结果"), "-n", str(self.a.n), "--private", str(PRIVATE),
                "--skills", str(self.snap / "公开仓/global/skills")]
@@ -279,13 +279,15 @@ class Run:
         self.log.write(r.stdout + r.stderr)
         m = re.search(r"^SUMMARY (.+)$", r.stdout, re.M)
         if r.returncode or not m:
-            raise RuntimeError(f"behavior.py 退出码 {r.returncode}：{(r.stderr or r.stdout).strip()[-400:]}")
+            raise RuntimeError(f"{script} 退出码 {r.returncode}：{(r.stderr or r.stdout).strip()[-400:]}")
         s = load_json(m.group(1))
         return {"summary": m.group(1), "results": s["results"], "fails": s["fails"], "archive": s["archive"],
                 "answer_model": s.get("answer_model"), "archive_errors": s.get("archive_errors")}, ""
 
-    def reverse_targets(self, name):
-        """草稿题，加统计范围内内容有改动的题（与起点时刻该仓版本比，题 JSON 不同或新增）。"""
+    def reverse_targets(self, name, pick=None):
+        """草稿题，加统计范围内内容有改动的题（与起点时刻该仓版本比，题 JSON 不同或新增）。
+        pick 缺省为行为题；触发题（⑫）也按这个口径选：只跑草稿与改过的，生效且未变的不重跑。"""
+        pick = pick or self.picked
         repo = REPOS[name][0]
         r = git(repo, "rev-list", "-1", f"--before={self.state['since']}", "HEAD")
         base = r.stdout.strip()
@@ -298,7 +300,7 @@ class Run:
                         old[q.get("id")] = json.dumps(q, sort_keys=True, ensure_ascii=False)
         out = {}
         for f, q in self.snap_questions(name):
-            if not self.picked(q):
+            if not pick(q):
                 continue
             changed = old.get(q["id"]) != json.dumps(q, sort_keys=True, ensure_ascii=False)
             if q.get("status") == "草稿" or changed:
@@ -688,6 +690,17 @@ class Run:
                     continue
                 self.step(key, title, lambda n=name, a=au: self.behavior(n, a, self.a.only),
                           blocked=no_snap or nas or model)
+        # O4b 触发题（⑫ 技能 eval）：草稿与改过的，作答方为出题方的另一家，脚本判
+        trig = lambda q: q.get("type") == "触发" and q.get("status") != "退役" and (not self.a.only or q["id"] in self.a.only)
+        for name in REPOS:
+            if not snap_ok:
+                break
+            tg = self.reverse_targets(name, trig)
+            for au in AUTHORS:
+                ids = sorted(i for i, q in ((q["id"], q) for _, q in self.snap_questions(name)) if i in tg and q.get("author") == au)
+                if ids:
+                    self.step(f"pos:{name}:{au}:触发", f"触发题 {name} {au} 出题（{'、'.join(ids)}）",
+                              lambda n=name, a=au, i=ids: self.behavior(n, a, i, script="skilltrigger.py"), blocked=nas or model)
         # O5 反跑
         for name in REPOS:
             if not snap_ok:
