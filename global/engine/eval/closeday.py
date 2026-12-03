@@ -14,6 +14,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))  # -I 模式不自动加脚本目录
 import rulecheck  # noqa: E402
+import fp  # noqa: E402
 from hooks import archive_dir  # noqa: E402
 
 PUBLIC = Path(os.environ.get("SAI_HOME") or HERE.parents[2]).resolve()
@@ -215,6 +216,11 @@ class Run:
         if self.snap.exists():
             shutil.rmtree(self.snap)
         n_md, n_q, mds = 0, 0, []
+        for name, (repo, _) in REPOS.items():  # 快照取导出 md：先核对与 HTML 一致（S22）
+            c = subprocess.run([sys.executable, "-I", str(PUBLIC / "global/engine/docs/export_md.py"), "--check", "--repo", str(repo)],
+                               capture_output=True, text=True)
+            if c.returncode:
+                raise RuntimeError(f"{name}导出 md 与 HTML 不一致，先运行 export_md.py --repo {repo} 再跑：{(c.stdout + c.stderr).strip()[-300:]}")
         for name, (repo, eval_rel) in REPOS.items():
             root = self.snap / name
             for f in (repo / eval_rel / "题").glob("*.json"):
@@ -222,6 +228,7 @@ class Run:
                 shutil.copy2(f, dst); n_q += 1
         pub, priv = self.snap / "公开仓", self.snap / "私有仓"
         shutil.copytree(PUBLIC / "global/skills", pub / "global/skills")  # 题的 input.skill 从快照取
+        shutil.copytree(PUBLIC / "global/engine/hooks", pub / "global/engine/hooks", ignore=shutil.ignore_patterns("__pycache__"))  # 机制题钩子从快照取
         for p in rulecheck.pages(PUBLIC, PRIVATE):
             t = p.read_text(encoding="utf-8")
             d, r = rulecheck.ids(t)
@@ -240,7 +247,10 @@ class Run:
             dst = root / rel; dst.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(md, dst); mds.append(str(dst)); n_md += 1
         mds.sort(key=lambda x: (not x.startswith(str(priv)), x))  # 私有层在前，与此前手动跑的注入顺序一致
-        return {"rules_md": mds}, f"规则 md {n_md} 份、题文件 {n_q} 个"
+        rules = fp.Rules(pub, priv)
+        qfp = {q["id"]: {"q": fp.qfp(q), "basis": fp.current(q, rules)}
+               for name in REPOS for _, q in self.snap_questions(name) if q.get("status") != "退役"}
+        return {"rules_md": mds, "qfp": qfp}, f"规则 md {n_md} 份、题文件 {n_q} 个"
 
     def snap_questions(self, name):
         root = self.snap / name / REPOS[name][1] / "题"
@@ -302,7 +312,7 @@ class Run:
         repo, eval_rel = REPOS[name]
         out = repo / eval_rel / "结果"
         cmd = [sys.executable, "-I", str(HERE / "hooks.py"), "--bank", str(self.snap / name / eval_rel / "题"),
-               "--out", str(out), "--private", str(PRIVATE), "--trigger", "closeday"]
+               "--out", str(out), "--private", str(PRIVATE), "--trigger", "closeday", "--hooks-root", str(self.snap / "公开仓/global/engine")]
         self.dirty = True
         r = subprocess.run(cmd, capture_output=True, text=True, stdin=subprocess.DEVNULL)
         self.log.write(r.stdout + r.stderr)
@@ -321,6 +331,8 @@ class Run:
         arc_root = self.cfg.get("archive", "")
         verdicts, todo = {}, []
         qinfo = {q["id"]: (name, q) for name in REPOS for _, q in self.snap_questions(name)}
+        qfp = steps["snapshot"]["data"].get("qfp", {})
+        refs = self.refs_by_rule()
         for key, st in steps.items():
             if not key.startswith("pos:") or st["status"] != "完成":
                 continue
@@ -328,8 +340,11 @@ class Run:
             for qid, r in d["results"].items():
                 v = verdict(r, n)
                 name, q = qinfo[qid]
-                verdicts[qid] = {"repo": name, "rule": rules_of(q), "status": q.get("status"), "verdict": v,
-                                 "rate": f"{r['pass']}/{r['runs']}", "unjudged": r["unjudged"], "prev": prev_v.get(qid, {}).get("verdict")}
+                cur = (qfp.get(qid) or {}).get("q")
+                pv = prev_v.get(qid, {})
+                same = cur is not None and pv.get("qfp") == cur  # 题改过（或上次没记指纹）：旧结论作废，不比较（S14）
+                verdicts[qid] = {"repo": name, "rule": rules_of(q), "status": q.get("status"), "verdict": v, "qfp": cur,
+                                 "rate": f"{r['pass']}/{r['runs']}", "unjudged": r["unjudged"], "prev": pv.get("verdict") if same else None}
                 cat = None
                 if v == "不过" and verdicts[qid]["prev"] == "过":
                     cat = "由过变不过"
@@ -350,11 +365,40 @@ class Run:
                 rev.setdefault(qid, {})[drop] = {"result": rv, "rate": f"{r['pass']}/{r['runs']}"}
                 if rv != "挂":
                     _, q = qinfo[qid]
-                    todo.append(self.todo_row("反跑未挂" if rv == "未挂" else "出错", qid, q, f"{r['pass']}/{r['runs']}（删 {drop}）", st["data"], arc_root))
-        order = {"由过变不过": 0, "不过": 1, "反跑未挂": 2, "出错": 3}
+                    cat, causes = ("出错", []) if rv == "出错" else ("反跑未挂", [])
+                    if rv == "未挂":  # 删掉的规则无法从注入内容里隔离干净时，不判题无效，报归因不明（S21）
+                        if q["input"].get("skill"):
+                            causes.append(f"注入的技能 {q['input']['skill']} 仍在")
+                        if refs.get(drop):
+                            causes.append(f"规则 {'、'.join(refs[drop])} 引用 {drop}，删 {drop} 时仍在")
+                        if causes:
+                            cat = "归因不明"
+                            rev[qid][drop]["why"] = "；".join(causes)
+                    row = self.todo_row(cat, qid, q, f"{r['pass']}/{r['runs']}（删 {drop}）", st["data"], arc_root)
+                    if causes:
+                        row["source"] = "；".join(causes) + "。" + row["source"]
+                    todo.append(row)
+        for key, st in steps.items():  # 机制题不过进待办（S23）
+            if not key.startswith("hooks:") or st["status"] != "完成":
+                continue
+            for row in st["data"].get("results", []):
+                bad = [f"{c} 正跑{x['正跑']}、反跑{x['反跑']}" for c in ("claude", "codex") if (x := row.get(c))
+                       and (x["正跑"] != "过" or x["反跑"] in ("没挂（题为空）", "出错"))]
+                if bad:
+                    todo.append({"cat": "机制题不过", "id": row["id"], "rule": rules_of(row), "rate": "；".join(bad),
+                                 "source": "", "archive": st["data"].get("archive", ""), "answers": []})
+        order = {"由过变不过": 0, "不过": 1, "机制题不过": 2, "反跑未挂": 3, "归因不明": 4, "出错": 5}
         todo.sort(key=lambda x: (order[x["cat"]], x["id"]))
         return {"verdicts": verdicts, "reverse": rev, "todo": todo, "prev_date": prev.get("date")}, \
             f"正跑 {len(verdicts)} 题，要处理 {len(todo)} 条" + ("" if prev else "；无上次结果")
+
+    def refs_by_rule(self):
+        """规则 ID → 正文引用它的其他规则（快照里取）。"""
+        rules, out = fp.Rules(self.snap / "公开仓", self.snap / "私有仓"), {}
+        for rid, bodies in rules.body.items():
+            for x in set(fp.ID.findall(" ".join(bodies))) - {rid}:
+                out.setdefault(x, []).append(rid)
+        return {k: sorted(v, key=rulecheck.rid_key) for k, v in out.items()}
 
     @staticmethod
     def todo_row(cat, qid, q, rate, d, arc_root):
@@ -371,9 +415,21 @@ class Run:
             raise RuntimeError("判定未完成")
         pf = self.state.get("preflight", {})
         rows, by_repo = [], {}
+        steps = self.state["steps"]
+        arc_err = {e.split(":")[0].rsplit("-", 1)[0] for k, s in steps.items() if k.startswith(("pos:", "neg:"))
+                   for e in ((s.get("data") or {}).get("archive_errors") or [])}
+        snap_fp = steps["snapshot"]["data"].get("qfp", {})
+        live = {q["id"]: q for name, (repo, eval_rel) in REPOS.items() for f in sorted((repo / eval_rel / "题").glob("*.json"))
+                for q in json.loads(f.read_text(encoding="utf-8"))}
+        live_rules = fp.Rules(PUBLIC, PRIVATE)
         for qid, v in sorted(j["verdicts"].items()):
             if v["status"] != "草稿" or v["verdict"] != "过":
                 continue
+            if qid in arc_err:
+                rows.append({"id": qid, "repo": v["repo"], "result": "保持草稿", "why": "答卷归档写入失败，成绩不用于转生效"}); continue
+            lq, sf = live.get(qid), snap_fp.get(qid)
+            if not lq or not sf or fp.qfp(lq) != sf["q"] or fp.current(lq, live_rules) != sf["basis"]:
+                rows.append({"id": qid, "repo": v["repo"], "result": "保持草稿", "why": "跑完后题、规则、技能或钩子变了，成绩不对应现版"}); continue
             rv = j["reverse"].get(qid, {})
             missing = [r for r in v["rule"] if r not in rv]
             if missing or any(x["result"] != "挂" for x in rv.values()):
@@ -548,17 +604,21 @@ class Run:
                "coverage": g("coverage").get("rows", []), "rate_by_rule": g("coverage").get("rate_by_rule", {}),
                "hooks": {k.split(":")[1]: s.get("data", {}).get("results", []) for k, s in steps.items() if k.startswith("hooks:")},
                "work": g("work")}
+        bad = [v["title"] for v in steps.values() if v.get("status") in ("出错", "未跑")]
+        rep["incomplete"] = bad
         out = self.dir if self.a.no_commit else PRIVATE / "personal/closeday"
         out.mkdir(parents=True, exist_ok=True)
-        hp, jp = out / f"{date}.html", out / f"{date}.json"
+        stem = date + ("-部分" if self.a.only else "")  # --only 不覆盖全量日报（S17）
+        hp, jp = out / f"{stem}.html", out / f"{stem}.json"
         hp.write_text(render(rep), encoding="utf-8")
         r = subprocess.run([sys.executable, "-I", str(PUBLIC / "global/engine/docs/theme.py"), str(hp)], capture_output=True, text=True)
         if r.returncode:
             self.say("套主题失败：", r.stderr.strip()[-300:])
-        rep["complete"] = True  # 写完才记完成
+        rep["complete"] = not bad and not self.a.only  # 全部步骤完成的全量跑才记完成，下次起点才后移（S16、S17）
         rep["html"] = str(hp)
         dump(jp, rep)
-        st["finished"] = True; st["report"] = str(jp); self.save()
+        st["finished"] = rep["complete"] or bool(self.a.only)  # 全量跑没完成：不结束本轮，下次续跑补做
+        st["report"] = str(jp); self.save()
         self.say("报告", jp)
         if not self.a.no_commit:
             rel = [str(hp.relative_to(PRIVATE)), str(jp.relative_to(PRIVATE))]
@@ -574,7 +634,7 @@ class Run:
 E = html.escape
 CLS = {"完成": "st-done", "过": "st-done", "挂": "st-done", "已转生效": "st-done", "通": "st-done",
        "未跑": "st-todo", "保持草稿": "st-todo", "候选": "st-next", "跳过": "st-next",
-       "出错": "st-bad", "不过": "st-bad", "由过变不过": "st-bad", "反跑未挂": "st-bad", "不通": "st-bad", "未挂": "st-bad"}
+       "出错": "st-bad", "不过": "st-bad", "由过变不过": "st-bad", "反跑未挂": "st-bad", "机制题不过": "st-bad", "归因不明": "st-next", "不通": "st-bad", "未挂": "st-bad"}
 
 
 def table(head, rows):
@@ -602,6 +662,10 @@ def render(r):
     o.append(f"<p>本轮 Codex 作答型号：<code>{E(r['codex_answer_model'])}</code>，结果不代表日常型号表现。每题 {r['n']} 遍，过 {need(r['n'])} 遍算过。"
              + (f"只跑：{E('、'.join(r['only']))}。" if r["only"] else "") + ("测试模式（--no-commit）：不转生效、不提交。" if r["no_commit"] else "") + "</p>\n")
     pf = r.get("preflight") or {}
+    if r.get("incomplete"):
+        o.append(f"<p><strong>本轮不完整</strong>：{E('、'.join(r['incomplete']))} 出错或未跑；不算一次完成，下次起点不后移，下次运行续跑补做。</p>\n")
+    elif r.get("only"):
+        o.append("<p><strong>部分跑（--only）</strong>：不算一次完成，不覆盖当天全量日报。</p>\n")
     o.append("<h3>预检</h3>\n" + table(["项", "结果", "说明"], [[k, st("通" if v["ok"] else "不通"), v["note"]] for k, v in pf.items()]))
     o.append("<h3>各步</h3>\n" + table(["步骤", "状态", "原因／说明", "用时（秒）"],
                                      [[v["title"], st(v["status"]), v.get("reason") or "", v.get("secs") if v.get("secs") is not None else ""] for v in r["steps"].values()]))

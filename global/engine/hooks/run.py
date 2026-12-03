@@ -47,6 +47,17 @@ def merge_stop(outs):
     return json.dumps(merged, ensure_ascii=False) if merged else ""
 
 
+STRICT = os.environ.get("SAI_HOOK_STRICT") == "1"  # eval 测试用：子钩子异常、超时、非 0／2 退出码如实报错（退出码 3），不吞
+
+
+def failed(script, why):
+    """严格模式下子钩子出错：写 stderr 并返回 3；非严格模式返回 None（照旧跳过，不卡会话）。"""
+    if STRICT:
+        sys.stderr.write(f"[钩子出错] {os.path.basename(script)}：{why}\n")
+        return 3
+    return None
+
+
 def main():
     args = sys.argv[1:]
     client = args[args.index("--client") + 1] if "--client" in args and args.index("--client") + 1 < len(args) else "claude"
@@ -56,15 +67,15 @@ def main():
     data = sys.stdin.buffer.read()
     try:
         reg = json.load(open(os.path.join(ROOT, "user-hooks.json"), encoding="utf-8"))["hooks"]
-    except Exception:
-        return 0
+    except Exception as e:
+        return failed("user-hooks.json", f"{type(e).__name__}: {e}") or 0
     if only:
         reg = [h for h in reg if os.path.basename(h.get("script", "")) == only + ".py"]
     if client == "codex":
         try:
             return run_codex(event, data, reg)
-        except Exception:
-            return 0   # 转换出错不卡会话
+        except Exception as e:
+            return failed("codex_view", f"{type(e).__name__}: {e}") or 0   # 转换出错不卡会话（严格模式报错）
     outs = []
     for h in reg:
         if h.get("event") != event:
@@ -75,8 +86,12 @@ def main():
         try:
             r = subprocess.run([sys.executable, "-I", script], input=data, capture_output=True,
                                timeout=h.get("timeout", 5))
-        except Exception:
+        except Exception as e:
+            if failed(script, f"{type(e).__name__}: {e}"):
+                return 3
             continue
+        if r.returncode not in (0, 2) and failed(script, f"退出码 {r.returncode}：{r.stderr.decode('utf-8', 'replace')[-300:]}"):
+            return 3
         out = r.stdout.decode("utf-8", "replace")
         blocked = r.returncode == 2
         if not blocked and out.strip().startswith("{"):
@@ -117,8 +132,12 @@ def run_codex(event, data, reg):
             try:
                 r = subprocess.run([sys.executable, "-I", script], input=cdata, capture_output=True,
                                    timeout=h.get("timeout", 5))
-            except Exception:
+            except Exception as e:
+                if failed(script, f"{type(e).__name__}: {e}"):
+                    return 3
                 continue
+            if r.returncode not in (0, 2) and failed(script, f"退出码 {r.returncode}：{r.stderr.decode('utf-8', 'replace')[-300:]}"):
+                return 3
             out, err, code = cv.to_codex_output(event, r.stdout.decode("utf-8", "replace"),
                                                 r.stderr.decode("utf-8", "replace"), r.returncode)
             obj = cv.last_json(out)

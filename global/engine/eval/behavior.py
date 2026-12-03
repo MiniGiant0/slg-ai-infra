@@ -12,7 +12,7 @@ Codex 作答型号取私有仓 personal/eval/配置.json 的 codex_model，没�
 import argparse, concurrent.futures as cf, datetime, json, os, re, shutil, signal, subprocess, sys, tempfile
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # -I 模式不自动加脚本目录
-from hooks import archive_dir
+from hooks import archive_dir, unique_dir
 
 ARC_ERR = []
 CODEX_RUN = str(Path(__file__).resolve().parents[1] / "codex" / "codex-run")  # 个人层 P23
@@ -96,7 +96,10 @@ def judge(model, q, ans, work: Path, tag):
     raw = answer(model, "", p, work, tag)
     m = re.search(r"\{.*\}", raw, re.S)
     try:
-        v = json.loads(m.group(0)); return bool(v["pass"]), v.get("reason", ""), raw
+        v = json.loads(m.group(0))
+        if not isinstance(v.get("pass"), bool):  # 只认布尔（S18）："false" 之类记未判
+            return None, f"判分输出 pass 不是布尔：{v.get('pass')!r}", raw
+        return v["pass"], v.get("reason", ""), raw
     except Exception:
         return None, "判分输出无法解析", raw
 
@@ -139,7 +142,8 @@ def main():
     jdg_m = a.author.lower()
     rules = rules_text(a.rules, a.drop)
     stamp = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
-    run_arc = arc / f"behavior-{stamp}"; run_arc.mkdir()
+    run_arc = unique_dir(arc, f"behavior-{stamp}")
+    stamp = run_arc.name[len("behavior-"):]  # 撞名避让后的时间戳，结果文件名随之不重
     with tempfile.TemporaryDirectory() as td:
         work = Path(td)
         def one(job):
@@ -167,7 +171,7 @@ def main():
             fails.append({"id": qid, "run": k, "reason": why, "answer": ans})
     summary = {"run": stamp, "kind": "行为组", "author": a.author, "answerer": ans_m, "judge": jdg_m, "drop": a.drop,
                "answer_model": (CODEX_ANSWER_MODEL or "codex 缺省") if ans_m == "codex" else "claude -p 本机缺省",
-               "rules": [Path(r).name for r in a.rules], "skills": sorted(skills), "n": a.n, "archive": f"behavior-{stamp}（归档目录下）", "results": res, "fails": fails, "archive_errors": ARC_ERR}
+               "rules": [Path(r).name for r in a.rules], "skills": sorted(skills), "n": a.n, "archive": f"{run_arc.name}（归档目录下）", "results": res, "fails": fails, "archive_errors": ARC_ERR}
     out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
     name = f"{stamp}-行为组-{a.author}出题" + (f"-反跑{a.drop}" if a.drop else "") + ".json"
     (out / name).write_text(json.dumps(summary, ensure_ascii=False, indent=1), encoding="utf-8")

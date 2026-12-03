@@ -12,6 +12,7 @@
   拦  8 钩子登记对账：global/engine/hooks/user-hooks.json 登记的脚本都在目录里；目录里的钩子脚本（除 run.py、codex_view.py）都已登记
   拦 11 规则重复定义（同一 ID 多处 data-id）、既现役又退役（S6）
   拦 12 现役题挂在退役规则上（S5）
+  拦 13 生效题内容（去掉 basis、status、history）与 HEAD 不同却仍是「生效」（S14）
   拦 10 题的 basis 与当前指纹一致（fp.py）：规则、所引规则、技能、钩子改了，挂着的题要先复核、再 stamp；没有 basis 也拦
   列  9 常驻预算：本机启动常驻读入的全局偏好 ≤ 8KB、宪章必读页（通用宪章、红线授权分工）合计 ≤ 4KB，超了只报不拦
 导出一致由 export_md.py --check 负责，这里不重复。
@@ -185,6 +186,18 @@ def main():
         elif q.get("status") != "退役" and q.get("rule") in retired - defined:
             block.append(f"12 现役题挂退役规则：{where} 挂在 {q.get('rule')}；题随之退役或改挂接替规则")
     hung = rule_map(qs)
+
+    for repo_, rel in ((PUBLIC, "global/eval/题"), (private, "personal/eval/题")):  # 生效题内容改了须回草稿（S14）
+        head = {}
+        for name in filter(None, (git(repo_, "ls-tree", "--name-only", "-z", f"HEAD:{rel}") or "").split("\0")):
+            try:
+                head.update({q.get("id"): fp.qfp(q) for q in json.loads(git(repo_, "show", f"HEAD:{rel}/{name}") or "[]")})
+            except ValueError:
+                pass
+        for f, q in qs:
+            if q.get("status") == "生效" and q.get("id") in head and f.as_posix().endswith(f"{rel}/{f.name}") \
+                    and (f.parent == (pub if repo_ == PUBLIC else priv) / rel) and head[q["id"]] != fp.qfp(q):
+                block.append(f"13 改了生效题：{f.name} {q['id']} 内容与上次提交不同，须把 status 改回「草稿」并在 history 记一条（旧结论作废）")
 
     stale = list(fp.affected(rules, public=pub, private=priv))
     for f, q, d in stale:

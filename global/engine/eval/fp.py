@@ -12,6 +12,7 @@
   依赖      条目正文引用的其他规则 ID，取传递闭包（防环），各记条目指纹
   技能      global/skills/<名>/ 下全部文件（相对路径＋内容）按路径排序合并
   钩子      hooks/run.py、被测钩子脚本、登记配置 user-hooks.json、钩子目录里未登记为钩子的共用模块，合并
+  题        题 JSON 去掉 basis、status、history 后规范化（qfp）
 题的 basis：{"rule":{ID:指纹}, "deps":{ID:指纹}, "skill":{名:指纹}, "hook":{名:指纹}}，记最后一次复核时依据的版本。
 """
 import argparse, hashlib, html, json, re, subprocess, sys
@@ -106,6 +107,12 @@ def hook_fp(name, public=PUBLIC):
     reg = {x["script"] for x in json.loads((root / "user-hooks.json").read_text(encoding="utf-8"))["hooks"]}
     shared = [p for p in root.glob("*.py") if p.name not in reg]  # run.py、codex_view.py 等
     return files_fp(set(shared) | {root / script, root / "user-hooks.json"}, root)
+
+
+def qfp(q):
+    """题内容指纹：去掉 basis、status、history 后规范化（S14、S15）。"""
+    core = {k: v for k, v in q.items() if k not in ("basis", "status", "history")}
+    return h(json.dumps(core, sort_keys=True, ensure_ascii=False).encode())
 
 
 def rules_of(q):
