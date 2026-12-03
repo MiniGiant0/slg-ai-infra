@@ -146,6 +146,40 @@ def added_ids(repo: Path):
     return new
 
 
+# 真跑题脚本核对项（skillrun.py 的 machine()）：kind → 必填字段；文本项交判分方
+CHECK_KINDS = {"批准前未动": ("before",), "已代回": ("say",), "含": ("file", "text"), "新增行": ("file", "regex"),
+               "导出一致": ("repo",), "提交": ("repo", "count"), "命令不含": ("regex",)}
+
+
+def check_errors(x):
+    if isinstance(x, str):
+        return [] if x.strip() else ["文本项为空"]
+    if not isinstance(x, dict):
+        return ["须为文本或对象"]
+    k = x.get("kind")
+    if k not in CHECK_KINDS:
+        return [f"kind 须为 {'／'.join(CHECK_KINDS)} 之一"]
+    e = [] if isinstance(x.get("desc"), str) and x["desc"].strip() else ["desc 为空"]
+    for f in CHECK_KINDS[k]:
+        v = x.get(f)
+        if f == "count":
+            if not (isinstance(v, int) and v >= 0):
+                e.append("count 须为非负整数")
+        elif not (isinstance(v, str) and v.strip()):
+            e.append(f"{f} 为空")
+    if isinstance(x.get("file"), str) and not re.match(r"^(SAI|PRIV):[^/]", x["file"]):
+        e.append("file 须为 SAI:路径 或 PRIV:路径")
+    if x.get("repo") is not None and x.get("repo") not in ("SAI", "PRIV"):
+        e.append("repo 须为 SAI 或 PRIV")
+    for f in ("regex", "subject"):
+        if isinstance(x.get(f), str):
+            try:
+                re.compile(x[f])
+            except re.error as ex:
+                e.append(f"{f} 不是合法正则：{ex}")
+    return e
+
+
 def fmt_errors(q):
     """题库格式加严（S13）：判据非空、input／history 类型对。"""
     e, s = [], lambda v: isinstance(v, str) and v.strip()
@@ -195,8 +229,10 @@ def fmt_errors(q):
                     e.append("真跑题 fixture.files 须为非空路径列表")
                 if not (isinstance(fx.get("replies"), list) and all(isinstance(x, dict) and s(x.get("when")) and s(x.get("say")) for x in fx["replies"])):
                     e.append("真跑题 fixture.replies 须为列表，每项含非空 when、say")
-                if not (isinstance(fx.get("checks"), list) and fx["checks"] and all(s(x) for x in fx["checks"])):
+                if not (isinstance(fx.get("checks"), list) and fx["checks"]):
                     e.append("真跑题 fixture.checks 须为非空列表")
+                else:
+                    e += [f"真跑题 fixture.checks 第 {i} 项：{m}" for i, x in enumerate(fx["checks"], 1) for m in check_errors(x)]
                 if not (isinstance(fx.get("timeout"), int) and fx["timeout"] > 0):
                     e.append("真跑题 fixture.timeout 须为正整数（秒）")
     h = q.get("history")

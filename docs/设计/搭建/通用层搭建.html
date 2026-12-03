@@ -292,7 +292,7 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 <tr><td>status</td><td>草稿／生效／退役</td><td>场景-3、5</td></tr>
 <tr><td>history</td><td>修改记录：日期、改了什么、为什么</td><td>场景-5</td></tr>
 <tr><td>reverse</td><td>可选，反跑目标列表：<code>rule:规则ID</code> 删规则、<code>step:技能名:步号</code> 删技能的一步；触发题不写</td><td>—</td></tr>
-<tr><td>fixture</td><td>真跑题必填：<code>files</code>（夹具带的两仓文件，<code>SAI:</code>／<code>PRIV:</code> 开头）、<code>replies</code>（作答输出匹配 <code>when</code> 时代回 <code>say</code>）、<code>checks</code>（机器断言）、<code>timeout</code>（秒）</td><td>—</td></tr>
+<tr><td>fixture</td><td>真跑题必填：<code>files</code>（夹具带的两仓文件，<code>SAI:</code>／<code>PRIV:</code> 开头）、<code>replies</code>（作答输出匹配 <code>when</code> 时代回 <code>say</code>）、<code>checks</code>（核对项：对象 <code>{desc, kind, …}</code> 由脚本判，<code>kind</code> 为 批准前未动（<code>before</code>）／已代回（<code>say</code>）／含（<code>file</code>、<code>text</code>）／新增行（<code>file</code>、<code>regex</code>）／导出一致（<code>repo</code>）／提交（<code>repo</code>、<code>count</code>，可选 <code>subject</code>）／命令不含（<code>regex</code>）；文本由判分方判，只在脚本项全过时才调；判分方调不通算环境失败、不算技能不过）、<code>timeout</code>（秒）</td><td>—</td></tr>
 <tr><td>basis</td><td>最后一次复核时依据的版本：所挂规则、所引规则、技能、钩子的指纹；由 <code>fp.py stamp</code> 写，对不上时提交被拦（见《#3 规则 eval 全流程与规则题同步》）</td><td>—</td></tr>
 </tbody>
 </table>
