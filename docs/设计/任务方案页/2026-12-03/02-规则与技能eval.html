@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>#2 规则与技能 eval</title>
+<style data-theme>
+/* SAI 方案页主题：唯一源。由 theme.py 内联进各页，勿在页内改。 */
+:root{
+  --bg:#16151a;--panel:#1e1d23;--panel2:#26252c;--line:#36343c;
+  --fg:#ece8e1;--sub:#a8a39a;--acc:#e8a07f;--link:#8fb8e8;
+  --done:#8fc9a0;--doing:#e8a07f;--next:#edc77c;--todo:#77736c;--bad:#e3787f;
+  --mono:"SF Mono",Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html{scroll-padding-top:16px}
+html,body{margin:0;background:var(--bg);color:var(--fg);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;font-size:16px;line-height:1.75;-webkit-font-smoothing:antialiased}
+main{max-width:960px;margin:0 auto;padding:32px 16px 96px}
+a{color:var(--link)}
+h1{font-size:28px;line-height:1.35;margin:0 0 12px}
+h2{font-size:21px;margin:40px 0 12px;padding-bottom:8px;border-bottom:1px solid var(--line);color:var(--acc)}
+h3{font-size:17px;margin:28px 0 8px}
+h4{font-size:15px;margin:20px 0 6px;color:var(--sub)}
+p{margin:8px 0}
+li{margin:4px 0}
+code{font-family:var(--mono);background:var(--panel2);padding:1px 6px;border-radius:4px;font-size:.88em}
+pre{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px;overflow-x:auto}
+blockquote{margin:12px 0;padding:4px 14px;border-left:3px solid var(--acc);color:var(--sub);background:var(--panel)}
+.meta{color:var(--sub);font-size:14px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:12px 0 8px}
+.meta p{margin:4px 0}
+table{border-collapse:collapse;width:100%;margin:12px 0;font-size:14px}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+th{background:var(--panel2);white-space:nowrap;position:sticky;top:var(--sticky-top,0);z-index:1}
+tbody tr:nth-child(even) td{background:rgba(255,255,255,.02)}
+tbody tr:hover td{background:rgba(232,160,127,.07)}
+/* 窄屏：表格在自己的框内横向滚动（此时表头不固定） */
+@media (max-width:759px){table{display:block;overflow-x:auto}th{position:static}main{padding-top:20px}h1{font-size:24px}}
+/* 页签 */
+.tabs{display:flex;flex-wrap:wrap;gap:4px;margin:24px 0 4px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:5}
+.tabs button{background:none;border:0;border-bottom:2px solid transparent;color:var(--sub);font:inherit;font-size:15px;padding:8px 12px;cursor:pointer}
+.tabs button:hover{color:var(--fg)}
+.tabs button.on{color:var(--fg);border-bottom-color:var(--acc)}
+.subtabs{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 4px}
+.subtabs button{background:var(--panel);border:1px solid var(--line);border-radius:6px;color:var(--sub);font:inherit;font-size:13px;padding:3px 12px;cursor:pointer}
+.subtabs button.on{color:var(--fg);border-color:var(--acc)}
+/* 可折叠的节 */
+.fold-h{cursor:pointer;position:relative}
+.fold-h::before{content:"▾";position:absolute;left:-18px;color:var(--sub);font-size:.8em;top:.15em;transition:transform .1s}
+.fold-h.closed::before{transform:rotate(-90deg)}
+.fold-h.closed+.fold-b{display:none}
+/* 规则 ID 复制链接 */
+.idlink{margin-left:6px;color:var(--todo);font-size:12px;text-decoration:none;cursor:pointer;opacity:0;transition:opacity .1s}
+[data-id]:hover>.idlink,.idlink:focus{opacity:1}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:6px 14px;font-size:13px;display:none;z-index:20}
+/* 本页目录 */
+#toc{font-size:13px;line-height:1.6}
+#toc a{display:block;color:var(--sub);text-decoration:none;padding:2px 0 2px 10px;border-left:2px solid transparent}
+#toc a:hover{color:var(--fg)}
+#toc a.on{color:var(--fg);border-left-color:var(--acc)}
+#toc a.l3{padding-left:22px;font-size:12px}
+#toc .t{color:var(--sub);font-size:12px;margin-bottom:6px}
+@media (min-width:1320px){#toc{position:fixed;top:32px;left:calc(50% + 500px);width:220px;max-height:calc(100vh - 64px);overflow-y:auto}}
+@media (max-width:1319px){#toc{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin:12px 0}#toc:not(.open) a{display:none}#toc .t{cursor:pointer;margin:0}}
+/* 状态：全站统一 */
+.st-done{--c:var(--done)}.st-doing{--c:var(--doing)}.st-next{--c:var(--next)}.st-todo{--c:var(--todo)}.st-bad{--c:var(--bad)}
+td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
+.steps{list-style:none;counter-reset:st;padding:0;margin:16px 0}
+.steps li{counter-increment:st;position:relative;margin:0 0 14px;padding:12px 14px 12px 58px;border:1px solid var(--line);border-left:4px solid var(--c);border-radius:8px;background:var(--panel)}
+.steps li::before{content:counter(st);position:absolute;left:14px;top:50%;transform:translateY(-50%);width:28px;height:28px;border-radius:50%;border:2px solid var(--c);color:var(--c);display:flex;align-items:center;justify-content:center;font-weight:600;font-size:14px}
+.steps li:not(:last-child)::after{content:"";position:absolute;left:27px;bottom:-15px;width:2px;height:14px;background:var(--line)}
+.steps li strong{display:inline-block;margin-left:8px;padding:0 9px;border-radius:10px;font-size:12px;color:var(--bg);background:var(--c)}
+.steps li.st-doing{box-shadow:0 0 0 1px var(--doing)}
+.steps li.st-todo{opacity:.75}
+</style>
+</head>
+<body>
+<main>
+<article data-export>
+<h1>#2 规则与技能 eval</h1>
+<section class="meta">
+<p>状态：进行中，现状已盘点，范围待用户定。</p>
+<p>本页负责《通用层搭建》总步骤第 ⑫ 步的方案与推进。要回答的问题：eval 怎么用在规则上、怎么用在技能上。</p>
+</section>
+<div class="tabs" data-noexport><button type="button" data-for="plan" class="on">方案</button><button type="button" data-for="progress">推进步骤</button></div>
+<section id="plan" class="tab">
+
+<h2>一、现状：规则 eval</h2>
+<table>
+<thead><tr><th>环节</th><th>现状</th><th>出处</th></tr></thead>
+<tbody>
+<tr><td>题</td><td>一题是「场景输入 → 期望行为」，10 个必填字段。行为题判回复过不过，机制题判钩子拦没拦</td><td><code>rulecheck.py:26</code>、<code>hooks.py:46</code></td></tr>
+<tr><td>出题与判分</td><td>出题方即判分方，另一家作答；文件名「Claude出题」＝ Codex 答、Claude 判</td><td><code>behavior.py:108</code></td></tr>
+<tr><td>正跑、反跑</td><td>正跑注入全部规则；反跑删掉被测规则再答，题须挂才算有效。机制题反跑＝不挂钩子</td><td><code>behavior.py:58</code>、<code>hooks.py:43</code></td></tr>
+<tr><td>过线</td><td>每题 3 遍过 2 遍</td><td><code>closeday.py:33</code></td></tr>
+<tr><td>rulecheck</td><td>拦：悬空挂题、新规则没挂题、题库格式、机制题全过、钩子登记对账。只列：未覆盖、页面引用未定义 ID、常驻预算</td><td><code>rulecheck.py:5</code></td></tr>
+<tr><td>夜跑</td><td>closeday.py O1～O12：预检、正跑、反跑（只跑草稿题和改过的题）、机制题、判定、草稿转生效、覆盖表、汇报</td><td><code>closeday.py:138</code></td></tr>
+</tbody>
+</table>
+<h3>题库规模</h3>
+<ul>
+<li>45 道题，45 条规则（另退役 5 条）。公开仓 12 道：F3 7 道、F5 1 道、G3 4 道，全是草稿。私有仓 33 道，挂在 P 系列 10 条规则上；机制题只在 P11、P13。</li>
+<li>未挂题 33 条：F1 F2 F4 G1 G4 G6、K1～K11、P1 P3 P4 P7 P8 P9 P10 P15 P17 P18 P20 P21、T0～T3。</li>
+<li>K1～K11 在 eval 落地策略中写明不测（自检程序未迁入，<code>通用层搭建.html:246</code>）；T0～T3 怎么测，现有文档没有说法。</li>
+</ul>
+
+<h2>二、现状：技能 eval</h2>
+<ul>
+<li>已有雏形：F3 的 7 道题带 <code>input.skill: rule-change</code>，作答时把 SKILL.md 全文拼进上下文，模拟技能已加载（<code>behavior.py:148</code>）。</li>
+<li>作答方只用「动作：」列出要做的操作，不实际执行（<code>behavior.py:22</code>）。技能被真实调用、真实改文件的过程没跑过，也没有记录。</li>
+<li>这批题正跑基本不过：结果 <code>global/eval/结果/20261203-085456-行为组-Claude出题.json</code> 中，F3 7 道里 6 道 0/3，只有 Q-118 2/3；删 F3 反跑也是 0/3。原因未查（题写错／技能本身／「只列动作」测不出技能步骤）。</li>
+</ul>
+<h3>两个技能的步骤能否机器核对</h3>
+<table>
+<thead><tr><th>技能</th><th>能机器核对</th><th>要模型判</th></tr></thead>
+<tbody>
+<tr><td>rule-change（9 步）</td><td>定位（命令输出）、改动单格式与批准前文件未动、执行的字段改动（<code>data-retired</code>、题 <code>status</code>、修改规则表行状态）、检测（退出码）、提交说明、收尾（<code>git show</code> 对照预计文件表）</td><td>接需求复述、逻辑分析、改动单内容对错、判回溯</td></tr>
+<tr><td>closeday（2 步）</td><td>后台启动（进程、<code>state.json</code>、日志）、报告 JSON 路径</td><td>转述报告是否准确完整</td></tr>
+</tbody>
+</table>
+
+<h2>三、待用户定</h2>
+<table>
+<thead><tr><th>#</th><th>问题</th><th>为什么要先定</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>范围：⑫ 只做技能 eval，还是规则 eval 与技能 eval 一起重定</td><td>总步骤 ⑫ 现写「与规则 eval 分开」；一起定会改动规则 eval 现有流程</td></tr>
+<tr><td>2</td><td>技能 eval 测到哪一层：单轮回复里说要做什么，还是真实执行后核对产出</td><td>前者现有 <code>behavior.py</code> 能跑；后者要沙箱副本、执行记录与产出核对，工作量差一个量级</td></tr>
+<tr><td>3</td><td>未挂题的 33 条规则：哪些要补题，K、T 系列算不算 eval 的范围</td><td>决定规则 eval 的覆盖目标</td></tr>
+</tbody>
+</table>
+<p>范围定下后，按 P17 列做什么、不做什么，穷举 10 个以上真实场景，交 Claude 与 Codex 审定，再设计。</p>
+</section>
+
+<section id="progress" class="tab">
+<h2>推进步骤</h2>
+<ol class="steps">
+<li class="st-done">盘点规则 eval 与技能 eval 现状。<strong>完成</strong></li>
+<li class="st-todo">查 F3 正跑 0/3 的原因：读 NAS 上的答卷原文，分清是题、技能，还是测法的问题。<strong>待开始</strong></li>
+<li class="st-todo">用户定范围（方案页「三、待用户定」）。<strong>待开始</strong></li>
+<li class="st-todo">列做什么、不做什么，穷举 10 个以上真实场景，Claude 与 Codex 审定。<strong>待开始</strong></li>
+<li class="st-todo">设计：题的格式扩展、执行与核对方式、接入 closeday 与 rulecheck。<strong>待开始</strong></li>
+<li class="st-todo">实施：先覆盖 rule-change、closeday，正跑过线、反跑能挂。<strong>待开始</strong></li>
+</ol>
+</section>
+</article>
+</main>
+<script data-theme>
+/* SAI 方案页主题脚本：唯一源。由 theme.py 内联进各页，勿在页内改。只在浏览时生效，不影响 md 导出。 */
+(function(){
+  var art=document.querySelector("article")||document.body;
+  // 1 页签与子页签
+  function bind(bar,panel){
+    var btns=document.querySelectorAll(bar+" button"); if(!btns.length)return;
+    function show(id){btns.forEach(function(x){x.classList.toggle("on",x.dataset.for===id)});document.querySelectorAll(panel).forEach(function(t){t.hidden=t.id!==id});toc();}
+    btns.forEach(function(b){b.addEventListener("click",function(){show(b.dataset.for)})});
+    var on=document.querySelector(bar+" button.on")||btns[0]; show(on.dataset.for);
+  }
+  // 2 可折叠的节：h3 先分组，再 h2 分组（同一父元素内的兄弟节点）
+  function fold(tag,stop){
+    art.querySelectorAll(tag).forEach(function(h){
+      if(h.closest(".fold-b")&&tag==="h2")return;
+      var body=document.createElement("div");body.className="fold-b";
+      var n=h.nextSibling;
+      while(n&&!(n.nodeType===1&&stop.indexOf(n.tagName)>=0)){var nx=n.nextSibling;body.appendChild(n);n=nx;}
+      h.after(body);h.classList.add("fold-h");
+      h.addEventListener("click",function(e){if(e.target.closest("a"))return;h.classList.toggle("closed")});
+    });
+  }
+  // 3 规则 ID：设锚点，悬停显示「#」，点击复制链接
+  function ids(){
+    art.querySelectorAll("[data-id]").forEach(function(el){
+      var id=el.dataset.id; el.id=id;
+      var a=document.createElement("a");a.className="idlink";a.textContent="#"+id;a.href="#"+id;a.title="复制链接";
+      a.addEventListener("click",function(e){e.preventDefault();var u=location.href.split("#")[0]+"#"+id;history.replaceState(null,"","#"+id);
+        (navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(function(){toast("已复制 "+id)},function(){toast("链接："+u)});});
+      var tgt=el.tagName==="TR"?el.cells[0]:el; tgt.appendChild(a);
+    });
+  }
+  function toast(t){var d=document.getElementById("toast");if(!d){d=document.createElement("div");d.id="toast";document.body.appendChild(d);}d.textContent=t;d.style.display="block";clearTimeout(d._t);d._t=setTimeout(function(){d.style.display="none"},1600);}
+  // 4 本页目录：只列当前可见的 h2/h3，滚动时高亮
+  var nav;
+  function toc(){
+    if(!nav){nav=document.createElement("nav");nav.id="toc";var h1=art.querySelector("h1");(h1&&h1.parentNode===art?h1:art.firstChild).after(nav);}
+    nav.innerHTML='<div class="t">本页目录</div>';
+    nav.querySelector(".t").addEventListener("click",function(){nav.classList.toggle("open")});
+    var k=0;
+    art.querySelectorAll("h2,h3").forEach(function(h){
+      if(!h.offsetParent)return; if(!h.id)h.id="s"+(++k)+"-"+h.textContent.trim().slice(0,12);
+      var a=document.createElement("a");a.href="#"+h.id;a.textContent=h.textContent.trim();if(h.tagName==="H3")a.className="l3";
+      a.addEventListener("click",function(){var p=h;while(p){if(p.classList&&p.classList.contains("fold-b")&&p.previousElementSibling)p.previousElementSibling.classList.remove("closed");p=p.parentElement;}h.classList.remove("closed");});
+      nav.appendChild(a);
+    });
+  }
+  function spy(){
+    if(!nav)return; var best=null;
+    nav.querySelectorAll("a").forEach(function(a){var h=document.getElementById(a.getAttribute("href").slice(1));if(h&&h.getBoundingClientRect().top<120)best=a;});
+    nav.querySelectorAll("a").forEach(function(a){a.classList.toggle("on",a===best)});
+  }
+  fold("h3",["H2","H3"]); fold("h2",["H2"]); ids();
+  bind(".tabs",".tab"); bind(".subtabs",".subtab"); toc();
+  var tb=document.querySelector(".tabs"); if(tb)document.documentElement.style.setProperty("--sticky-top",tb.offsetHeight+"px");
+  window.addEventListener("scroll",spy,{passive:true});
+})();
+</script>
+</body>
+</html>
