@@ -78,7 +78,7 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 <article data-export>
 <h1>#3 规则 eval 全流程与规则题同步</h1>
 <section class="meta">
-<p>状态：进行中，框架已确认；切片 1 代码与题迁移完成，rule-change 改动单待批准。</p>
+<p>状态：进行中，切片 1 已提交；F2、F3、rule-change 三行「待验证」，当场跑不过的 3 道题待用户定。</p>
 <p>本页负责《通用层搭建》总步骤第 ㉑ 步的方案与推进。要回答的问题：规则 eval 从改规则到夜跑、回流的每一环是否闭合；规则改了，题怎样跟着刷新并当场验证。定下的流程与指纹做法，⑫ 技能 eval 复用。</p>
 </section>
 <div class="tabs" data-noexport><button type="button" data-for="plan" class="on">方案</button><button type="button" data-for="progress">推进步骤</button></div>
@@ -204,9 +204,10 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 <tr><td>22</td><td>覆盖表</td><td>只挂草稿题也算覆盖；机制题没有草稿转生效的路径</td><td>覆盖表显得已覆盖，其实没有一道生效题</td><td><code>rulecheck.py:72</code>、<code>closeday.py:374</code></td><td>Codex</td><td>确认</td></tr>
 <tr><td>23</td><td>结果追溯</td><td>结果不记规则指纹、题版本、提交号、判分型号；Claude 作答型号只写「本机缺省」</td><td>分不清某次结果跑的是哪一版：Q-118 13:56 跑出 0/3，改题提交在 14:03</td><td><code>behavior.py:96、168-170</code></td><td>Claude</td><td>确认</td></tr>
 <tr><td>24</td><td>结果追溯</td><td>closeday 只提交报告，不提交结果 JSON</td><td>公开仓 13 个、私有仓至少 10 个结果文件没有入库</td><td><code>closeday.py:563-566</code></td><td>Claude</td><td>确认</td></tr>
+<tr><td>25</td><td>结果追溯</td><td>归档目录按秒命名，同一秒并发跑会撞名；归档可写探测用固定文件名，并发时在 SMB 上互相锁住（探测文件名已改为按进程区分）</td><td>正跑、反跑并发时后启动的进程报错退出，或整批报「归档目录不可写」</td><td><code>hooks.py:24</code>、<code>behavior.py</code> 归档目录 mkdir</td><td>切片 1 当场跑时发现</td><td>确认</td></tr>
 </tbody>
 </table>
-<p>按环节归类：规则↔题 1～6；提交前检测 7～10；夜跑执行 11～15；判定 16～19；覆盖表 20～22；结果追溯 23～24。</p>
+<p>按环节归类：规则↔题 1～6；提交前检测 7～10；夜跑执行 11～15；判定 16～19；覆盖表 20～22；结果追溯 23～25。</p>
 
 <h2>三、范围（已定）</h2>
 <table>
@@ -324,7 +325,7 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 <li class="st-done">用户定范围（方案页「三、范围」）。<strong>完成</strong></li>
 <li class="st-done">穷举 10 个以上真实场景，Claude 与 Codex 审定。<strong>完成：32 个</strong></li>
 <li class="st-doing">设计：指纹格式与计算范围、rule-change 新增步骤、各缺口修法、rulecheck 与 closeday 改动。<strong>完成：框架已确认</strong></li>
-<li class="st-doing">切片 1：fp.py、basis、rulecheck 拦 basis 不符、45 题迁移、rule-change 新第 6 步。<strong>进行中：代码与迁移完成（38 道写 basis，6 道按现行规则改写，7 道退役跳过）；F2、F3、rule-change 改动单待批准</strong></li>
+<li class="st-doing">切片 1：fp.py、basis、rulecheck 拦 basis 不符、45 题迁移、rule-change 新第 6 步。<strong>进行中：代码、迁移、rule-change 改动已提交；当场跑正跑 6/9 过、反跑删 F3 后 5/8 仍过，三行标「待验证」，不过的题待用户定</strong></li>
 <li class="st-todo">切片 2：提交前检测其余（S5、S6、S8、S12、S13）。<strong>待开始</strong></li>
 <li class="st-todo">切片 3：夜跑执行与判定（S14～S24）。<strong>待开始</strong></li>
 <li class="st-todo">切片 4：结果追溯与覆盖（S25～S27）、出题规范（S28）。<strong>待开始</strong></li>
