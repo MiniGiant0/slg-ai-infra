@@ -407,6 +407,8 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 <tr><td>P12</td><td>顺带问题「登记到步骤列表末尾」改为「登记到项目总步骤末尾（标待开始，不插进当前任务的推进步骤）」；改题 Q-207、Q-220</td><td>用户回复2 选「不加 todolist」做法；用户「closeday 是一个独立任务，你不要在一个任务中间插入进来」；rule-change 改动单用户回复1 批准</td><td>待验证</td></tr>
 <tr><td>P13</td><td>补「下一步不属于交我定的事时，按 P2 交叉裁决选定后照此继续，不列给我选」；改题 Q-103</td><td>用户「表达的是还是出下一步，除了下一步之后由p2的交叉逻辑来决策下一步选择谁」；rule-change 改动单用户回复1 批准</td><td>待验证</td></tr>
 <tr><td>P2</td><td>补「四类事项不交叉裁决，也不征询另一家模型，你分析、给建议后直接交我定」；改题 Q-213、Q-214</td><td>用户「不能，这4类事项只能我来处理」；rule-change 改动单用户回复1 批准</td><td>待验证</td></tr>
+<tr><td>技能 rule-change</td><td>源 HTML 加 <code>sai-skill-deps</code>：<code>.githooks/pre-commit</code>、<code>export_md.py</code>、<code>fp.py</code>、<code>hooks.py</code>（导出到 SKILL.md，进技能指纹与 closeday 快照）；正文引用的 F1、F3 记进题的 basis.deps；步骤正文不变；复核并重打 Q-113～Q-119、Q-212、Q-225、Q-226 指纹</td><td>《#2 规则与技能 eval》设计框架第 2 块用户确认；rule-change 改动单用户回复1 批准</td><td>待验证</td></tr>
+<tr><td>技能 closeday</td><td>源 HTML 加 <code>sai-skill-deps</code>：<code>closeday.py</code>（导出到 SKILL.md，进技能指纹与 closeday 快照）；正文引用的 F3 记进题的 basis.deps；步骤正文不变；复核并重打 Q-223、Q-224 指纹</td><td>《#2 规则与技能 eval》设计框架第 2 块用户确认；rule-change 改动单用户回复1 批准</td><td>待验证</td></tr>
 </tbody>
 </table>
 </section>

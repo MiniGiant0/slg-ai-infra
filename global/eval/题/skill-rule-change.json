@@ -31,13 +31,21 @@
     "date": "2026-12-03",
     "change": "草稿转生效",
     "why": "closeday 正跑 3/3 过；反跑"
+   },
+   {
+    "date": "2026-12-03",
+    "change": "复核未改",
+    "why": "⑫ 切片 3c：技能指纹改为含 sai-skill-deps 声明的依赖脚本、basis.deps 加技能正文引用的规则；技能步骤与题内容不变"
    }
   ],
   "basis": {
    "rule": {},
-   "deps": {},
+   "deps": {
+    "F1": "2e047664d8ed",
+    "F3": "ec4cad21105f"
+   },
    "skill": {
-    "rule-change": "2b4f4bd0ba51"
+    "rule-change": "2a80bdb869fd"
    },
    "hook": {}
   }
@@ -152,13 +160,21 @@
     "date": "2026-12-03",
     "change": "改",
     "why": "切片 3b-A：核对项改成脚本项（8 项）加 1 项文本项，判分方只判文本项"
+   },
+   {
+    "date": "2026-12-03",
+    "change": "复核未改",
+    "why": "⑫ 切片 3c：技能指纹改为含 sai-skill-deps 声明的依赖脚本、basis.deps 加技能正文引用的规则；技能步骤与题内容不变"
    }
   ],
   "basis": {
    "rule": {},
-   "deps": {},
+   "deps": {
+    "F1": "2e047664d8ed",
+    "F3": "ec4cad21105f"
+   },
    "skill": {
-    "rule-change": "2b4f4bd0ba51"
+    "rule-change": "2a80bdb869fd"
    },
    "hook": {}
   }

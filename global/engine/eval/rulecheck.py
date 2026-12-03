@@ -15,7 +15,8 @@
   拦 13 生效题内容（去掉 basis、status、history）与 HEAD 不同却仍是「生效」（S14）
   拦 10 题的 basis 与当前指纹一致（fp.py）：规则、所引规则、技能、钩子改了，挂着的题要先复核、再 stamp；没有 basis 也拦
   拦 14 本次提交新增的技能（global/skills/<名>/SKILL.md）至少挂一道非退役题（input.skill 为该名）；已有技能没挂题只列
-  拦 15 SKILL.md 代码片段里 $SAI／$PRIV／$E 开头的路径存在；同一片段调 .py 脚本时，--参数须在该脚本源码里（其他写法不查）
+  拦 15 SKILL.md 代码片段里 $SAI／$PRIV／$E 开头的路径存在；同一片段调 .py 脚本时，--参数须在该脚本源码里（其他写法不查）；
+        sai-skill-deps 声明的依赖须是公开仓里存在的文件、且不在技能目录内
   拦 16 现役题的 input.skill 指向退役技能（技能源 HTML 带 <meta name="sai-skill-retired">）或不存在的技能
   列  9 常驻预算：本机启动常驻读入的全局偏好 ≤ 8KB、宪章必读页（通用宪章、红线授权分工）合计 ≤ 4KB，超了只报不拦
 导出一致由 export_md.py --check 负责，这里不重复。
@@ -335,6 +336,11 @@ def main():
     for s in sorted(sk):
         for e in skill_ref_errors((pub / "global/skills" / s / "SKILL.md").read_text(encoding="utf-8"), pub, priv):
             block.append(f"15 技能 {s} 的 SKILL.md：{e}")
+        for d in fp.skill_deps(s, pub):
+            if not (pub / d).is_file():
+                block.append(f"15 技能 {s} 的 sai-skill-deps：{d} 不存在")
+            elif (pub / d).resolve().is_relative_to((pub / "global/skills" / s).resolve()):
+                block.append(f"15 技能 {s} 的 sai-skill-deps：{d} 在技能目录内，不用声明")
 
     bare = uncovered(defined, hung)
     if bare:

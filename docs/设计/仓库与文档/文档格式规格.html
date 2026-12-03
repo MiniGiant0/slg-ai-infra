@@ -117,7 +117,7 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 <table>
 <thead><tr><th>模式</th><th>是什么</th><th>例子</th><th>怎么追溯</th></tr></thead>
 <tbody>
-<tr><td>导出</td><td>同一份内容换格式，脚本一一对应、结果确定</td><td>规格 md、README、将来的 SKILL.md、CLAUDE.md</td><td>导出物第一行写明源 HTML；SKILL.md 第一行是 frontmatter（name、description，取自 <code>&lt;meta name="sai-skill-description"&gt;</code>），生成物声明紧随其后</td></tr>
+<tr><td>导出</td><td>同一份内容换格式，脚本一一对应、结果确定</td><td>规格 md、README、将来的 SKILL.md、CLAUDE.md</td><td>导出物第一行写明源 HTML；SKILL.md 第一行是 frontmatter（name、description，取自 <code>&lt;meta name="sai-skill-description"&gt;</code>），生成物声明紧随其后；技能源 HTML 可加 <code>&lt;meta name="sai-skill-deps"&gt;</code> 列技能目录外的依赖脚本（公开仓相对路径，空格分隔），导出为生成物声明下一行的 <code>&lt;!-- sai-skill-deps: … --&gt;</code>，技能指纹与 closeday 快照都读它</td></tr>
 <tr><td>执行生成</td><td>任务执行后产出或修改的工程文件，有自己的生命周期；不是某一页 HTML 的另一种格式</td><td>对策.json、钩子代码、任务卡</td><td>每个条目记来源规则 ID 与任务 ID</td></tr>
 </tbody>
 </table>

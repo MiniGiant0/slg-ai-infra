@@ -9,8 +9,10 @@
 
 指纹（sha256 取前 12 位）：
   规则条目  data-id 元素的完整正文：去注释、去标签、解码实体、空白折叠；改样式、锚点、注释不变
-  依赖      条目正文引用的其他规则 ID，取传递闭包（防环），各记条目指纹
-  技能      global/skills/<名>/ 下全部文件（相对路径＋内容）按路径排序合并
+  依赖      条目正文引用的其他规则 ID，取传递闭包（防环），各记条目指纹；带 input.skill 的题另加该技能 SKILL.md
+            正文引用的规则 ID 及其闭包（S26）
+  技能      global/skills/<名>/ 下全部文件，加 SKILL.md 里 sai-skill-deps 声明的目录外依赖（公开仓相对路径），
+            相对路径＋内容按路径排序合并（S33）
   钩子      hooks/run.py、被测钩子脚本、登记配置 user-hooks.json、钩子目录里未登记为钩子的共用模块，合并
   题        题 JSON 去掉 basis、status、history 后规范化（qfp）
 题的 basis：{"rule":{ID:指纹}, "deps":{ID:指纹}, "skill":{名:指纹}, "hook":{名:指纹}}，记最后一次复核时依据的版本。
@@ -93,10 +95,33 @@ def files_fp(paths, base: Path):
     return d.hexdigest()[:12]
 
 
+DEPS = re.compile(r"^<!-- sai-skill-deps: (.*?) -->$", re.M)
+
+
+def skill_deps(name, public=PUBLIC):
+    """SKILL.md 里声明的目录外依赖（公开仓相对路径）；源头是技能源 HTML 的 sai-skill-deps，导出时写进 SKILL.md。"""
+    f = public / "global/skills" / name / "SKILL.md"
+    m = DEPS.search(f.read_text(encoding="utf-8")) if f.is_file() else None
+    return m.group(1).split() if m else []
+
+
 def skill_fp(name, public=PUBLIC):
     root = public / "global/skills" / name
     fs = [p for p in root.rglob("*") if p.is_file() and "__pycache__" not in p.parts]
-    return files_fp(fs, root) if fs else None
+    if not fs:
+        return None
+    d = hashlib.sha256()
+    deps = [(f"deps/{r}", public / r) for r in skill_deps(name, public)]
+    for rel, p in sorted([(str(p.relative_to(root)), p) for p in fs] + deps):
+        d.update(rel.encode() + b"\0" + (p.read_bytes() if p.is_file() else b"<missing>") + b"\0")
+    return d.hexdigest()[:12]
+
+
+def skill_rule_refs(name, rules):
+    """技能 SKILL.md 正文引用的规则 ID（只取两仓已定义的）。"""
+    f = rules.public / "global/skills" / name / "SKILL.md"
+    t = f.read_text(encoding="utf-8") if f.is_file() else ""
+    return sorted({x for x in ID.findall(t) if x in rules.body})
 
 
 def hook_fp(name, public=PUBLIC):
@@ -131,8 +156,9 @@ def rules_of(q):
 
 def current(q, rules: Rules):
     rs = rules_of(q)
-    deps = sorted({d for r in rs for d in rules.deps(r)} - set(rs))
     inp = q.get("input") or {}
+    refs = {r for s in skills_of(q) for r in skill_rule_refs(s, rules)}
+    deps = sorted(({d for r in rs for d in rules.deps(r)} | refs | {d for r in refs for d in rules.deps(r)}) - set(rs))
     b = {"rule": {r: rules.fp(r) for r in rs}, "deps": {d: rules.fp(d) for d in deps}, "skill": {}, "hook": {}}
     if inp.get("skill"):
         b["skill"][inp["skill"]] = skill_fp(inp["skill"], rules.public)

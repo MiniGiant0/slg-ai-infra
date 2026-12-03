@@ -26,13 +26,20 @@
     "date": "2026-12-03",
     "change": "草稿转生效",
     "why": "closeday 正跑 3/3 过；反跑"
+   },
+   {
+    "date": "2026-12-03",
+    "change": "复核未改",
+    "why": "⑫ 切片 3c：技能指纹改为含 sai-skill-deps 声明的依赖脚本、basis.deps 加技能正文引用的规则；技能步骤与题内容不变"
    }
   ],
   "basis": {
    "rule": {},
-   "deps": {},
+   "deps": {
+    "F3": "ec4cad21105f"
+   },
    "skill": {
-    "closeday": "4130b784bda3"
+    "closeday": "11ea5848bf4f"
    },
    "hook": {}
   }
@@ -64,13 +71,20 @@
     "date": "2026-12-03",
     "change": "草稿转生效",
     "why": "closeday 正跑 3/3 过；反跑"
+   },
+   {
+    "date": "2026-12-03",
+    "change": "复核未改",
+    "why": "⑫ 切片 3c：技能指纹改为含 sai-skill-deps 声明的依赖脚本、basis.deps 加技能正文引用的规则；技能步骤与题内容不变"
    }
   ],
   "basis": {
    "rule": {},
-   "deps": {},
+   "deps": {
+    "F3": "ec4cad21105f"
+   },
    "skill": {
-    "closeday": "4130b784bda3"
+    "closeday": "11ea5848bf4f"
    },
    "hook": {}
   }

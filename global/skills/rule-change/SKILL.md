@@ -4,6 +4,7 @@ description: "改规则：用户说「rule-change ＋要改的规则」时使用
 ---
 
 <!-- 生成物：由 docs/设计/技能/rule-change.html 导出，勿手改。改源 HTML 后运行 python3 -I global/engine/docs/export_md.py -->
+<!-- sai-skill-deps: .githooks/pre-commit global/engine/docs/export_md.py global/engine/eval/fp.py global/engine/eval/hooks.py -->
 
 # rule-change：改规则
 

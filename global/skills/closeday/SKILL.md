@@ -4,6 +4,7 @@ description: "前一天的验收与汇报：用户说「closeday」时使用。�
 ---
 
 <!-- 生成物：由 docs/设计/技能/closeday.html 导出，勿手改。改源 HTML 后运行 python3 -I global/engine/docs/export_md.py -->
+<!-- sai-skill-deps: global/engine/eval/closeday.py -->
 
 # closeday：前一天的验收与汇报
 

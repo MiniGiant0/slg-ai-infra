@@ -5,6 +5,8 @@
 - 工具定死位置的例外：源 HTML 用 <meta name="sai-export" content="<仓库内相对路径>"> 声明目标，不再生成映射路径。
 - 只导出 <article data-export> 内的内容；带 data-noexport 的元素整块跳过。
 - 导出区只允许简单标签（见 BLOCK / INLINE）；遇到其他标签（svg、script、button 等）报错，不静默丢弃。
+- 技能源 HTML 可加 <meta name="sai-skill-deps" content="公开仓相对路径 …">（空格分隔）列技能目录外的依赖脚本，
+  导出到 SKILL.md 生成物声明的下一行 <!-- sai-skill-deps: … -->；技能指纹（fp.py）与 closeday 快照都读这一行。
 - 导出的 md 第一行是生成物声明；--check 时重新导出比对，并拦下没有声明的手写 md。
 - 导出时删除「有生成物声明、但源 HTML 已不存在」的旧 md；--check 时只报不删。
 
@@ -48,6 +50,7 @@ class Tree(HTMLParser):
         self.cur = self.root
         self.meta_export = None
         self.skill_desc = None
+        self.skill_deps = None
 
     def handle_starttag(self, tag, attrs):
         a = dict(attrs)
@@ -55,6 +58,8 @@ class Tree(HTMLParser):
             self.meta_export = a.get("content")
         if tag == "meta" and a.get("name") == "sai-skill-description":
             self.skill_desc = a.get("content")
+        if tag == "meta" and a.get("name") == "sai-skill-deps":
+            self.skill_deps = " ".join((a.get("content") or "").split())
         n = Node(tag, attrs, self.cur)
         self.cur.children.append(n)
         if tag not in VOID:
@@ -245,12 +250,15 @@ def export_one(repo: Path, html_path: Path) -> tuple[Path, str] | None:
         raise ExportError(f"{rel_src}: 导出目标不在仓库内")
     body = "\n\n".join(b for b in blocks(art, rel_src) if b.strip())
     front = ""
+    if p.skill_deps is not None and target.name != "SKILL.md":
+        raise ExportError(f"{rel_src}: sai-skill-deps 只用于导出 SKILL.md 的技能源 HTML")
     if target.name == "SKILL.md":
         # 技能文件第一行必须是 frontmatter，生成物声明放在它后面
         if not p.skill_desc:
             raise ExportError(f"{rel_src}: 导出 SKILL.md 需要 <meta name=\"sai-skill-description\">")
         front = f"---\nname: {target.parent.name}\ndescription: {json.dumps(p.skill_desc, ensure_ascii=False)}\n---\n\n"
-    return target, front + HEADER.format(src=rel_src) + "\n\n" + body + "\n"
+    deps = f"\n<!-- sai-skill-deps: {p.skill_deps} -->" if p.skill_deps else ""
+    return target, front + HEADER.format(src=rel_src) + deps + "\n\n" + body + "\n"
 
 
 def header_line(text: str) -> str:

@@ -228,6 +228,11 @@ class Run:
                 shutil.copy2(f, dst); n_q += 1
         pub, priv = self.snap / "公开仓", self.snap / "私有仓"
         shutil.copytree(PUBLIC / "global/skills", pub / "global/skills")  # 题的 input.skill 从快照取
+        for s in (pub / "global/skills").glob("*/SKILL.md"):  # 技能声明的目录外依赖一并入快照（S33，与技能指纹同一份清单）
+            for d in fp.skill_deps(s.parent.name, PUBLIC):
+                if (PUBLIC / d).is_file():
+                    (pub / d).parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copy2(PUBLIC / d, pub / d)
         shutil.copytree(PUBLIC / "global/engine/hooks", pub / "global/engine/hooks", ignore=shutil.ignore_patterns("__pycache__"))  # 机制题钩子从快照取
         for p in rulecheck.pages(PUBLIC, PRIVATE):
             t = p.read_text(encoding="utf-8")
