@@ -78,7 +78,7 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 <article data-export>
 <h1>#1 agent-rules 迁移到 SAI</h1>
 <section class="meta">
-<p>状态：进行中。钩子已迁入 SAI 并切换，对策全部退役；下一步处理项目仓对旧仓的依赖。</p>
+<p>状态：进行中。钩子已迁入 SAI 并切换，对策全部退役，旧仓已归档到 NAS；剩切加载入口与删除本机旧仓，等 ③。</p>
 <p>本页负责《通用层搭建》总步骤第 ⑱ 步的方案与推进。终点：通用规则只有 SAI 一个真源，旧规则仓 agent-rules 归档到 NAS 后删除。</p>
 </section>
 <div class="tabs" data-noexport><button type="button" data-for="plan" class="on">方案</button><button type="button" data-for="progress">推进步骤</button></div>
@@ -93,7 +93,7 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 <tr><td><code>install.sh</code></td><td>119 行</td><td>改写进 <code>install/</code>：软链改指 SAI 真源，删去无人调用的 <code>~/.claude/hooks</code> 软链</td></tr>
 <tr><td><code>measures/对策.json</code></td><td>96 条</td><td>全部退役，不导入</td></tr>
 <tr><td>加载入口</td><td>Claude、Codex 各 1 处</td><td>改指 SAI 私有仓全局偏好；删 P2、P23 副本与 <code>rulecheck.py</code> 第 7 项。前置 ③</td></tr>
-<tr><td>项目仓引用</td><td>工具与规则文件约 76 个</td><td>改指 SAI；会话记录与台账里的历史引用不改</td></tr>
+<tr><td>项目仓引用</td><td>工具与规则文件约 76 个</td><td>不改：项目仓已冻结，随项目归档方案整体归档为只读参考</td></tr>
 </tbody>
 </table>
 <p><strong>不做</strong>：<code>charter/</code> 不迁，SAI 有自己的全局偏好和宪章；<code>githooks/</code> 不迁，SAI 有自己的提交检查；对策不整体导入；不改 M-n 编号；Codex 闸门（直接敲 codex 没走 codex-run 就拦）等迁移完成后另建。</p>
@@ -106,7 +106,7 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 <table>
 <thead><tr><th>#</th><th>风险</th><th>对应</th></tr></thead>
 <tbody>
-<tr><td>1</td><td>删旧仓后项目仓工具断（对策表、适配器、挂载目录都有代码依赖）</td><td>D 段先改引用、跑一遍项目闸门，再归档删除</td></tr>
+<tr><td>1</td><td>删旧仓后项目仓工具断（对策表、适配器、挂载目录都有代码依赖）</td><td>项目仓已冻结、不再运行，接受失效；只保证本机在用的入口不引用旧仓</td></tr>
 <tr><td>2</td><td>钩子执行的格式要求在 SAI 真源里没有条款</td><td>迁移前逐个对照真源；无条款的按 G4 交用户定补条款或删要求</td></tr>
 <tr><td>3</td><td>改 Codex 钩子命令后信任哈希失效，钩子静默不跑</td><td>改完在 Codex 里重新信任，跑一次机制题确认</td></tr>
 </tbody>
@@ -128,7 +128,8 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 <li class="st-done">A 段：钩子、适配器、登记表迁入 SAI；本机两端钩子命令改指 SAI，撤用户消息注入；<code>hooks.py</code> 机制题改指 SAI；K7、K11 并入 <code>rulecheck.py</code>。<strong>完成：机制题 5 道全过</strong></li>
 <li class="st-done">B 段：对策 96 条全部退役，SAI 保留对策表结构、不导入旧条目。<strong>完成</strong></li>
 <li class="st-todo">C 段：切加载入口，删副本与 <code>rulecheck.py</code> 第 7 项，安装脚本改写进 <code>install/</code>。前置 ③。<strong>待开始</strong></li>
-<li class="st-doing">D 段：项目仓断开引用，旧仓归档到 NAS 后删除（删除前置 C 段）。<strong>进行中：定项目仓怎么处理</strong></li>
+<li class="st-done">D 段：项目仓保持冻结、不改，随项目归档方案原样归档；私有仓项目层只留只读快照；旧规则仓已归档到 NAS <code>归档/agent-rules/</code>（全量 bundle 校验通过，工作树副本校验和比对 0 差异）。<strong>完成</strong></li>
+<li class="st-todo">删除本机旧规则仓。前置 C 段。<strong>待开始</strong></li>
 </ol>
 </section>
 </article>
