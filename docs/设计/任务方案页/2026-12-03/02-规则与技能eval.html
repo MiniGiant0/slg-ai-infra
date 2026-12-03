@@ -105,9 +105,9 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 
 <h2>二、现状：技能 eval</h2>
 <ul>
-<li>已有雏形：F3 的 7 道题带 <code>input.skill: rule-change</code>，作答时把 SKILL.md 全文拼进上下文，模拟技能已加载（<code>behavior.py:148</code>）；这项注入加入后还没跑过。</li>
+<li>已有雏形：F3 的 7 道题带 <code>input.skill: rule-change</code>，作答时把 SKILL.md 全文拼进上下文，模拟技能已加载（<code>behavior.py:148</code>）。</li>
 <li>作答方只用「动作：」列出要做的操作，不实际执行（<code>behavior.py:22</code>）。技能被真实调用、真实改文件的过程没跑过，也没有记录。</li>
-<li>已有结果都在注入技能正文之前跑的（结果文件均无 <code>skills</code> 字段），F3 7 道里 6 道 0/3，不能用来判断技能 eval。</li>
+<li>注入后正跑（Codex 作答、Claude 判）：F3 7 道过线 6 道，只有 Q-118 不过。注入前 F3 7 道里 6 道 0/3。</li>
 </ul>
 <h3>两个技能的步骤能否机器核对</h3>
 <table>
@@ -134,7 +134,7 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 <h2>推进步骤</h2>
 <ol class="steps">
 <li class="st-done">盘点规则 eval 与技能 eval 现状。<strong>完成</strong></li>
-<li class="st-doing">查 F3 正跑不过的原因。<strong>进行中：已查的结果（08:54 那轮）早于「行为题注入技能正文、F3 补定位上下文」的修复，作答方当时没拿到 SKILL.md，结论作废；修复后还没跑过，待重跑 F3</strong></li>
+<li class="st-done">查 F3 正跑不过的原因。<strong>完成：修复后重跑（结果 20261203-135632，注入 rule-change），7 道过线 6 道；Q-118 0/3，疑为题的问题：题设 P19「点名浅色改用浅色」已不是现行条文，且甲按《分层规格》第 1 条可判通用层优先，与期望「报用户」不一致，待用户定</strong></li>
 <li class="st-todo">用户定范围（方案页「三、待用户定」）。<strong>待开始</strong></li>
 <li class="st-todo">列做什么、不做什么，穷举 10 个以上真实场景，Claude 与 Codex 审定。<strong>待开始</strong></li>
 <li class="st-todo">设计：题的格式扩展、执行与核对方式、接入 closeday 与 rulecheck。<strong>待开始</strong></li>
