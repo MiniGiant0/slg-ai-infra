@@ -1,0 +1,7 @@
+#!/bin/sh
+# 调 Codex 的唯一入口（个人层 P23）：调用环境只在这里定义。
+# - SSL_CERT_FILE：codex 校验 auth.openai.com 证书链要系统根证书；非交互 shell 不读 ~/.zshrc，这里补上（已设则沿用）。
+# - stdin 接 /dev/null：codex exec 在非终端 stdin 下会等输入卡住；提示词作为参数传。
+# - 代理沿用系统设置（~/.codex/config.toml respect_system_proxy）。
+export SSL_CERT_FILE="${SSL_CERT_FILE:-/etc/ssl/cert.pem}"
+exec codex "$@" </dev/null

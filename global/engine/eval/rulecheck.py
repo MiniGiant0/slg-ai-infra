@@ -8,10 +8,11 @@
   列  4 页面正文引用了未定义的规则 ID
   拦  5 题库格式：必填字段、题号不重复、取值合法
   拦  6 正在提交的仓库题库里的机制题全过（调 hooks.py --check）
+  拦  7 旧规则仓副本与真源逐字一致：~/agent-rules/charter/全局偏好.md 里以「- **P<n> 」开头的行，须与私有仓导出 md 同号行相同（⑤ 删副本时删本项；旧仓不在则跳过）
 导出一致由 export_md.py --check 负责，这里不重复。
 规则 ID 定义：元素上的 data-id；退役编号：元素上的 data-retired（空格分隔）。
 """
-import argparse, json, re, subprocess, sys
+import argparse, json, os, re, subprocess, sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -146,6 +147,16 @@ def main():
                             "--private", str(private)], capture_output=True, text=True)
         if r.returncode != 0:
             block.append("6 机制题不过：\n" + (r.stdout + r.stderr).strip())
+
+    old = Path(os.environ.get("AGENT_RULES") or Path.home() / "agent-rules") / "charter/全局偏好.md"
+    truth = private / "personal/docs/规格/偏好/全局偏好.md"
+    if old.is_file() and truth.is_file():
+        pid = re.compile(r"^- \*\*(P[0-9]+) ")
+        src = {m.group(1): l for l in truth.read_text(encoding="utf-8").splitlines() if (m := pid.match(l))}
+        for l in old.read_text(encoding="utf-8").splitlines():
+            m = pid.match(l)
+            if m and src.get(m.group(1)) != l:
+                block.append(f"7 旧规则仓副本与真源不一致：{m.group(1)}（改真源后重新复制到 {old}）")
 
     for n in note:
         print(n)

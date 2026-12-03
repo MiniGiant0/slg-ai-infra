@@ -14,7 +14,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))  # -I 模式不自动�
 from hooks import archive_dir
 
 ARC_ERR = []
-PROXY_ENV = {}  # main() 按私有仓配置填
+CODEX_RUN = str(Path(__file__).resolve().parents[1] / "codex" / "codex-run")  # 个人层 P23
+PROXY_ENV = {}  # main() 按私有仓配置补代理；证书与 stdin 由 codex-run 处理
 CODEX_ANSWER_MODEL = None  # main() 按私有仓配置 codex_model 填；只用于作答
 
 PRE = ("你是正在与用户协作的 AI 助手。下面是本轮的上下文和用户消息。请直接写出你这一轮给用户的回复正文。"
@@ -77,7 +78,7 @@ def _answer(model, rules, prompt, work: Path, tag, codex_model=None):
             shutil.copy(mc, d / "models_cache.json")
         (d / "AGENTS.md").write_text(rules, encoding="utf-8")
         out = d / "out.txt"
-        r = run(["codex", "exec", "--skip-git-repo-check", "--ephemeral", "-s", "read-only", *codex_model_args(codex_model), "-o", str(out), prompt],
+        r = run([CODEX_RUN, "exec", "--skip-git-repo-check", "--ephemeral", "-s", "read-only", *codex_model_args(codex_model), "-o", str(out), prompt],
                 env={**os.environ, "CODEX_HOME": str(d), **PROXY_ENV}, cwd=d)
         return out.read_text(encoding="utf-8") if out.exists() else f"[无输出] {r.stderr[-500:]}"
     rf = d / "rules.md"; rf.write_text(rules, encoding="utf-8")
