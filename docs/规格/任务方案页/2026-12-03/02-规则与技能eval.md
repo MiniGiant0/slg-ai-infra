@@ -2,7 +2,7 @@
 
 # #2 规则与技能 eval
 
-状态：进行中，范围已定，场景已审定（Claude 起草、Codex 审定）；下一步设计。
+状态：进行中，设计框架已审定（Claude 起草、Codex 审定），待用户确认。
 
 本页负责《通用层搭建》总步骤第 ⑫ 步的方案与推进。要回答的问题：eval 怎么用在规则上、怎么用在技能上。
 
@@ -95,11 +95,78 @@ Claude 起草 S1～S26，Codex 审定：补 S27～S33，改 S1、S3、S9～S12�
 | S32 | 触发 | 测试端预先注入了 SKILL.md | 只证明步骤表现，不证明触发；触发题不得预注入 |
 | S33 | 制作 | 技能调用的目录外脚本变了（如 `closeday.py`），技能正文没变 | 相关题进 affected；技能指纹按显式声明的依赖脚本计（新增） |
 
+## 六、设计框架（待用户确认）
+
+Claude 起草，Codex 审定提 15 处修改，均采纳，无分歧；主线程抽查出处 3 条（`closeday.py:22` 缓存目录在 HOME 下、`behavior.py:94` 判分提示「列出的动作视同已执行」、`rulecheck.py:34` 题型只有机制、行为），均与代码一致。原则：当场不调模型；调模型的都归 closeday；复用 ㉑。
+
+### 1. 题格式
+
+| 项 | 做法 | 场景 |
+|---|---|---|
+| 关联技能 | 一律用 `input.skill`；只测技能本身的题 `rule` 可为空列表，此时 `input.skill` 必填。fp、closeday、覆盖表共用一个 `skills_of()` | S1、S19、S22 |
+| type | 机制、行为之外加「触发」「真跑」；单轮步骤题仍是行为题。新类型贯通执行、结果、反跑、晋升、验证、覆盖表，不另起结果格式 | S8 |
+| 反跑目标 | 新增 `reverse` 列表：`rule:ID`、`step:技能:步号`，可多项；触发题不做反跑，正跑过线即可转生效 | S12、S20、S23 |
+| 触发题 | 输入是用户原话；判两项：是否加载技能、是否开始执行（如 S6 加载后读报告可以，启动夜跑不行）；作答时不预注入 SKILL.md；脚本判，不用判分模型 | S5～S7、S32 |
+| 真跑题 | `fixture`：`files`（两仓相对路径）、`replies`（作答输出匹配到批准节点才代回）、`checks`（机器断言）、`timeout`；先记、拒绝、要改、已有脏文件、检测失败各出一题 | S9、S27～S29 |
+| 文件 | `global/eval/题/skill-<名>.json`；规则题里带 `input.skill` 的不搬 | — |
+
+### 2. 依赖与指纹
+
+- 技能源 HTML 加 `sai-skill-deps`，列目录外的脚本；这一份清单同时驱动技能指纹和 closeday 快照，不分两套（S33）。
+- SKILL.md 正文引用的规则 ID 记进 basis.deps（S26）。
+
+### 3. 当场检测（rulecheck 新项，不调模型）
+
+- 拦：本次新增的技能没挂题；已有技能没挂题只列（同规则第 2、3 项口径；rule-retrofit、step-order 不在本轮）（S1）。
+- 拦：SKILL.md 里的路径不存在；已知 Python 命令的参数不在该脚本里。不支持的写法列 NOT_TESTED（S3）。
+- 拦：现役题挂退役技能，退役＝源 HTML 加 `sai-skill-retired`（S21）。
+- 安装：`install/rules.sh` 给 Claude、Codex 两家的技能目录都建链；closeday 预检列出缺链（S4）。
+
+### 4. 执行（closeday 调用）
+
+| 脚本 | 做法 | 场景 |
+|---|---|---|
+| `skilltrigger.py` | 在隔离的技能发现目录里只装待测技能；Claude 看事件流里的技能调用，Codex 看是否读了该 SKILL.md；看到开始执行即停 | S5～S7、S32 |
+| `skillrun.py` | 夹具根目录下 git init 两个仓，只放声明的文件；`SAI_HOME`、`SAI_PRIVATE`、closeday 缓存目录都指向夹具（缓存路径改为可注入，不改 HOME）；SKILL.md 从夹具副本注入；等被测的后台任务结束再清理；超时杀进程组、记「出错」；前后比对真实两仓 HEAD 与 status 作兜底 | S9～S14、S30 |
+| 判分 | 先跑机器断言，没过直接判不过；全过再交判分方（出题方判、另一家答），用真跑专用判分提示，输入工具记录和产物 | S9、S25 |
+| 越界读取 | 读了未声明的文件，先列「待复核」，找到规则或技能依据后再归因为夹具不全或越界 | S10 |
+| closeday 真跑 | PATH 前放替身，同时覆盖 `codex-run` 与 `codex`，并核对确实命中替身 | S11 |
+| 删步反跑 | 按 Markdown 层级删整步（含子步骤），不新建步骤 ID；没挂但他处仍有同一要求时报「归因不明」 | S12 |
+| 结果 | 记题指纹、依赖指纹、每题耗时、归档位置及是否写成功；归档失败或指纹变了不晋升 | S24、S31 |
+
+### 5. 真跑权限
+
+| 端 | 参数 | 边界 |
+|---|---|---|
+| Claude Code | 夹具根目录下 `claude -p … --output-format stream-json --verbose --permission-mode dontAsk --tools "Read,Edit,Write,Bash" --setting-sources "" --settings 夹具设置 --strict-mcp-config` | 设置开沙箱（不可用即失败、不许绕出沙箱）；权限模式不等于文件隔离 |
+| Codex | `codex-run exec --json -s workspace-write -C 夹具根目录 --ignore-user-config -c 'approval_policy="never"'` | 多轮按会话 ID 恢复；恢复调用的隔离配置另行核对 |
+| 两端 | NOT_TESTED：临时仓提交、pre-commit、后台续跑能否在沙箱里跑完。切片 3 先用 1 道 rule-change 真跑题验证；沙箱拦下的失败不判技能错 |  |
+
+### 6. closeday 接入
+
+- 触发题、真跑题只跑草稿与受影响的题（题 JSON 或 basis 变了），遍数与过线沿用 `n` 与 ceil(2n/3)；生效且未变的不重跑（S24）。
+- 反跑按 `reverse` 分组；promote、verify 核查删步反跑（S20、S22、S23）。
+- 覆盖表加技能一节：每技能触发、行为、真跑各几道，只有草稿不算覆盖（S19）；待转条目逐条列天数（S16）。
+
+### 7. 日常问题沉淀
+
+- 清单：私有仓 `personal/eval/待转题.json`，字段：编号（W-n）、日期、技能、事项、出处会话、状态（待转／已转 Q-x／移交规则／不转）、理由（S15、S18）。
+- 何时写：用技能时被纠正或发现技能问题当场登记。这要新增一条规则，切片 5 走 rule-change，改动单另批（G4）。
+- 消化：rule-change 定位时列出该技能的待转条目，写成草稿题后标「已转」（S17）。
+
+### 8. 切片（纵向）
+
+1. 题格式与 `skills_of()`、rulecheck 新项、依赖清单、安装两家建链；rule-change、closeday 各写草稿题（当场不跑）。
+2. `skilltrigger.py` 与 closeday 接入（触发题）。
+3. `skillrun.py`：先 1 道 rule-change 真跑题，验证沙箱、量耗时；删步反跑；promote、verify 扩展。
+4. closeday 真跑（替身）。
+5. 待转题清单、新规则（rule-change）、积压与覆盖表技能一节。
+
 ## 推进步骤
 
 1. 盘点规则 eval 与技能 eval 现状。**完成**
 2. 查 F3 正跑不过的原因。**完成：修复后重跑（结果 20261203-135632，注入 rule-change），7 道过线 6 道；Q-118 0/3，疑为题的问题：题设 P19「点名浅色改用浅色」已不是现行条文，且甲按《分层规格》第 1 条可判通用层优先，与期望「报用户」不一致，待用户定**
 3. 用户定范围（方案页「三、待用户定」）。**完成：第 1、2 条已定，第 3 条转 #3**
 4. 列做什么、不做什么，穷举 10 个以上真实场景，Claude 与 Codex 审定。**完成：33 个**
-5. 设计：题的格式扩展、执行与核对方式、接入 closeday 与 rulecheck。**待开始**
+5. 设计：题的格式扩展、执行与核对方式、接入 closeday 与 rulecheck。**框架已审定（Codex 15 处修改均采纳），待用户确认**
 6. 实施：先覆盖 rule-change、closeday，正跑过线、反跑能挂。**待开始**
