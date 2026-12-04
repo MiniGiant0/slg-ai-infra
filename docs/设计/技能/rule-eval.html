@@ -92,6 +92,7 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 <li><strong>启动</strong>：在后台运行 <code>python3 -I $SAI/global/engine/eval/closeday.py --side rule</code>；用户说「全量」时加 <code>--full</code>。告诉用户「rule-eval 已开跑」。脚本报「另一轮在跑」时，告诉用户等那一轮结束再跑，不重试。</li>
 <li><strong>台账出口</strong>：脚本结束后取输出末行 <code>REPORT &lt;报告 JSON 路径&gt;</code>，运行 <code>python3 -I $SAI/global/engine/eval/ledger_exit.py --report 报告路径</code>。中途失败的，修好原因后用同一报告再跑，按出口操作记录续做。</li>
 <li><strong>提交</strong>：私有仓只暂存本次改动的台账（<code>personal/纠错/</code>、<code>projects/*/纠错/</code>）、对策文件（<code>对策/对策.json</code>）与两张展示页，本地提交，说明写「rule-eval：运行号 台账出口」；没有改动就不提交。不推送。</li>
+<li><strong>查链</strong>：运行 <code>python3 -I $SAI/global/engine/eval/rulecheck.py --repo $SAI --worktree --refs</code>（引用失效）和 <code>sh $SAI/install/rules.sh --check</code>（入口软链）。软链有问题就运行 <code>sh $SAI/install/rules.sh</code> 修好；失效引用不改，列入转告，由用户走 rule-change 修。</li>
 <li><strong>转告</strong>：
 <ul>
 <li>报告路径（JSON 与同名 <code>.html</code>）与出口操作记录路径。</li>
@@ -100,6 +101,7 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 <li>台账出口：已结束、回处理环、保持待测各几条，每条一句原因；回处理环的条目提示用 error-process 续做。</li>
 <li>待定原因为「待人眼」的对策逐条交用户验收（G1）。</li>
 <li><code>steps</code> 里状态不是「完成」的步骤与原因。</li>
+<li>查链结果：修了哪些软链，列出哪些失效引用。</li>
 </ul></li>
 </ol>
 <h2>不做</h2>
