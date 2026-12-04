@@ -31,6 +31,8 @@ __STYLE__
 .s-待定机制{--c:var(--todo)}.s-执行中{--c:var(--doing)}.s-已落地{--c:var(--done)}.s-退役{--c:var(--todo)}
 .mech{color:var(--sub);font-size:12px}
 .bar label{color:var(--sub);font-size:13px;margin-right:4px}
+.bar .tip{background:var(--panel);color:var(--sub);border:1px solid var(--line);border-radius:50%;width:20px;height:20px;padding:0;font:600 12px/18px var(--mono);cursor:pointer;margin:0 12px 0 -6px;vertical-align:middle}
+.bar .tip:hover{color:var(--acc);border-color:var(--acc)}
 .bar select{background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:6px;font:inherit;font-size:13px;padding:2px 8px;margin-right:12px}
 @media (max-width:700px){.row{grid-template-columns:1fr auto}.row .mech,.row .rec{display:none}}
 </style>
@@ -39,7 +41,7 @@ __STYLE__
 <main>
 <article data-export><h1>对策库</h1></article>
 <div class="kpis" id="kpis"></div>
-<div class="bar" id="filter"><label>状态</label><select id="fs"></select><label>机制</label><select id="fm"></select></div>
+<div class="bar" id="filter"><label>状态</label><select id="fs"></select><label>机制</label><select id="fm"></select><button class="tip" title="机制说明" aria-label="机制说明" onclick="location.hash='机制说明'">!</button></div>
 <div id="groups"></div>
 </main>
 <div id="mask"></div>
@@ -81,10 +83,17 @@ function detail(m){
   m.sources.forEach(function(s){h+='<div class="who-tag">'+esc(s.eid)+' 第 '+s.no+' 项　'+esc(s.verdict||'')+'　'+esc(s.desc||'')+'</div><div class="quote">'+esc(s.note||'（无原话）')+'</div><div style="height:10px"></div>'});
   return h;
 }
+var MECH_HELP='<button class="close" onclick="location.hash=\'\'">关闭</button><h2>机制的分类和关系</h2>'+
+  '<p class="sub">定机制有固定顺序：从①往下选，能用前面的就不用后面的，最后一定落在其中一种。依据：错误闭环方案第三节第 4 步「定机制」。</p>'+
+  '<table><tr><td>顺序</td><td>机制</td><td>什么时候用</td><td>能不能当场拦</td></tr>'+
+  [['①','闸门','脚本能直接判对错','能，出手时就拦'],['②','固定格式+闸门','先把输出改成固定格式，脚本才能判','能'],['③','行为题','改了格式脚本也判不了','不能，只能事后测'],['④','检查清单','人犯的错，机器拦不了','不能，交给你自查']]
+  .map(function(r){return '<tr>'+r.map(function(c){return '<td>'+c+'</td>'}).join('')+'</tr>'}).join('')+'</table>'+
+  '<h3>其他取值</h3><p class="sub">待定：对策已建、机制还没选，状态为「待定机制」。</p>'+
+  '<h3>和闸门占比的关系</h3><p class="sub">闸门占比只计「已落地」且机制为①闸门或②固定格式+闸门的对策；③④不能当场拦，不计入。</p>';
 function route(){
   var id=decodeURIComponent(location.hash.slice(1)),m=M.find(function(x){return x.id===id});
   var d=document.getElementById('detail'),k=document.getElementById('mask');
-  if(m){d.innerHTML=detail(m);d.scrollTop=0;d.classList.add('open');k.classList.add('open')}else{d.classList.remove('open');k.classList.remove('open')}
+  if(id==='机制说明'){d.innerHTML=MECH_HELP;d.scrollTop=0;d.classList.add('open');k.classList.add('open')}else if(m){d.innerHTML=detail(m);d.scrollTop=0;d.classList.add('open');k.classList.add('open')}else{d.classList.remove('open');k.classList.remove('open')}
 }
 document.getElementById('mask').onclick=function(){location.hash=''};
 document.addEventListener('keydown',function(e){if(e.key==='Escape')location.hash=''});
