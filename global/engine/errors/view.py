@@ -168,7 +168,7 @@ function detail(e){
     var its=e.items||[];
     if(!its.length)h+='<div class="empty">尚未拆项</div>';
     its.forEach(function(i){
-      h+='<table style="margin-bottom:10px">'+[['项',i.no+'　'+(i.desc||'')],['当前步骤',i.step],['结论',i.verdict],['依据',i.basis],['谁错',i.who],['主因',i.cause],['伴随原因',(i.cause_extra||[]).join('；')],['机制',i.mechanism],['对策',i.countermeasure],['执行证据',i.result&&typeof i.result==='object'?JSON.stringify(i.result):i.result]].filter(function(r){return r[1]}).map(function(r){return '<tr><td>'+r[0]+'</td><td>'+esc(r[1])+'</td></tr>'}).join('')+'</table>';
+      h+='<table style="margin-bottom:10px">'+[['项',i.no+'　'+(i.desc||'')],['当前步骤',i.step],['结论',i.verdict],['依据',i.basis],['谁错',i.who],['主因',i.cause],['伴随原因',(i.cause_extra||[]).join('；')],['对策',i.countermeasure],['执行证据',i.result&&typeof i.result==='object'?JSON.stringify(i.result):i.result]].filter(function(r){return r[1]}).map(function(r){return '<tr><td>'+r[0]+'</td><td>'+esc(r[1])+'</td></tr>'}).join('')+'</table>';
     });
   }
   return h;

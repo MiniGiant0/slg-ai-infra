@@ -17,7 +17,7 @@
   record.py step E-1 1 --verdict 成立·需对策 --basis "规则ID 短引 版本" --who AI   # 核实
   record.py step E-1 1 --cause 主因 [--cause-extra 伴随原因 ...]                    # 归因
   record.py step E-1 1 --countermeasure 对策ID | --no-similar                       # 归到对策
-  record.py step E-1 1 --mechanism 闸门|固定格式+闸门|行为题                         # 定机制（机制本身记在对策库）
+  record.py step E-1 1 [--mechanism 闸门|固定格式+闸门|行为题|检查清单]            # 定机制：写到所归对策上，项里不存
   record.py step E-1 1 --result 证据 [--result ...]                                 # 执行
   record.py check      # 按来源核对必填证据（自检 K4）
   record.py list [--status 待查]
@@ -166,7 +166,7 @@ def cmd_add(a):
 
 STEPS = ["核实", "归因", "归到对策", "定机制", "执行"]
 VERDICTS = ["不成立", "成立·一次性", "成立·需对策", "新要求"]  # 新要求：当时没有规则可判，用户新提；跳过归因
-MECHS = ["闸门", "固定格式+闸门", "行为题"]
+MECHS = ["闸门", "固定格式+闸门", "行为题", "检查清单"]
 
 
 def save_rows(rows):
@@ -177,6 +177,8 @@ def save_rows(rows):
         f.write_text("".join(json.dumps(x, ensure_ascii=False) + "\n" for x in es), encoding="utf-8")
     sys.path.insert(0, str(Path(__file__).resolve().parent)); from view import render
     print(f"展示页已更新 {render()}")
+    from measures_view import render as render_m
+    print(f"对策展示页已更新 {render_m()}")
 
 
 def find(rows, eid):
@@ -226,15 +228,23 @@ def cmd_step(a):
                 raise SystemExit("--no-similar 只用于「成立·一次性」；需对策、新要求的要给 --countermeasure")
             it["countermeasure"] = "无（查过无同类）"; it["step"] = "完成"
         elif a.countermeasure:
+            sys.path.insert(0, str(Path(__file__).resolve().parent)); import measures
+            measures.find(a.countermeasure)  # 对策须已在对策库（measures.py add）
             if it["verdict"] == "成立·一次性":
                 it["verdict"] = "成立·需对策"; print("查到同类，结论改为「成立·需对策」")
             it["countermeasure"] = a.countermeasure; it["step"] = "定机制"
         else:
             raise SystemExit("归到对策要写 --countermeasure 对策ID 或 --no-similar")
     elif st == "定机制":
-        if not a.mechanism:
-            raise SystemExit(f"定机制要写 --mechanism，取 {MECHS}")
-        it["mechanism"] = a.mechanism; it["step"] = "执行"
+        # 机制只记在对策库（方案页第三节「不在项里另存」）：写到该项所归对策上
+        sys.path.insert(0, str(Path(__file__).resolve().parent)); import measures
+        _, m = measures.find(it["countermeasure"])
+        if a.mechanism:
+            measures.cmd_set(argparse.Namespace(id=m["id"], mechanism=a.mechanism, gate=None, question=None,
+                                                checklist=None, status=None, confirm=False))
+        elif m["mechanism"] == "待定":
+            raise SystemExit(f"定机制要写 --mechanism，取 {MECHS}（{m['id']} 还没定机制）")
+        it["step"] = "执行"
     elif st == "执行":
         if not a.result:
             raise SystemExit("执行要写 --result（规则 ID、闸门脚本、题号、提交号）")
