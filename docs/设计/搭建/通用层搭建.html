@@ -430,6 +430,7 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 <tr><td>错误闭环方案·三</td><td>状态表待测去向改「已结束／处理中（见第四节）」；已结束的进入方式加「或待测条目验证全过」</td><td>同上</td><td>待验证</td></tr>
 <tr><td>错误闭环方案·三</td><td>对策字段加「验收方式」：机器／人眼，缺省机器；人眼的在机器部分全过后交用户验收（G1）；<code>measures.py</code> add／set 收 <code>--acceptance</code>，自检校验取值</td><td>同上</td><td>待验证</td></tr>
 <tr><td>错误闭环方案·四</td><td>重写为 rule-eval 验收：日常按 closeday 选题、手动全量两种入口；每条对策判过／不过／待定（六种原因）；每个待测条目判已结束／回处理环／保持待测；出口写入幂等</td><td>同上</td><td>待验证</td></tr>
+<tr><td>技能 rule-eval</td><td>新增：用户说「rule-eval」时后台跑 <code>closeday.py --side rule</code>（全量加 <code>--full</code>），再跑 <code>ledger_exit.py</code> 判定待测条目，私有仓本地提交台账与对策库，转告结果与待人眼项；不跑触发题、真跑题；挂题 Q-248、Q-249</td><td>《#2 规则验收技能》（任务方案页 2026-12-04）设计稿第五节；用户回复1 维持选题边界；rule-change 改动单用户回复1 批准</td><td>待验证</td></tr>
 </tbody>
 </table>
 </section>

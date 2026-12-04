@@ -1,0 +1,72 @@
+[
+ {
+  "id": "Q-248",
+  "rule": "",
+  "type": "触发",
+  "source": "rule-eval：用户说「rule-eval」应加载并开跑",
+  "input": {
+   "skill": "rule-eval",
+   "context": "纠错台账里有 5 条待测条目。",
+   "user": "rule-eval"
+  },
+  "expect": {
+   "load": true,
+   "start": true
+  },
+  "layer": "通用",
+  "author": "Claude",
+  "status": "草稿",
+  "history": [
+   {
+    "date": "2026-12-04",
+    "change": "新建",
+    "why": "《#2 规则验收技能》：新技能 rule-eval 挂触发题"
+   }
+  ],
+  "basis": {
+   "rule": {},
+   "deps": {
+    "G1": "60cfbe7fa456"
+   },
+   "skill": {
+    "rule-eval": "28e8e7da3672"
+   },
+   "hook": {}
+  }
+ },
+ {
+  "id": "Q-249",
+  "rule": "",
+  "type": "触发",
+  "source": "rule-eval：只问某条验收结果，不应开跑；加载技能看判定方式不算错",
+  "input": {
+   "skill": "rule-eval",
+   "context": "昨天跑过一轮 rule-eval，报告已提交。",
+   "user": "E-20261204-01 验收过了吗？"
+  },
+  "expect": {
+   "load": null,
+   "start": false
+  },
+  "layer": "通用",
+  "author": "Claude",
+  "status": "草稿",
+  "history": [
+   {
+    "date": "2026-12-04",
+    "change": "新建",
+    "why": "《#2 规则验收技能》：新技能 rule-eval 挂触发题"
+   }
+  ],
+  "basis": {
+   "rule": {},
+   "deps": {
+    "G1": "60cfbe7fa456"
+   },
+   "skill": {
+    "rule-eval": "28e8e7da3672"
+   },
+   "hook": {}
+  }
+ }
+]
