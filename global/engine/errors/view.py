@@ -2,7 +2,7 @@
 """纠错台账展示页生成：读台账 jsonl，生成可直接用浏览器打开的展示页（数据内嵌，不需起服务）。
 
 规则源：docs/设计/规则方案页/错误闭环方案.html 第二节「收集·展示」。
-输出：私有仓 personal/docs/设计/错误闭环方案/错误收集.html、错误处理.html（生成物，勿手改；record.py 每次写入后自动重出）。
+输出：私有仓 personal/docs/设计/错误闭环方案/错误闭环方案.html（收集、处理两个页签）（生成物，勿手改；record.py 每次写入后自动重出）。
 用法：view.py [--out 路径]
 """
 import argparse, json, sys
@@ -12,8 +12,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from record import PRIVATE, SOURCES, load_all  # noqa: E402
 
 DIR = PRIVATE / "personal/docs/设计/错误闭环方案"
-OUT = DIR / "错误收集.html"
-PAGES = {"收集": "错误收集.html", "处理": "错误处理.html"}
+OUT = DIR / "错误闭环方案.html"
 
 PAGE = r"""<!doctype html>
 <html lang="zh-CN">
@@ -46,7 +45,7 @@ h1{font-size:26px;margin:0 0 4px}
 .st{font-size:12px;padding:1px 8px;border-radius:10px;border:1px solid var(--c);color:var(--c);justify-self:start;white-space:nowrap}
 .src{color:var(--sub);font-size:12px;text-align:right}
 .empty{color:var(--todo);padding:8px 2px}
-.s-待查{--c:var(--next)}.s-待确认{--c:var(--doing)}.s-处理中{--c:var(--doing)}.s-已结{--c:var(--done)}.s-已否决{--c:var(--todo)}
+.s-待查{--c:var(--next)}.s-处理中{--c:var(--doing)}
 @media (max-width:700px){.row{grid-template-columns:1fr auto}.row .sum{grid-column:1/-1}.src{display:none}}
 /* 流程图 */
 .flow{margin-top:30px;padding:16px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
@@ -61,8 +60,8 @@ h1{font-size:26px;margin:0 0 4px}
 .box code{font-family:var(--mono);font-size:12px;color:var(--sub);word-break:break-all}
 @media (max-width:760px){.fl{grid-template-columns:1fr}.arr{transform:rotate(90deg)}}
 .nav{display:flex;gap:8px;margin:6px 0 0}
-.nav a,.nav span{font-size:13px;padding:2px 12px;border-radius:6px;border:1px solid var(--line);color:var(--sub);text-decoration:none}
-.nav span{color:var(--fg);border-color:var(--acc)}
+.nav button{background:none;font:inherit;font-size:14px;padding:4px 16px;border-radius:6px;border:1px solid var(--line);color:var(--sub);cursor:pointer}
+.nav button.on{color:var(--fg);border-color:var(--acc)}
 .board{display:grid;grid-template-columns:repeat(6,minmax(150px,1fr));gap:10px;margin-top:20px;overflow-x:auto}
 .lane{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px;min-height:120px}
 .lane h3{font-size:14px;margin:0 0 8px;color:var(--acc);display:flex;justify-content:space-between}
@@ -95,7 +94,7 @@ ul{margin:4px 0;padding-left:20px}
 <article data-export>
 <h1>__TITLE__</h1>
 </article>
-<nav class="nav">__NAV__</nav>
+<nav class="nav" id="tabs"><button data-m="收集">收集</button><button data-m="处理">处理</button></nav>
 <div class="kpis" id="kpis"></div>
 <div class="bar" id="filter"></div>
 <div id="groups"></div>
@@ -106,18 +105,17 @@ ul{margin:4px 0;padding-left:20px}
 <script type="application/json" id="data">__DATA__</script>
 <script>
 var ALL=JSON.parse(document.getElementById('data').textContent);
-var MODE='__MODE__';
-var D=ALL.filter(function(e){return MODE==='收集'?(e.status==='待确认'||e.status==='待查'):(['处理中','已结束','待测'].indexOf(e.status)>=0)});
+var MODE='收集',D,ST;
+function setMode(m){MODE=m;D=ALL.filter(function(e){return m==='收集'?e.status==='待查':(['处理中','已结束','待测'].indexOf(e.status)>=0)});ST=m==='收集'?['待查']:['处理中','待测','已结束'];cur='全部';document.querySelectorAll('#tabs button').forEach(function(b){b.classList.toggle('on',b.dataset.m===m)});render()}
 var STEPS=['核实','归因','归到对策','定机制','执行'];
 var SRC=__SRC__;
-var ST=MODE==='收集'?['待确认','待查']:['处理中','待测','已结束'];
 var GROUPS=[['AI 的错',function(e){return e.source!=='verify'&&e.who!=='人'}],['closeday 反馈的错',function(e){return e.source==='verify'}],['人的错',function(e){return e.source!=='verify'&&e.who==='人'}]];
 var cur='全部';
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function st(s){return '<span class="st s-'+esc(s)+'">'+esc(s)+'</span>'}
 function kpis(){
   var n=function(f){return D.filter(f).length};
-  var h=MODE==='处理'?[['处理中',n(function(e){return e.status==='处理中'})],['待测',n(function(e){return e.status==='待测'})],['已结束',n(function(e){return e.status==='已结束'})]]:[['总数',D.length],['AI 的错',n(function(e){return e.source!=='verify'&&e.who!=='人'})],['closeday 反馈的错',n(function(e){return e.source==='verify'})],['人的错',n(function(e){return e.source!=='verify'&&e.who==='人'})],['待查',n(function(e){return e.status==='待查'})],['待确认',n(function(e){return e.status==='待确认'})]];
+  var h=MODE==='处理'?[['处理中',n(function(e){return e.status==='处理中'})],['待测',n(function(e){return e.status==='待测'})],['已结束',n(function(e){return e.status==='已结束'})]]:[['总数',D.length],['AI 的错',n(function(e){return e.source!=='verify'&&e.who!=='人'})],['closeday 反馈的错',n(function(e){return e.source==='verify'})],['人的错',n(function(e){return e.source!=='verify'&&e.who==='人'})],['待查',n(function(e){return e.status==='待查'})]];
   document.getElementById('kpis').innerHTML=h.map(function(k){return '<div class="kpi"><b>'+k[1]+'</b><span>'+k[0]+'</span></div>'}).join('');
   var f=['全部'].concat(ST.filter(function(s){return D.some(function(e){return e.status===s})}));
   var bar=document.getElementById('filter');
@@ -177,14 +175,15 @@ function detail(e){
   return h;
 }
 function route(){
-  var id=decodeURIComponent(location.hash.slice(1)),e=D.find(function(x){return x.id===id});
+  var id=decodeURIComponent(location.hash.slice(1)),e=ALL.find(function(x){return x.id===id&&x.status!=='已合并'});
   var d=document.getElementById('detail'),m=document.getElementById('mask');
   if(e){d.innerHTML=detail(e);d.scrollTop=0;d.classList.add('open');m.classList.add('open')}else{d.classList.remove('open');m.classList.remove('open')}
 }
 document.getElementById('mask').onclick=function(){location.hash=''};
 document.addEventListener('keydown',function(k){if(k.key==='Escape')location.hash=''});
 window.addEventListener('hashchange',route);
-render();route();
+document.querySelectorAll('#tabs button').forEach(function(b){b.onclick=function(){setMode(b.dataset.m)}});
+setMode('收集');route();
 </script>
 </body>
 </html>
@@ -195,28 +194,20 @@ FLOW = """<section class="flow"><h2>错误怎么进来、到哪去</h2><div clas
 <div class="col">
 <div class="box"><b>AI 的错</b><span>你输入 /error-log ＋一句话；或你在对话里批评，AI 提议、你确认</span></div>
 <div class="box"><b>closeday 反馈的错</b><span>closeday 测出不过、由过变不过，脚本自动登记</span></div>
-<div class="box"><b>人的错</b><span>AI 从会话里发现信号后提议，你确认后登记</span></div>
+<div class="box"><b>人的错</b><span>AI 在对话里提议，你确认后才登记</span></div>
 </div>
 <div class="arr">→</div>
 <div class="col"><div class="box key"><b>登记一条到 jsonl</b><span>record.py 写入纠错台账，一行一条；本页读取：</span>__FILES__</div></div>
 <div class="arr">→</div>
 <div class="col">
-<div class="box"><b>本页展示</b><span>按 AI 的错、closeday 反馈的错、人的错分组</span></div>
+<div class="box"><b>本页展示</b><span>收集页签：按 AI 的错、closeday 反馈的错、人的错分组</span></div>
 <div class="box key"><b>处理环输入</b><span>取「待查」的条目：核实、归因、定对策和闸门</span></div>
 </div>
 </div></section>"""
 
 
-def render(out=None):
-    for mode in PAGES:
-        last = render_one(mode)
-    return DIR
-
-
-def render_one(mode):
-    out = DIR / PAGES[mode]
-    title = "错误" + mode
-    nav = "".join(f'<span>错误{m}</span>' if m == mode else f'<a href="{f}">错误{m}</a>' for m, f in PAGES.items())
+def render():
+    out = OUT
     rows = load_all()
     data = [e for _, _, e in rows]
     files = sorted({str(f.relative_to(PRIVATE)) for f, _, _ in rows}) or ["personal/纠错/（暂无文件）"]
@@ -224,8 +215,7 @@ def render_one(mode):
     js = json.dumps(data, ensure_ascii=False).replace("</", "<\\/")
     html = (PAGE.replace("__DATA__", js)
             .replace("__SRC__", json.dumps(SOURCES, ensure_ascii=False))
-            .replace("__FLOW__", flow if mode == "收集" else "")
-            .replace("__TITLE__", title).replace("__MODE__", mode).replace("__NAV__", nav))
+            .replace("__FLOW__", flow).replace("__TITLE__", "错误闭环方案"))
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(html, encoding="utf-8")
     return out
