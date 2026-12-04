@@ -66,8 +66,11 @@ ul{margin:4px 0;padding-left:20px}
 </head>
 <body>
 <main>
+<article data-export>
 <h1>错误收集</h1>
-<div class="sub">纠错台账的展示页：按谁错分组，点一条看详情与上下文。生成时间 __GEN__</div>
+<p class="sub">纠错台账的展示页：按谁错分组，点一条看详情与上下文。由 global/engine/errors/view.py 读台账生成，每次记录后自动重出；条目内容只在浏览器里看。</p>
+</article>
+<div class="sub">生成时间 __GEN__</div>
 <div class="kpis" id="kpis"></div>
 <div class="bar" id="filter"></div>
 <div id="groups"></div>
