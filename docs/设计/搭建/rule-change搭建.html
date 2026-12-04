@@ -94,7 +94,7 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 <tr><td>6</td><td>脚本检测：rulecheck、导出一致；不过就不改</td><td>复用现有 pre-commit 四项，不另造检查清单</td></tr>
 <tr><td>7</td><td>本地提交；逻辑分析与脚本都过，修改规则表标「已验证」</td><td>不推送公开仓（推送须用户点头）；收尾按仓列出增、删、改的文件，导出 md 标为生成物</td></tr>
 <tr><td>8</td><td>批量：对一页修改规则表的「待改」行逐行走一遍（F3 复核）</td><td>每行独立批准、独立提交，一行失败不挡其他行</td></tr>
-<tr><td>9</td><td>Claude 和 Codex 都能用（P22）</td><td>技能放 <code>global/skills/rule-change/</code>，不依赖某一家的专有功能；按 <code>SAI_HOME</code>／<code>SAI_PRIVATE</code> 定位两仓，不按当前目录，在任何项目目录里都能用</td></tr>
+<tr><td>9</td><td>Claude 和 Codex 都能用（P2：Codex 也可当本会话）</td><td>技能放 <code>global/skills/rule-change/</code>，不依赖某一家的专有功能；按 <code>SAI_HOME</code>／<code>SAI_PRIVATE</code> 定位两仓，不按当前目录，在任何项目目录里都能用</td></tr>
 </tbody>
 </table>
 
@@ -133,7 +133,7 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 <tr><td>15</td><td>从旧规则仓迁一条规则</td><td>《通用层搭建》总步骤：rule-change 建成后迁剩余规则</td><td>判层、给新 ID、挂题；旧对策不随迁</td></tr>
 <tr><td>16</td><td>给已有规则补题，不改文字</td><td>rulecheck 列出 34 条未覆盖</td><td>不改规则文本，只写题、挂题；修改规则表是否登记待设计时定</td></tr>
 <tr><td>17</td><td>规则难出题</td><td>rulecheck 未覆盖里的 G6（只为四类打断用户）等</td><td>缺「明确不测」标记，见「四、待定」</td></tr>
-<tr><td>18</td><td>Codex 执行本技能</td><td>P22 Codex 与 Claude 同权</td><td>同一技能文件，步骤里不用某一家的专有功能</td></tr>
+<tr><td>18</td><td>Codex 执行本技能</td><td>P2：Codex 也可当本会话</td><td>同一技能文件，步骤里不用某一家的专有功能</td></tr>
 </tbody>
 </table>
 
