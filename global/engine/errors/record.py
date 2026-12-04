@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """纠错台账记录脚本：错误闭环·收集环的唯一写入口。
 
-规则源：docs/设计/规则方案页/错误闭环方案.html 第二节「收集」。
-只记事实和证据，不判对错，不调模型。
+规则源：docs/设计/规则方案页/错误闭环方案.html 第二节「收集」、第三节「处理」；处理技能 error-process 调用。
+只记事实、证据和裁决记录，不判对错，不调模型。
 
 每次写入后重出展示页（view.py）。
 台账：私有仓 personal/纠错/YYYY-MM.jsonl（--project P 时为 projects/P/纠错/），一行一条。
@@ -13,12 +13,17 @@
       --transcript 转录.jsonl --reply-uuid UUID [--client claude] [--model M]
   record.py add --source human --signal 推翻 --quote 会话:UUID ... --confirm "用户确认原话"
   record.py add --source verify --question Q-1 --question-ver 指纹 --run 运行号 --rate 1.0→0.6 --archive 路径
-  record.py claim E-1 --item "错误项描述" [--item ...]   # 领取：待查→处理中，拆项，每项从核实开始
+  处理环每次写入都带 --by 交叉裁决|用户|本会话·对方调不通 --ruling "对方提议；裁决理由"，记进项的 rulings
+  record.py claim E-1 --item "错误项描述" [--item ...] --by .. --ruling ..   # 领取：待查→处理中，拆项；处理中→续做
   record.py step E-1 1 --verdict 成立·需对策 --basis "规则ID 短引 版本" --who AI   # 核实
   record.py step E-1 1 --cause 主因 [--cause-extra 伴随原因 ...]                    # 归因
   record.py step E-1 1 --countermeasure 对策ID | --no-similar                       # 归到对策
   record.py step E-1 1 [--mechanism 闸门|固定格式+闸门|行为题|检查清单]            # 定机制：写到所归对策上，项里不存
-  record.py step E-1 1 --result 证据 [--result ...]                                 # 执行
+  record.py step E-1 1 --result 证据 [--result ...] [--rule-change --approval "用户批准原话"]  # 执行
+  record.py show E-1                       # 看单条：原话、证据、各项、所涉对策
+  record.py hold E-1 1 --kind 缺信息 --ask "要问用户的一句话"   # 暂停；等用户类的下一次写入须 --by 用户
+  record.py back E-1 1 --to 定机制 --by .. --ruling ..           # 退回重做，该步及之后字段清空、旧值留进 rulings
+  record.py list --holds                   # 列出暂停的项
   record.py check      # 按来源核对必填证据（自检 K4）
   record.py list [--status 待查]
 """
@@ -167,6 +172,15 @@ def cmd_add(a):
 STEPS = ["核实", "归因", "归到对策", "定机制", "执行"]
 VERDICTS = ["不成立", "成立·一次性", "成立·需对策", "新要求"]  # 新要求：当时没有规则可判，用户新提；跳过归因
 MECHS = ["闸门", "固定格式+闸门", "行为题", "检查清单"]
+BY = ["交叉裁决", "用户", "本会话·对方调不通"]  # P2：另一家提议、本会话裁决；四类与缺信息归用户
+HOLD_USER = ["产品与业务边界", "外部资源", "对外或不可逆", "人眼验收", "缺信息"]  # 等用户：解除须 --by 用户
+HOLD_KINDS = HOLD_USER + ["执行失败"]  # 执行失败：本会话修好重跑即解除
+STEP_FIELDS = {"核实": ["verdict", "basis", "who"], "归因": ["cause", "cause_extra"], "归到对策": ["countermeasure"],
+               "定机制": [], "执行": ["result", "approval"]}
+
+
+def ruling(a, step, **extra):
+    return {"step": step, "by": a.by, "ruling": a.ruling, "at": datetime.now(TZ).isoformat(timespec="seconds"), **extra}
 
 
 def save_rows(rows):
@@ -191,10 +205,18 @@ def find(rows, eid):
 def cmd_claim(a):
     """领取：待查→处理中，拆出至少一项，每项从核实开始。"""
     rows = load_all(); e = find(rows, a.id)
+    if e["status"] == "处理中":
+        print(f"{a.id} 已在处理中，续做：")
+        for x in e["items"]:
+            h = f"（暂停：{x['hold']['kind']}，{x['hold']['ask']}）" if x.get("hold") else ""
+            print(f"  第 {x['no']} 项 {x['step']}{h}  {x['desc']}")
+        return
     if e["status"] != "待查":
-        raise SystemExit(f"领取失败：{a.id} 状态是「{e['status']}」，只能领取待查")
+        raise SystemExit(f"领取失败：{a.id} 状态是「{e['status']}」，已处理过；用户不同意时另记一条")
+    if not (a.item and a.by and a.ruling):
+        raise SystemExit("领取要写 --item（至少一项）--by --ruling")
     e["status"] = "处理中"
-    e["items"] = [{"no": i + 1, "desc": d, "step": "核实"} for i, d in enumerate(a.item)]
+    e["items"] = [{"no": i + 1, "desc": d, "step": "核实", "rulings": [ruling(a, "拆项")]} for i, d in enumerate(a.item)]
     print(f"已领取 {a.id}：处理中，拆出 {len(a.item)} 项")
     save_rows(rows)
 
@@ -208,6 +230,15 @@ def cmd_step(a):
     if not it:
         raise SystemExit(f"失败：{a.id} 没有第 {a.no} 项")
     st = it["step"]
+    if st == "完成":
+        raise SystemExit(f"第 {a.no} 项已完成")
+    if not (a.by and a.ruling):
+        raise SystemExit("每一步都要写 --by 与 --ruling（对方提议；裁决理由）")
+    h = it.get("hold")
+    if h and h["kind"] in HOLD_USER and a.by != "用户":
+        raise SystemExit(f"第 {a.no} 项暂停等用户（{h['kind']}：{h['ask']}），写入须 --by 用户")
+    if st == "归因" and it.get("who") in ("人", "共同") and a.by != "用户":
+        raise SystemExit("谁错为「人」「共同」时，归因由用户定（--by 用户）")
     need = lambda *k: [x for x in k if not getattr(a, x)]
     if st == "核实":
         req = ("verdict", "basis") if a.verdict == "新要求" else ("verdict", "basis", "who")
@@ -248,13 +279,63 @@ def cmd_step(a):
     elif st == "执行":
         if not a.result:
             raise SystemExit("执行要写 --result（规则 ID、闸门脚本、题号、提交号）")
+        if a.rule_change and not a.approval:
+            raise SystemExit("动了规则（--rule-change）要写 --approval：用户批准改动单的那条回复")
         it["result"] = a.result; it["step"] = "完成"
-    else:
-        raise SystemExit(f"第 {a.no} 项已完成")
+        if a.approval:
+            it["approval"] = a.approval
+    it.pop("hold", None)
+    it.setdefault("rulings", []).append(ruling(a, st))
     print(f"{a.id} 第 {a.no} 项：{st} → {it['step']}")
     if all(x["step"] == "完成" for x in e["items"]):
         e["status"] = "待测" if any(x.get("verdict") in ("成立·需对策", "新要求") for x in e["items"]) else "已结束"
         print(f"{a.id} 全部项完成 → {e['status']}")
+    save_rows(rows)
+
+
+def _item(e, no):
+    it = next((x for x in e.get("items", []) if x["no"] == no), None)
+    if not it:
+        raise SystemExit(f"失败：{e['id']} 没有第 {no} 项")
+    return it
+
+
+def cmd_show(a):
+    e = find(load_all(), a.id)
+    print(json.dumps(e, ensure_ascii=False, indent=1))
+    ms = sorted({x["countermeasure"] for x in e.get("items", []) if str(x.get("countermeasure", "")).startswith("C-")})
+    if ms:
+        sys.path.insert(0, str(Path(__file__).resolve().parent)); import measures
+        for mid in ms:
+            print(f"--- 对策 {mid}"); print(json.dumps(measures.find(mid)[1], ensure_ascii=False, indent=1))
+
+
+def cmd_hold(a):
+    rows = load_all(); e = find(rows, a.id)
+    if e["status"] != "处理中":
+        raise SystemExit(f"失败：{a.id} 状态是「{e['status']}」，不在处理中")
+    it = _item(e, a.no)
+    if it["step"] == "完成":
+        raise SystemExit(f"第 {a.no} 项已完成，不能暂停")
+    it["hold"] = {"kind": a.kind, "ask": a.ask, "step": it["step"], "at": datetime.now(TZ).isoformat(timespec="seconds")}
+    print(f"{a.id} 第 {a.no} 项暂停在「{it['step']}」：{a.kind}")
+    save_rows(rows)
+
+
+def cmd_back(a):
+    rows = load_all(); e = find(rows, a.id)
+    if e["status"] != "处理中":
+        raise SystemExit(f"失败：{a.id} 状态是「{e['status']}」，不在处理中")
+    it = _item(e, a.no)
+    cur = len(STEPS) if it["step"] == "完成" else STEPS.index(it["step"])
+    to = STEPS.index(a.to)
+    if to >= cur:
+        raise SystemExit(f"只能退回到当前步「{it['step']}」之前")
+    old = {k: it.pop(k) for s in STEPS[to:] for k in STEP_FIELDS[s] if k in it}
+    it.pop("hold", None)
+    it.setdefault("rulings", []).append(ruling(a, "退回", to=a.to, old=old))
+    it["step"] = a.to
+    print(f"{a.id} 第 {a.no} 项退回到「{a.to}」，清空 {list(old)}")
     save_rows(rows)
 
 
@@ -275,6 +356,11 @@ def cmd_check(a):
 
 def cmd_list(a):
     for _, _, e in load_all():
+        if a.holds:
+            for x in e.get("items", []):
+                if x.get("hold"):
+                    print(f"{e['id']} 第 {x['no']} 项  {x['hold']['step']}  {x['hold']['kind']}  {x['hold']['ask']}")
+            continue
         if a.status and e["status"] != a.status:
             continue
         print(f"{e['id']}  {e['who']}  {SOURCES.get(e['source'], e['source'])}  {e['status']}  {e['summary'] or e['note'][:40]}")
@@ -295,16 +381,26 @@ def main():
     ad.add_argument("--question"); ad.add_argument("--question-ver"); ad.add_argument("--run")
     ad.add_argument("--rate"); ad.add_argument("--archive")
     ad.add_argument("--extra", action="append", help="补充事实，可多次")
-    cl = sp.add_parser("claim"); cl.add_argument("id"); cl.add_argument("--item", action="append", required=True)
+    cl = sp.add_parser("claim"); cl.add_argument("id"); cl.add_argument("--item", action="append")
     stp = sp.add_parser("step"); stp.add_argument("id"); stp.add_argument("no", type=int)
+    bk = sp.add_parser("back"); bk.add_argument("id"); bk.add_argument("no", type=int); bk.add_argument("--to", choices=STEPS, required=True)
+    for x in (cl, stp, bk):
+        x.add_argument("--by", choices=BY); x.add_argument("--ruling")
+    hd = sp.add_parser("hold"); hd.add_argument("id"); hd.add_argument("no", type=int)
+    hd.add_argument("--kind", choices=HOLD_KINDS, required=True); hd.add_argument("--ask", required=True)
+    sh = sp.add_parser("show"); sh.add_argument("id")
+    stp.add_argument("--rule-change", action="store_true"); stp.add_argument("--approval")
     stp.add_argument("--verdict", choices=VERDICTS); stp.add_argument("--basis"); stp.add_argument("--who", choices=["AI", "人", "共同"])
     stp.add_argument("--cause"); stp.add_argument("--cause-extra", action="append")
     stp.add_argument("--countermeasure"); stp.add_argument("--no-similar", action="store_true")
     stp.add_argument("--mechanism", choices=MECHS); stp.add_argument("--result", action="append")
     sp.add_parser("check")
-    ls = sp.add_parser("list"); ls.add_argument("--status")
+    ls = sp.add_parser("list"); ls.add_argument("--status"); ls.add_argument("--holds", action="store_true")
     a = p.parse_args()
-    sys.exit({"add": cmd_add, "claim": cmd_claim, "step": cmd_step, "check": cmd_check, "list": cmd_list}[a.cmd](a) or 0)
+    if a.cmd == "back" and not (a.by and a.ruling):
+        raise SystemExit("退回要写 --by 与 --ruling")
+    sys.exit({"add": cmd_add, "claim": cmd_claim, "step": cmd_step, "back": cmd_back, "hold": cmd_hold, "show": cmd_show,
+              "check": cmd_check, "list": cmd_list}[a.cmd](a) or 0)
 
 
 if __name__ == "__main__":

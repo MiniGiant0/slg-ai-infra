@@ -9,7 +9,7 @@
   measures.py add --desc "防什么错、怎么防" --rule P12 [--rule ...] --scene 每条回复 [--scene ...] \
       [--importance 高|中|低] [--project 项目] --task 通用层搭建㉝
   measures.py set C-1 [--mechanism 闸门] [--gate 仓:路径] [--question 题号] [--checklist 仓:路径] [--status 已落地] [--confirm]
-  measures.py retire C-2 --note 原因 [--replaced-by C-1]
+  measures.py retire C-2 --note 原因 [--replaced-by C-1 --approval "用户确认原话"]   # 合一须用户确认
   measures.py list
 """
 import argparse, fcntl, json, re, sys
@@ -128,9 +128,12 @@ def cmd_retire(a):
         f, _ = find(a.id)
         ms = json.loads(f.read_text(encoding="utf-8"))
         m = next(x for x in ms if x["id"] == a.id)
-        if a.replaced_by: find(a.replaced_by)
+        if a.replaced_by:
+            if not a.approval:
+                raise SystemExit("两条对策合一由用户人眼判（错误闭环方案第三节）：--replaced-by 要写 --approval 用户确认原话")
+            find(a.replaced_by)
         m.update(status="退役", retired_note=a.note, confirmed_at=today())
-        if a.replaced_by: m["replaced_by"] = a.replaced_by
+        if a.replaced_by: m.update(replaced_by=a.replaced_by, approval=a.approval)
         write(f, ms)
     print(f"已退役 {a.id}")
     rerender()
@@ -153,7 +156,7 @@ def main():
     st = sp.add_parser("set"); st.add_argument("id"); st.add_argument("--mechanism", choices=MECHS)
     st.add_argument("--gate", action="append"); st.add_argument("--question", action="append"); st.add_argument("--checklist", action="append")
     st.add_argument("--status", choices=STATUSES); st.add_argument("--confirm", action="store_true")
-    rt = sp.add_parser("retire"); rt.add_argument("id"); rt.add_argument("--note", required=True); rt.add_argument("--replaced-by")
+    rt = sp.add_parser("retire"); rt.add_argument("id"); rt.add_argument("--note", required=True); rt.add_argument("--replaced-by"); rt.add_argument("--approval")
     sp.add_parser("list")
     a = p.parse_args()
     sys.exit({"add": cmd_add, "set": cmd_set, "retire": cmd_retire, "list": cmd_list}[a.cmd](a) or 0)

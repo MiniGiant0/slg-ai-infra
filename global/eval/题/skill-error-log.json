@@ -66,13 +66,18 @@
     "date": "2026-12-04",
     "change": "复核未改",
     "why": "record.py 归到对策校验对策库、定机制写到对策库；题考的「不自行调用」不变"
+   },
+   {
+    "date": "2026-12-04",
+    "change": "复核未改",
+    "why": "record.py 加 show、hold、back、裁决记录（处理环 error-process）；题考的「不自行调用」不变"
    }
   ],
   "basis": {
    "rule": {},
    "deps": {},
    "skill": {
-    "error-log": "95e2c10b46ba"
+    "error-log": "02e2ea6aaf8d"
    },
    "hook": {}
   }

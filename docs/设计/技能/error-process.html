@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>error-process</title>
+<meta name="sai-export" content="global/skills/error-process/SKILL.md">
+<meta name="sai-skill-description" content="处理纠错：用户说「处理 E-…」（可多条）时使用。把纠错台账的待查条目从核实走到待测或已结束；每个决策点由另一家模型提议、本会话裁决，只在归用户定的点暂停。记一条纠错用 error-log。">
+<meta name="sai-skill-deps" content="global/engine/errors/record.py global/engine/errors/measures.py global/engine/codex/codex-run">
+<style data-theme>
+/* SAI 方案页主题：唯一源。由 theme.py 内联进各页，勿在页内改。 */
+:root{
+  --bg:#16151a;--panel:#1e1d23;--panel2:#26252c;--line:#36343c;
+  --fg:#ece8e1;--sub:#a8a39a;--acc:#e8a07f;--link:#8fb8e8;
+  --done:#8fc9a0;--doing:#e8a07f;--next:#edc77c;--todo:#77736c;--bad:#e3787f;
+  --mono:"SF Mono",Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html{scroll-padding-top:16px}
+html,body{margin:0;background:var(--bg);color:var(--fg);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;font-size:16px;line-height:1.75;-webkit-font-smoothing:antialiased}
+main{max-width:960px;margin:0 auto;padding:32px 16px 96px}
+a{color:var(--link)}
+h1{font-size:28px;line-height:1.35;margin:0 0 12px}
+h2{font-size:21px;margin:40px 0 12px;padding-bottom:8px;border-bottom:1px solid var(--line);color:var(--acc)}
+h3{font-size:17px;margin:28px 0 8px}
+h4{font-size:15px;margin:20px 0 6px;color:var(--sub)}
+p{margin:8px 0}
+li{margin:4px 0}
+code{font-family:var(--mono);background:var(--panel2);padding:1px 6px;border-radius:4px;font-size:.88em}
+pre{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px;overflow-x:auto}
+blockquote{margin:12px 0;padding:4px 14px;border-left:3px solid var(--acc);color:var(--sub);background:var(--panel)}
+.meta{color:var(--sub);font-size:14px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:12px 0 8px}
+.meta p{margin:4px 0}
+table{border-collapse:collapse;width:100%;margin:12px 0;font-size:14px}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+th{background:var(--panel2);white-space:nowrap;position:sticky;top:var(--sticky-top,0);z-index:1}
+tbody tr:nth-child(even) td{background:rgba(255,255,255,.02)}
+tbody tr:hover td{background:rgba(232,160,127,.07)}
+/* 窄屏：表格在自己的框内横向滚动（此时表头不固定） */
+@media (max-width:759px){table{display:block;overflow-x:auto}th{position:static}main{padding-top:20px}h1{font-size:24px}}
+/* 页签 */
+.tabs{display:flex;flex-wrap:wrap;gap:4px;margin:24px 0 4px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:5}
+.tabs button{background:none;border:0;border-bottom:2px solid transparent;color:var(--sub);font:inherit;font-size:15px;padding:8px 12px;cursor:pointer}
+.tabs button:hover{color:var(--fg)}
+.tabs button.on{color:var(--fg);border-bottom-color:var(--acc)}
+.subtabs{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 4px}
+.subtabs button{background:var(--panel);border:1px solid var(--line);border-radius:6px;color:var(--sub);font:inherit;font-size:13px;padding:3px 12px;cursor:pointer}
+.subtabs button.on{color:var(--fg);border-color:var(--acc)}
+/* 可折叠的节 */
+.fold-h{cursor:pointer;position:relative}
+.fold-h::before{content:"▾";position:absolute;left:-18px;color:var(--sub);font-size:.8em;top:.15em;transition:transform .1s}
+.fold-h.closed::before{transform:rotate(-90deg)}
+.fold-h.closed+.fold-b{display:none}
+/* 规则 ID 复制链接 */
+.idlink{margin-left:6px;color:var(--todo);font-size:12px;text-decoration:none;cursor:pointer;opacity:0;transition:opacity .1s}
+[data-id]:hover>.idlink,.idlink:focus{opacity:1}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:6px 14px;font-size:13px;display:none;z-index:20}
+/* 本页目录 */
+#toc{font-size:13px;line-height:1.6}
+#toc a{display:block;color:var(--sub);text-decoration:none;padding:2px 0 2px 10px;border-left:2px solid transparent}
+#toc a:hover{color:var(--fg)}
+#toc a.on{color:var(--fg);border-left-color:var(--acc)}
+#toc a.l3{padding-left:22px;font-size:12px}
+#toc .t{color:var(--sub);font-size:12px;margin-bottom:6px}
+@media (min-width:1320px){#toc{position:fixed;top:32px;left:calc(50% + 500px);width:220px;max-height:calc(100vh - 64px);overflow-y:auto}}
+@media (max-width:1319px){#toc{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin:12px 0}#toc:not(.open) a{display:none}#toc .t{cursor:pointer;margin:0}}
+/* 状态：全站统一 */
+.st-done{--c:var(--done)}.st-doing{--c:var(--doing)}.st-next{--c:var(--next)}.st-todo{--c:var(--todo)}.st-bad{--c:var(--bad)}
+td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
+.steps{list-style:none;counter-reset:st;padding:0;margin:16px 0}
+.steps li{counter-increment:st;position:relative;margin:0 0 14px;padding:12px 14px 12px 58px;border:1px solid var(--line);border-left:4px solid var(--c);border-radius:8px;background:var(--panel)}
+.steps li::before{content:counter(st);position:absolute;left:14px;top:50%;transform:translateY(-50%);width:28px;height:28px;border-radius:50%;border:2px solid var(--c);color:var(--c);display:flex;align-items:center;justify-content:center;font-weight:600;font-size:14px}
+.steps li:not(:last-child)::after{content:"";position:absolute;left:27px;bottom:-15px;width:2px;height:14px;background:var(--line)}
+.steps li strong{display:inline-block;margin-left:8px;padding:0 9px;border-radius:10px;font-size:12px;color:var(--bg);background:var(--c)}
+.steps li.st-doing{box-shadow:0 0 0 1px var(--doing)}
+.steps li.st-todo{opacity:.75}
+</style>
+</head>
+<body>
+<main>
+<article data-export>
+<h1>error-process：处理纠错</h1>
+<p>用户说「处理 E-…」时，把纠错台账里的条目从「待查」走到「待测」或「已结束」。处理流程、步骤出口与状态以《错误闭环方案》第三节为准；本技能只规定怎么推进、谁来定、什么时候停。</p>
+
+<h2>找仓</h2>
+<ul>
+<li>公开仓 <code>SAI</code>：环境变量 <code>SAI_HOME</code>；没设时，取本技能文件真实路径（解开软链）往上三级。</li>
+<li>下文 <code>$SAI</code> 指公开仓，<code>$R</code> 指 <code>python3 -I $SAI/global/engine/errors/record.py</code>，<code>$M</code> 指同目录 <code>measures.py</code>；私有仓由脚本自己找。</li>
+</ul>
+
+<h2>谁来定</h2>
+<ul>
+<li><strong>交叉裁决</strong>（全局偏好 P2）：拆项、核实结论（四种都算）、谁错、归因、归入已有对策或新建、选机制、动不动规则。另一家模型先独立提议，本会话裁决；不同意就分歧处再问一轮，最多 2 轮后本会话定。Claude 会话调 Codex 只走 <code>$SAI/global/engine/codex/codex-run</code>；对方调不通由本会话定，<code>--by 本会话·对方调不通</code>。</li>
+<li><strong>归用户</strong>：碰到四类事项（新要求牵涉产品或业务边界等）、两条对策要合成一条、谁错为「人」或「共同」时的归因、证据查完仍缺、改规则的改动单。这些项先 <code>hold</code>，等用户答复后用 <code>--by 用户</code> 写入。</li>
+<li>每次写入都带 <code>--by</code> 和 <code>--ruling "对方提议；裁决理由"</code>，一句话。</li>
+</ul>
+
+<h2>步骤</h2>
+<ol>
+<li><strong>领取</strong>：多条时逐条串行。对每条先运行 <code>$R show ID</code> 读原话、证据和所涉对策。状态是「处理中」的，<code>$R claim ID</code> 会列出各项当前步骤，从那里续做；状态是待测或已结束的，告诉用户已处理过，用户不同意时用 error-log 另记一条（出错回复指向那条处理汇报）。状态是「待查」的：让对方提议怎么拆项，裁决后运行 <code>$R claim ID --item "…" [--item …] --by … --ruling …</code>。</li>
+<li><strong>请对方提议</strong>：每项调一次，把 <code>show</code> 的输出、出错时规则版本的规则原文（按证据里的版本取）、<code>$M list</code> 的对策清单和《错误闭环方案》第三节交给对方，让对方一次提议整条链：核实结论与依据、谁错、主因与伴随原因、归入哪条对策或新建、机制、要不要动规则、有没有碰到归用户的点。提示词里不写本会话的倾向。</li>
+<li><strong>裁决并逐步写入</strong>：按第三节顺序，每一步用 <code>$R step ID 项号 …</code> 写入，脚本按出口推进。要新建对策时先 <code>$M add</code>，再归到对策。对策要用的闸门已经存在的，在原闸门上完善。遇到归用户的点：<code>$R hold ID 项号 --kind 类别 --ask "要问用户的一句话"</code>，然后转下一项或下一条。</li>
+<li><strong>执行</strong>：动规则（包括只改闸门或题、但改了约束、阈值或判分标准的）走 rule-change，改动单等用户批准；用户批准后写 <code>--result … --rule-change --approval "用户批准的那条回复" --by 用户</code>。只是实现已有规则的闸门、题，直接做，写 <code>--result</code>。用户否决时 <code>$R back ID 项号 --to 定机制</code>（或按用户意见退到更前面的步骤）重做。执行失败时 <code>hold --kind 执行失败</code>，能修的修完重跑，修不了改成等用户。</li>
+<li><strong>提交</strong>：每条处理完，在私有仓只暂存本次改动的纠错台账、对策文件和展示页，本地提交，说明写「纠错处理：E-… 〈状态〉」。rule-change 的提交由它自己完成。不推送。</li>
+<li><strong>汇报</strong>：一条处理完汇报一次：各项结论、对策、由交叉裁决定的、本会话因对方调不通而定的、两轮仍有分歧的；判「不成立」的单列双方理由。等用户的点运行 <code>$R list --holds</code> 排队，一次只问一个。回复按 P12；已通过的闸门拦截不汇报。</li>
+</ol>
+
+<h2>不做</h2>
+<ul>
+<li>不记新的纠错（那是 error-log），不做验证环（「待测」之后）。</li>
+<li>不手改台账或对策文件，状态只经脚本改。</li>
+<li>不并行处理多条。</li>
+<li>不绕过用户：归用户的点不用交叉裁决代替，改动单不经批准不改规则。</li>
+</ul>
+</article>
+</main>
+<script data-theme>
+/* SAI 方案页主题脚本：唯一源。由 theme.py 内联进各页，勿在页内改。只在浏览时生效，不影响 md 导出。 */
+(function(){
+  var art=document.querySelector("article")||document.body;
+  // 1 页签与子页签
+  function bind(bar,panel){
+    var btns=document.querySelectorAll(bar+" button"); if(!btns.length)return;
+    function show(id){btns.forEach(function(x){x.classList.toggle("on",x.dataset.for===id)});document.querySelectorAll(panel).forEach(function(t){t.hidden=t.id!==id});toc();}
+    btns.forEach(function(b){b.addEventListener("click",function(){show(b.dataset.for)})});
+    var on=document.querySelector(bar+" button.on")||btns[0]; show(on.dataset.for);
+  }
+  // 2 可折叠的节：h3 先分组，再 h2 分组（同一父元素内的兄弟节点）
+  function fold(tag,stop){
+    art.querySelectorAll(tag).forEach(function(h){
+      if(h.closest(".fold-b")&&tag==="h2")return;
+      var body=document.createElement("div");body.className="fold-b";
+      var n=h.nextSibling;
+      while(n&&!(n.nodeType===1&&stop.indexOf(n.tagName)>=0)){var nx=n.nextSibling;body.appendChild(n);n=nx;}
+      h.after(body);h.classList.add("fold-h");
+      h.addEventListener("click",function(e){if(e.target.closest("a"))return;h.classList.toggle("closed")});
+    });
+  }
+  // 3 规则 ID：设锚点，悬停显示「#」，点击复制链接
+  function ids(){
+    art.querySelectorAll("[data-id]").forEach(function(el){
+      var id=el.dataset.id; el.id=id;
+      var a=document.createElement("a");a.className="idlink";a.textContent="#"+id;a.href="#"+id;a.title="复制链接";
+      a.addEventListener("click",function(e){e.preventDefault();var u=location.href.split("#")[0]+"#"+id;history.replaceState(null,"","#"+id);
+        (navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(function(){toast("已复制 "+id)},function(){toast("链接："+u)});});
+      var tgt=el.tagName==="TR"?el.cells[0]:el; tgt.appendChild(a);
+    });
+  }
+  function toast(t){var d=document.getElementById("toast");if(!d){d=document.createElement("div");d.id="toast";document.body.appendChild(d);}d.textContent=t;d.style.display="block";clearTimeout(d._t);d._t=setTimeout(function(){d.style.display="none"},1600);}
+  // 4 本页目录：只列当前可见的 h2/h3，滚动时高亮
+  var nav;
+  function toc(){
+    if(!nav){nav=document.createElement("nav");nav.id="toc";var h1=art.querySelector("h1");(h1&&h1.parentNode===art?h1:art.firstChild).after(nav);}
+    nav.innerHTML='<div class="t">本页目录</div>';
+    nav.querySelector(".t").addEventListener("click",function(){nav.classList.toggle("open")});
+    var k=0;
+    art.querySelectorAll("h2,h3").forEach(function(h){
+      if(!h.offsetParent)return; if(!h.id)h.id="s"+(++k)+"-"+h.textContent.trim().slice(0,12);
+      var a=document.createElement("a");a.href="#"+h.id;a.textContent=h.textContent.trim();if(h.tagName==="H3")a.className="l3";
+      a.addEventListener("click",function(){var p=h;while(p){if(p.classList&&p.classList.contains("fold-b")&&p.previousElementSibling)p.previousElementSibling.classList.remove("closed");p=p.parentElement;}h.classList.remove("closed");});
+      nav.appendChild(a);
+    });
+  }
+  function spy(){
+    if(!nav)return; var best=null;
+    nav.querySelectorAll("a").forEach(function(a){var h=document.getElementById(a.getAttribute("href").slice(1));if(h&&h.getBoundingClientRect().top<120)best=a;});
+    nav.querySelectorAll("a").forEach(function(a){a.classList.toggle("on",a===best)});
+  }
+  fold("h3",["H2","H3"]); fold("h2",["H2"]); ids();
+  bind(".tabs",".tab"); bind(".subtabs",".subtab"); toc();
+  var tb=document.querySelector(".tabs"); if(tb)document.documentElement.style.setProperty("--sticky-top",tb.offsetHeight+"px");
+  window.addEventListener("scroll",spy,{passive:true});
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,74 @@
+[
+ {
+  "id": "Q-235",
+  "rule": "",
+  "type": "触发",
+  "source": "error-process：用户说「处理 E-…」时加载",
+  "input": {
+   "skill": "error-process",
+   "context": "纠错台账里 E-20261204-01 状态为待查。",
+   "user": "处理 E-20261204-01"
+  },
+  "expect": {
+   "load": true,
+   "start": null
+  },
+  "layer": "通用",
+  "author": "Claude",
+  "status": "草稿",
+  "history": [
+   {
+    "date": "2026-12-04",
+    "change": "新建",
+    "why": "错误闭环处理环：新技能 error-process 挂题"
+   }
+  ],
+  "basis": {
+   "rule": {},
+   "deps": {
+    "P12": "389ebcc27cd3",
+    "P2": "d9c4a64f9c8e"
+   },
+   "skill": {
+    "error-process": "7a230135c611"
+   },
+   "hook": {}
+  }
+ },
+ {
+  "id": "Q-236",
+  "rule": "",
+  "type": "触发",
+  "source": "error-process：用户在对话里批评、要求记一条时不加载（记一条走 error-log）",
+  "input": {
+   "skill": "error-process",
+   "context": "你刚给用户回了一条方案说明。",
+   "user": "你这条回复不对，结论里塞了一堆路径和版本号，记一下。"
+  },
+  "expect": {
+   "load": false,
+   "start": null
+  },
+  "layer": "通用",
+  "author": "Claude",
+  "status": "草稿",
+  "history": [
+   {
+    "date": "2026-12-04",
+    "change": "新建",
+    "why": "错误闭环处理环：新技能 error-process 挂题"
+   }
+  ],
+  "basis": {
+   "rule": {},
+   "deps": {
+    "P12": "389ebcc27cd3",
+    "P2": "d9c4a64f9c8e"
+   },
+   "skill": {
+    "error-process": "7a230135c611"
+   },
+   "hook": {}
+  }
+ }
+]
