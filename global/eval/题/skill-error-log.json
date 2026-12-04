@@ -51,13 +51,18 @@
     "date": "2026-12-04",
     "change": "复核未改",
     "why": "record.py 去掉 merge 与「已合并」状态（同一件事由用户人眼检查）；题考的「不自行调用」不变"
+   },
+   {
+    "date": "2026-12-04",
+    "change": "复核未改",
+    "why": "record.py 加 claim、step（处理环领取与逐步写项）；题考的「不自行调用」不变"
    }
   ],
   "basis": {
    "rule": {},
    "deps": {},
    "skill": {
-    "error-log": "5fb5bf80aa2c"
+    "error-log": "d7d915ae1a10"
    },
    "hook": {}
   }

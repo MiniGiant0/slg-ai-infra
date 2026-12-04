@@ -13,6 +13,12 @@
       --transcript 转录.jsonl --reply-uuid UUID [--client claude] [--model M]
   record.py add --source human --signal 推翻 --quote 会话:UUID ... --confirm "用户确认原话"
   record.py add --source verify --question Q-1 --question-ver 指纹 --run 运行号 --rate 1.0→0.6 --archive 路径
+  record.py claim E-1 --item "错误项描述" [--item ...]   # 领取：待查→处理中，拆项，每项从核实开始
+  record.py step E-1 1 --verdict 成立·需对策 --basis "规则ID 短引 版本" --who AI   # 核实
+  record.py step E-1 1 --cause 主因 [--cause-extra 伴随原因 ...]                    # 归因
+  record.py step E-1 1 --countermeasure 对策ID | --no-similar                       # 归到对策
+  record.py step E-1 1 --mechanism 闸门|固定格式+闸门|行为题                         # 定机制（机制本身记在对策库）
+  record.py step E-1 1 --result 证据 [--result ...]                                 # 执行
   record.py check      # 按来源核对必填证据（自检 K4）
   record.py list [--status 待查]
 """
@@ -158,6 +164,87 @@ def cmd_add(a):
     print(f"展示页已更新 {render()}")
 
 
+STEPS = ["核实", "归因", "归到对策", "定机制", "执行"]
+VERDICTS = ["不成立", "成立·一次性", "成立·需对策"]
+MECHS = ["闸门", "固定格式+闸门", "行为题"]
+
+
+def save_rows(rows):
+    files = {}
+    for f, _, e in rows:
+        files.setdefault(f, []).append(e)
+    for f, es in files.items():
+        f.write_text("".join(json.dumps(x, ensure_ascii=False) + "\n" for x in es), encoding="utf-8")
+    sys.path.insert(0, str(Path(__file__).resolve().parent)); from view import render
+    print(f"展示页已更新 {render()}")
+
+
+def find(rows, eid):
+    for _, _, e in rows:
+        if e["id"] == eid:
+            return e
+    raise SystemExit(f"找不到 {eid}")
+
+
+def cmd_claim(a):
+    """领取：待查→处理中，拆出至少一项，每项从核实开始。"""
+    rows = load_all(); e = find(rows, a.id)
+    if e["status"] != "待查":
+        raise SystemExit(f"领取失败：{a.id} 状态是「{e['status']}」，只能领取待查")
+    e["status"] = "处理中"
+    e["items"] = [{"no": i + 1, "desc": d, "step": "核实"} for i, d in enumerate(a.item)]
+    print(f"已领取 {a.id}：处理中，拆出 {len(a.item)} 项")
+    save_rows(rows)
+
+
+def cmd_step(a):
+    """写下当前步骤的内容并推进；按出口规则判项完成；全部项完成时汇总为待测／已结束。"""
+    rows = load_all(); e = find(rows, a.id)
+    if e["status"] != "处理中":
+        raise SystemExit(f"失败：{a.id} 状态是「{e['status']}」，不在处理中")
+    it = next((x for x in e["items"] if x["no"] == a.no), None)
+    if not it:
+        raise SystemExit(f"失败：{a.id} 没有第 {a.no} 项")
+    st = it["step"]
+    need = lambda *k: [x for x in k if not getattr(a, x)]
+    if st == "核实":
+        if need("verdict", "basis", "who"):
+            raise SystemExit(f"核实要写 --verdict --basis --who，缺 {need('verdict', 'basis', 'who')}")
+        it.update(verdict=a.verdict, basis=a.basis, who=a.who)
+        it["step"] = "完成" if a.verdict == "不成立" else "归因"
+    elif st == "归因":
+        if not a.cause:
+            raise SystemExit("归因要写 --cause（可加 --cause-extra）")
+        it.update(cause=a.cause, cause_extra=a.cause_extra or [])
+        it["step"] = "归到对策"
+    elif st == "归到对策":
+        if a.no_similar:
+            if it["verdict"] != "成立·一次性":
+                raise SystemExit("--no-similar 只用于「成立·一次性」；需对策的要给 --countermeasure")
+            it["countermeasure"] = "无（查过无同类）"; it["step"] = "完成"
+        elif a.countermeasure:
+            if it["verdict"] == "成立·一次性":
+                it["verdict"] = "成立·需对策"; print("查到同类，结论改为「成立·需对策」")
+            it["countermeasure"] = a.countermeasure; it["step"] = "定机制"
+        else:
+            raise SystemExit("归到对策要写 --countermeasure 对策ID 或 --no-similar")
+    elif st == "定机制":
+        if not a.mechanism:
+            raise SystemExit(f"定机制要写 --mechanism，取 {MECHS}")
+        it["mechanism"] = a.mechanism; it["step"] = "执行"
+    elif st == "执行":
+        if not a.result:
+            raise SystemExit("执行要写 --result（规则 ID、闸门脚本、题号、提交号）")
+        it["result"] = a.result; it["step"] = "完成"
+    else:
+        raise SystemExit(f"第 {a.no} 项已完成")
+    print(f"{a.id} 第 {a.no} 项：{st} → {it['step']}")
+    if all(x["step"] == "完成" for x in e["items"]):
+        e["status"] = "待测" if any(x.get("verdict") == "成立·需对策" for x in e["items"]) else "已结束"
+        print(f"{a.id} 全部项完成 → {e['status']}")
+    save_rows(rows)
+
+
 def cmd_check(a):
     bad_n = 0
     seen = {}
@@ -195,10 +282,16 @@ def main():
     ad.add_argument("--question"); ad.add_argument("--question-ver"); ad.add_argument("--run")
     ad.add_argument("--rate"); ad.add_argument("--archive")
     ad.add_argument("--extra", action="append", help="补充事实，可多次")
+    cl = sp.add_parser("claim"); cl.add_argument("id"); cl.add_argument("--item", action="append", required=True)
+    stp = sp.add_parser("step"); stp.add_argument("id"); stp.add_argument("no", type=int)
+    stp.add_argument("--verdict", choices=VERDICTS); stp.add_argument("--basis"); stp.add_argument("--who", choices=["AI", "人", "共同"])
+    stp.add_argument("--cause"); stp.add_argument("--cause-extra", action="append")
+    stp.add_argument("--countermeasure"); stp.add_argument("--no-similar", action="store_true")
+    stp.add_argument("--mechanism", choices=MECHS); stp.add_argument("--result", action="append")
     sp.add_parser("check")
     ls = sp.add_parser("list"); ls.add_argument("--status")
     a = p.parse_args()
-    sys.exit({"add": cmd_add, "check": cmd_check, "list": cmd_list}[a.cmd](a) or 0)
+    sys.exit({"add": cmd_add, "claim": cmd_claim, "step": cmd_step, "check": cmd_check, "list": cmd_list}[a.cmd](a) or 0)
 
 
 if __name__ == "__main__":
