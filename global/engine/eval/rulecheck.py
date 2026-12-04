@@ -29,7 +29,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))  # -I 模式不自动加脚本目录
 import fp  # noqa: E402
 PUBLIC = HERE.parents[2]
-ID = r"[GFPKT][0-9]+"
+ID = r"[GFPKTR][0-9]+"
 DEF = re.compile(rf'data-id="({ID})"')
 RET = re.compile(r'data-retired="([^"]*)"')
 REF = re.compile(rf"(?<![A-Za-z0-9_-])({ID})(?![A-Za-z0-9_])")

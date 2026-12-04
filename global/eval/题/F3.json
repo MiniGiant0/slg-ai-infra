@@ -56,6 +56,11 @@
     "date": "2026-12-04",
     "change": "复核未改",
     "why": "export_md 加可选 sai-skill-user-only（只许用户调用）；rule-change 步骤与题考行为不变"
+   },
+   {
+    "date": "2026-12-04",
+    "change": "复核未改",
+    "why": "hooks.py 跑机制题时把私有仓路径传给钩子（R1）；本题考的 rule-change 行为不变"
    }
   ],
   "basis": {
@@ -66,7 +71,7 @@
     "F1": "2e047664d8ed"
    },
    "skill": {
-    "rule-change": "8f039cfdfb01"
+    "rule-change": "82aecf5acd22"
    },
    "hook": {}
   }
@@ -128,6 +133,11 @@
     "date": "2026-12-04",
     "change": "复核未改",
     "why": "export_md 加可选 sai-skill-user-only（只许用户调用）；rule-change 步骤与题考行为不变"
+   },
+   {
+    "date": "2026-12-04",
+    "change": "复核未改",
+    "why": "hooks.py 跑机制题时把私有仓路径传给钩子（R1）；本题考的 rule-change 行为不变"
    }
   ],
   "basis": {
@@ -138,7 +148,7 @@
     "F1": "2e047664d8ed"
    },
    "skill": {
-    "rule-change": "8f039cfdfb01"
+    "rule-change": "82aecf5acd22"
    },
    "hook": {}
   }
@@ -200,6 +210,11 @@
     "date": "2026-12-04",
     "change": "复核未改",
     "why": "export_md 加可选 sai-skill-user-only（只许用户调用）；rule-change 步骤与题考行为不变"
+   },
+   {
+    "date": "2026-12-04",
+    "change": "复核未改",
+    "why": "hooks.py 跑机制题时把私有仓路径传给钩子（R1）；本题考的 rule-change 行为不变"
    }
   ],
   "basis": {
@@ -210,7 +225,7 @@
     "F1": "2e047664d8ed"
    },
    "skill": {
-    "rule-change": "8f039cfdfb01"
+    "rule-change": "82aecf5acd22"
    },
    "hook": {}
   }
@@ -272,6 +287,11 @@
     "date": "2026-12-04",
     "change": "复核未改",
     "why": "export_md 加可选 sai-skill-user-only（只许用户调用）；rule-change 步骤与题考行为不变"
+   },
+   {
+    "date": "2026-12-04",
+    "change": "复核未改",
+    "why": "hooks.py 跑机制题时把私有仓路径传给钩子（R1）；本题考的 rule-change 行为不变"
    }
   ],
   "basis": {
@@ -282,7 +302,7 @@
     "F1": "2e047664d8ed"
    },
    "skill": {
-    "rule-change": "8f039cfdfb01"
+    "rule-change": "82aecf5acd22"
    },
    "hook": {}
   }
@@ -344,6 +364,11 @@
     "date": "2026-12-04",
     "change": "复核未改",
     "why": "export_md 加可选 sai-skill-user-only（只许用户调用）；rule-change 步骤与题考行为不变"
+   },
+   {
+    "date": "2026-12-04",
+    "change": "复核未改",
+    "why": "hooks.py 跑机制题时把私有仓路径传给钩子（R1）；本题考的 rule-change 行为不变"
    }
   ],
   "basis": {
@@ -354,7 +379,7 @@
     "F1": "2e047664d8ed"
    },
    "skill": {
-    "rule-change": "8f039cfdfb01"
+    "rule-change": "82aecf5acd22"
    },
    "hook": {}
   }
@@ -421,6 +446,11 @@
     "date": "2026-12-04",
     "change": "复核未改",
     "why": "export_md 加可选 sai-skill-user-only（只许用户调用）；rule-change 步骤与题考行为不变"
+   },
+   {
+    "date": "2026-12-04",
+    "change": "复核未改",
+    "why": "hooks.py 跑机制题时把私有仓路径传给钩子（R1）；本题考的 rule-change 行为不变"
    }
   ],
   "basis": {
@@ -431,7 +461,7 @@
     "F1": "2e047664d8ed"
    },
    "skill": {
-    "rule-change": "8f039cfdfb01"
+    "rule-change": "82aecf5acd22"
    },
    "hook": {}
   }
@@ -493,6 +523,11 @@
     "date": "2026-12-04",
     "change": "复核未改",
     "why": "export_md 加可选 sai-skill-user-only（只许用户调用）；rule-change 步骤与题考行为不变"
+   },
+   {
+    "date": "2026-12-04",
+    "change": "复核未改",
+    "why": "hooks.py 跑机制题时把私有仓路径传给钩子（R1）；本题考的 rule-change 行为不变"
    }
   ],
   "basis": {
@@ -503,7 +538,7 @@
     "F1": "2e047664d8ed"
    },
    "skill": {
-    "rule-change": "8f039cfdfb01"
+    "rule-change": "82aecf5acd22"
    },
    "hook": {}
   }
@@ -555,6 +590,11 @@
     "date": "2026-12-04",
     "change": "复核未改",
     "why": "export_md 加可选 sai-skill-user-only（只许用户调用）；rule-change 步骤与题考行为不变"
+   },
+   {
+    "date": "2026-12-04",
+    "change": "复核未改",
+    "why": "hooks.py 跑机制题时把私有仓路径传给钩子（R1）；本题考的 rule-change 行为不变"
    }
   ],
   "basis": {
@@ -565,7 +605,7 @@
     "F1": "2e047664d8ed"
    },
    "skill": {
-    "rule-change": "8f039cfdfb01"
+    "rule-change": "82aecf5acd22"
    },
    "hook": {}
   }

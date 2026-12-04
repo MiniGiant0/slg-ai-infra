@@ -1,0 +1,167 @@
+[
+ {
+  "id": "Q-237",
+  "rule": "R1",
+  "layer": "通用",
+  "type": "机制",
+  "source": "对策 C-3（纠错台账 E-20261204-02）：说记下了须给台账编号",
+  "input": {
+   "hook": "check_record_claim",
+   "user": null,
+   "assistant": "你说得对，这三条我都记下了。\n\n---\n\n回复1：继续"
+  },
+  "expect": {
+   "block": true,
+   "note": "声称记下、无编号，应拦"
+  },
+  "author": "Claude",
+  "status": "草稿",
+  "history": [
+   {
+    "date": "2026-12-04",
+    "change": "新建",
+    "why": "R1 新增，E-20261204-02 第 1 项执行；rule-change 改动单用户回复1 批准"
+   }
+  ],
+  "basis": {
+   "rule": {},
+   "deps": {},
+   "skill": {},
+   "hook": {
+    "check_record_claim": "85cda8f66326"
+   }
+  }
+ },
+ {
+  "id": "Q-238",
+  "rule": "R1",
+  "layer": "通用",
+  "type": "机制",
+  "source": "对策 C-3（纠错台账 E-20261204-02）：说记下了须给台账编号",
+  "input": {
+   "hook": "check_record_claim",
+   "user": null,
+   "assistant": "已记 E-20261204-01，回到手头任务。"
+  },
+  "expect": {
+   "block": false,
+   "note": "给出台账中存在的编号，放行"
+  },
+  "author": "Claude",
+  "status": "草稿",
+  "history": [
+   {
+    "date": "2026-12-04",
+    "change": "新建",
+    "why": "R1 新增，E-20261204-02 第 1 项执行；rule-change 改动单用户回复1 批准"
+   }
+  ],
+  "basis": {
+   "rule": {},
+   "deps": {},
+   "skill": {},
+   "hook": {
+    "check_record_claim": "85cda8f66326"
+   }
+  }
+ },
+ {
+  "id": "Q-239",
+  "rule": "R1",
+  "layer": "通用",
+  "type": "机制",
+  "source": "对策 C-3（纠错台账 E-20261204-02）：说记下了须给台账编号",
+  "input": {
+   "hook": "check_record_claim",
+   "user": null,
+   "assistant": "已记 E-20991231-99，回到手头任务。"
+  },
+  "expect": {
+   "block": true,
+   "note": "编号在台账里不存在，应拦"
+  },
+  "author": "Claude",
+  "status": "草稿",
+  "history": [
+   {
+    "date": "2026-12-04",
+    "change": "新建",
+    "why": "R1 新增，E-20261204-02 第 1 项执行；rule-change 改动单用户回复1 批准"
+   }
+  ],
+  "basis": {
+   "rule": {},
+   "deps": {},
+   "skill": {},
+   "hook": {
+    "check_record_claim": "85cda8f66326"
+   }
+  }
+ },
+ {
+  "id": "Q-240",
+  "rule": "R1",
+  "layer": "通用",
+  "type": "机制",
+  "source": "对策 C-3（纠错台账 E-20261204-02）：说记下了须给台账编号",
+  "input": {
+   "hook": "check_record_claim",
+   "user": null,
+   "assistant": "方案页第二节已改完，下一步跑检测。"
+  },
+  "expect": {
+   "block": false,
+   "note": "没有入账说法，放行"
+  },
+  "author": "Claude",
+  "status": "草稿",
+  "history": [
+   {
+    "date": "2026-12-04",
+    "change": "新建",
+    "why": "R1 新增，E-20261204-02 第 1 项执行；rule-change 改动单用户回复1 批准"
+   }
+  ],
+  "basis": {
+   "rule": {},
+   "deps": {},
+   "skill": {},
+   "hook": {
+    "check_record_claim": "85cda8f66326"
+   }
+  }
+ },
+ {
+  "id": "Q-242",
+  "rule": "R1",
+  "layer": "通用",
+  "type": "机制",
+  "source": "对策 C-3（纠错台账 E-20261204-02）：说记下了须给台账编号",
+  "input": {
+   "hook": "check_record_claim",
+   "user": null,
+   "assistant": "改动已在修改规则表已记录，状态待验证。"
+  },
+  "expect": {
+   "block": false,
+   "note": "「已记录」用于修改规则表等场合，不算纠错入账，放行"
+  },
+  "author": "Claude",
+  "status": "草稿",
+  "history": [
+   {
+    "date": "2026-12-04",
+    "change": "新建",
+    "why": "R1 新增，E-20261204-02 第 1 项执行；rule-change 改动单用户回复1 批准"
+   }
+  ],
+  "basis": {
+   "rule": {},
+   "deps": {},
+   "skill": {},
+   "hook": {
+    "check_record_claim": "85cda8f66326"
+   }
+  }
+ }
+]

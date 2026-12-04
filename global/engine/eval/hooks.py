@@ -63,6 +63,9 @@ def unhooked_root(hooks_root: Path, hook: str, work: Path) -> Path:
     return d
 
 
+PRIVATE = ""  # 私有仓路径（--private）：传给钩子，检测快照里也读得到台账等私有数据
+
+
 def run_one(q, client, hooks_root: Path, with_hook: bool, work: Path):
     """with_hook=False 为反跑：被测钩子从登记表拆掉后跑真实入口。返回 error 非空表示钩子出错（不算拦也不算放）。"""
     if not with_hook:
@@ -78,7 +81,7 @@ def run_one(q, client, hooks_root: Path, with_hook: bool, work: Path):
         payload.update({"session_id": "eval", "turn_id": "t1"})
         cmd += ["--client", "codex"]
     r = subprocess.run(cmd, input=json.dumps(payload, ensure_ascii=False), capture_output=True,
-                       text=True, cwd=work, timeout=30, env={**os.environ, "SAI_HOOK_STRICT": "1"})
+                       text=True, cwd=work, timeout=30, env={**os.environ, "SAI_HOOK_STRICT": "1", **({"SAI_PRIVATE": PRIVATE} if PRIVATE else {})})
     if r.returncode not in (0, 2):  # 严格模式：子钩子异常、超时、意外退出码（S19）
         return {"block": None, "error": f"退出码 {r.returncode}：{r.stderr.strip()[-300:]}", "stdout": r.stdout, "stderr": r.stderr, "code": r.returncode}
     block = r.returncode == 2
@@ -98,6 +101,8 @@ def main():
     ap.add_argument("--hooks-root", default=str(Path(__file__).resolve().parents[1]), help="含 hooks/run.py 的目录，缺省为本仓 global/engine")
     ap.add_argument("--trigger", default="手动")
     a = ap.parse_args()
+    global PRIVATE
+    PRIVATE = str(Path(a.private).resolve())
     if not a.check and not a.out:
         ap.error("非 --check 时必须给 --out")
     stamp = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")

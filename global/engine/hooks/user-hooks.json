@@ -9,6 +9,11 @@
       "event": "Stop",
       "script": "check_language.py",
       "timeout": 5
+    },
+    {
+      "event": "Stop",
+      "script": "check_record_claim.py",
+      "timeout": 5
     }
   ]
 }
