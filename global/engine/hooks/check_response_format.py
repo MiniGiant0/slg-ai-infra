@@ -2,7 +2,7 @@
 """
 Stop hook: 检测 Claude 最后一条响应是否列选项但缺「回复N」编号格式；结尾没有「回复1」也打回（2026-11-08）。
 违反 → 输出 {"decision":"block","reason":...} 让 Claude 重写。
-规则源：SAI-private 全局偏好 P13
+规则源：SAI-private 全局偏好 P12（第③段）
 最后一条的取法：Stop 事件优先用输入自带的 last_assistant_message（转录异步落盘，钩子触发时常缺本轮最后一条）；
 取不到再读转录；有字段时不因转录缺失而放行。
 
@@ -180,7 +180,7 @@ def main() -> int:
                 "但没用「回复1/回复2/回复3」编号格式。\n\n"
                 "立刻重写当前响应，把所有选项改成 `回复1: ... 回复2: ... 回复3: ...` 编号格式"
                 "（不要用纯数字 `1./2.`、不要用 `方案 A/B/C`、不要用无序列表 / 自然语言并列）。\n\n"
-                "规则源：SAI-private 全局偏好 P13"
+                "规则源：SAI-private 全局偏好 P12（第③段）"
             ),
         }
         print(json.dumps(out, ensure_ascii=False))
@@ -189,7 +189,7 @@ def main() -> int:
         reason = (
             "⚠️ 结尾缺下一步选项：每次停下等用户，回复最后都要用「回复1／回复2」给下一步，"
             "回复1 为建议（继续、关闭、建任务等）。立刻在当前回复末尾补上，正文不用重写。\n\n"
-            "规则源：SAI-private 全局偏好 P13"
+            "规则源：SAI-private 全局偏好 P12（第③段）"
         )
         out = {"decision": "block", "reason": reason}
         print(json.dumps(out, ensure_ascii=False))
