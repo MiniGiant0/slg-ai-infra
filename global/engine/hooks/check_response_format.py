@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """
 Stop hook: 检测 Claude 最后一条响应是否列选项但缺「回复N」编号格式；结尾没有「回复1」也打回（2026-11-08）。
+三段格式（对策 C-1，纠错台账 E-20261204-03）：段间缺分隔线（行内只有 ---）、开头结论超过一句、
+结论里带文件路径／文件后缀／提交号／行号，都打回。代码块里的内容不算；台账编号、规则 ID、题号不算细节。
 违反 → 输出 {"decision":"block","reason":...} 让 Claude 重写。
 规则源：SAI-private 全局偏好 P12（第③段）
 最后一条的取法：Stop 事件优先用输入自带的 last_assistant_message（转录异步落盘，钩子触发时常缺本轮最后一条）；
@@ -77,6 +79,30 @@ def stop_message(payload):
     lm = payload.get("last_assistant_message")
     if payload.get("hook_event_name") == "Stop" and isinstance(lm, str) and lm.strip():
         return lm
+    return ""
+
+
+DETAIL = re.compile(
+    r"(?:~|\.{1,2})?/[\w\-.]+/[\w\-./]*"                                    # 路径
+    r"|\b[\w\-]+\.(?:py|html|md|jsonl?|sh|js|ts|cs|ya?ml|toml|txt)\b"          # 文件名
+    r"|\b(?=[0-9a-f]*[a-f])(?=[0-9a-f]*\d)[0-9a-f]{7,40}\b"                    # 提交号
+    r"|\w:\d+\b")                                                             # 行号
+
+
+def format_problem(text):
+    """三段格式（P12）：返回第一处问题的说明；合格返回空串。text 已去掉代码块。"""
+    segs = re.split(r"(?m)^[ \t]*-{3,}[ \t]*$", text)
+    if len(segs) < 2:
+        return "段间缺分隔线：结论、展开、下一步之间要用单独一行 --- 分开"
+    lines = [ln for ln in segs[0].strip().splitlines() if ln.strip()]
+    lines = [ln for ln in lines if not re.fullmatch(r"\s*(?:#+\s*)?\**\s*[^\s。！？!?*]{1,6}\s*\**\s*[:：]?\s*", ln)]  # 「**结论**」这类标签行不算
+    head = re.sub(r"[*_`#>]", "", " ".join(ln.strip() for ln in lines)).strip()
+    n = len(re.findall(r"[。！？!?](?=.)", head)) + (1 if head else 0)
+    if len(lines) > 1 or n > 1:
+        return "开头结论超过一句：第一条分隔线之前只写一句话结论"
+    m = DETAIL.search(head)
+    if m:
+        return f"结论里带了不影响决策的细节「{m.group(0)}」：路径、文件名、提交号、行号放展开段或不写"
     return ""
 
 
@@ -193,6 +219,12 @@ def main() -> int:
         )
         out = {"decision": "block", "reason": reason}
         print(json.dumps(out, ensure_ascii=False))
+    else:
+        problem = format_problem(last_msg)
+        if problem:
+            reason = ("⚠️ 回复格式不合格：" + problem + "。改好整条回复再停。\n\n"
+                      "规则源：SAI-private 全局偏好 P12（三段格式）")
+            print(json.dumps({"decision": "block", "reason": reason}, ensure_ascii=False))
 
     return 0
 
