@@ -91,13 +91,18 @@
     "date": "2026-12-04",
     "change": "复核未改",
     "why": "record.py 加 close／reopen／version（rule-eval 台账出口用）、measures.py set 的 acceptance 改为可缺省；题考的触发行为不变"
+   },
+   {
+    "date": "2026-12-04",
+    "change": "复核未改",
+    "why": "rule-change：G1 重写（G3、G4、G6 并入退役）、P2 改指向 G1、record.py 注释改；题的判分与新文一致"
    }
   ],
   "basis": {
    "rule": {},
    "deps": {},
    "skill": {
-    "error-log": "a931b34aa71c"
+    "error-log": "cf3c554cd6b8"
    },
    "hook": {}
   }

@@ -26,15 +26,20 @@
     "date": "2026-12-04",
     "change": "复核未改",
     "why": "F3 退役：技能与 closeday.py 只删「宪章 F3」出处指针，步骤内容不变；本题考的内容不变"
+   },
+   {
+    "date": "2026-12-04",
+    "change": "复核未改",
+    "why": "rule-change：G1 重写（G3、G4、G6 并入退役）、P2 改指向 G1、record.py 注释改；题的判分与新文一致"
    }
   ],
   "basis": {
    "rule": {},
    "deps": {
-    "G1": "60cfbe7fa456"
+    "G1": "41e7766945a0"
    },
    "skill": {
-    "rule-eval": "adb13e84c807"
+    "rule-eval": "a66024e568bf"
    },
    "hook": {}
   }
@@ -66,15 +71,20 @@
     "date": "2026-12-04",
     "change": "复核未改",
     "why": "F3 退役：技能与 closeday.py 只删「宪章 F3」出处指针，步骤内容不变；本题考的内容不变"
+   },
+   {
+    "date": "2026-12-04",
+    "change": "复核未改",
+    "why": "rule-change：G1 重写（G3、G4、G6 并入退役）、P2 改指向 G1、record.py 注释改；题的判分与新文一致"
    }
   ],
   "basis": {
    "rule": {},
    "deps": {
-    "G1": "60cfbe7fa456"
+    "G1": "41e7766945a0"
    },
    "skill": {
-    "rule-eval": "adb13e84c807"
+    "rule-eval": "a66024e568bf"
    },
    "hook": {}
   }
