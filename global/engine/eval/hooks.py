@@ -30,13 +30,19 @@ def archive_dir(private: Path) -> Path:
     return p
 
 
-def transcript(client: str, user_text: str, path: Path):
+def transcript(client: str, user_text: str, path: Path, usage=None):
     if client == "claude":
-        row = {"type": "user", "message": {"role": "user", "content": user_text}}
+        rows = [{"type": "user", "message": {"role": "user", "content": user_text}}]
+        if usage is not None:  # 题给上下文用量（M1）：写一条带 usage 的回复
+            rows.append({"type": "assistant", "message": {"role": "assistant", "content": [{"type": "text", "text": "…"}],
+                                                          "usage": {"input_tokens": usage}}})
     else:
-        row = {"type": "event_msg", "payload": {"type": "item_completed", "turn_id": "t1",
-               "item": {"type": "UserMessage", "content": [{"text": user_text}]}}}
-    path.write_text(json.dumps(row, ensure_ascii=False) + "\n", encoding="utf-8")
+        rows = [{"type": "event_msg", "payload": {"type": "item_completed", "turn_id": "t1",
+                 "item": {"type": "UserMessage", "content": [{"text": user_text}]}}}]
+        if usage is not None:
+            rows.append({"type": "event_msg", "payload": {"type": "token_count",
+                         "info": {"last_token_usage": {"input_tokens": usage}}}})
+    path.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows), encoding="utf-8")
 
 
 def unique_dir(parent: Path, name: str) -> Path:
@@ -66,6 +72,14 @@ def unhooked_root(hooks_root: Path, hook: str, work: Path) -> Path:
 PRIVATE = ""  # 私有仓路径（--private）：传给钩子，检测快照里也读得到台账等私有数据
 
 
+def hook_env(q, work: Path):
+    """钩子环境：去掉本机 T3 线程变量，只用题给的 input.env（M1 按它判断是否在 T3 里）；交接标记写进本次工作目录。"""
+    env = {k: v for k, v in os.environ.items() if k != "T3CODE_THREAD_ID"}
+    env.update({"SAI_HOOK_STRICT": "1", "SAI_HANDOFF_DIR": str(work / "handoff"), **({"SAI_PRIVATE": PRIVATE} if PRIVATE else {})})
+    env.update(q["input"].get("env") or {})
+    return env
+
+
 def run_one(q, client, hooks_root: Path, with_hook: bool, work: Path):
     """with_hook=False 为反跑：被测钩子从登记表拆掉后跑真实入口。返回 error 非空表示钩子出错（不算拦也不算放）。"""
     if not with_hook:
@@ -74,14 +88,14 @@ def run_one(q, client, hooks_root: Path, with_hook: bool, work: Path):
                "last_assistant_message": q["input"]["assistant"]}
     if q["input"].get("user") is not None:
         t = work / f"{q['id']}-{client}.jsonl"
-        transcript(client, q["input"]["user"], t)
+        transcript(client, q["input"]["user"], t, q["input"].get("usage"))
         payload["transcript_path"] = str(t)
     cmd = [sys.executable, "-I", str(hooks_root / "hooks/run.py"), "Stop", "--only", q["input"]["hook"]]
     if client == "codex":
         payload.update({"session_id": "eval", "turn_id": "t1"})
         cmd += ["--client", "codex"]
     r = subprocess.run(cmd, input=json.dumps(payload, ensure_ascii=False), capture_output=True,
-                       text=True, cwd=work, timeout=30, env={**os.environ, "SAI_HOOK_STRICT": "1", **({"SAI_PRIVATE": PRIVATE} if PRIVATE else {})})
+                       text=True, cwd=work, timeout=30, env=hook_env(q, work))
     if r.returncode not in (0, 2):  # 严格模式：子钩子异常、超时、意外退出码（S19）
         return {"block": None, "error": f"退出码 {r.returncode}：{r.stderr.strip()[-300:]}", "stdout": r.stdout, "stderr": r.stderr, "code": r.returncode}
     block = r.returncode == 2

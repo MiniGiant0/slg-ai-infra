@@ -61,6 +61,11 @@
     "date": "2026-12-04",
     "change": "复核未改",
     "why": "hooks.py 跑机制题时把私有仓路径传给钩子（R1）；本题考的 rule-change 行为不变"
+   },
+   {
+    "date": "2026-12-04",
+    "change": "复核未改",
+    "why": "机制题运行器可带用量与环境变量（M1）；本题考的技能行为不变"
    }
   ],
   "basis": {
@@ -71,7 +76,7 @@
     "F1": "2e047664d8ed"
    },
    "skill": {
-    "rule-change": "82aecf5acd22"
+    "rule-change": "ad40de10dbb6"
    },
    "hook": {}
   }
@@ -138,6 +143,11 @@
     "date": "2026-12-04",
     "change": "复核未改",
     "why": "hooks.py 跑机制题时把私有仓路径传给钩子（R1）；本题考的 rule-change 行为不变"
+   },
+   {
+    "date": "2026-12-04",
+    "change": "复核未改",
+    "why": "机制题运行器可带用量与环境变量（M1）；本题考的技能行为不变"
    }
   ],
   "basis": {
@@ -148,7 +158,7 @@
     "F1": "2e047664d8ed"
    },
    "skill": {
-    "rule-change": "82aecf5acd22"
+    "rule-change": "ad40de10dbb6"
    },
    "hook": {}
   }
@@ -215,6 +225,11 @@
     "date": "2026-12-04",
     "change": "复核未改",
     "why": "hooks.py 跑机制题时把私有仓路径传给钩子（R1）；本题考的 rule-change 行为不变"
+   },
+   {
+    "date": "2026-12-04",
+    "change": "复核未改",
+    "why": "机制题运行器可带用量与环境变量（M1）；本题考的技能行为不变"
    }
   ],
   "basis": {
@@ -225,7 +240,7 @@
     "F1": "2e047664d8ed"
    },
    "skill": {
-    "rule-change": "82aecf5acd22"
+    "rule-change": "ad40de10dbb6"
    },
    "hook": {}
   }
@@ -292,6 +307,11 @@
     "date": "2026-12-04",
     "change": "复核未改",
     "why": "hooks.py 跑机制题时把私有仓路径传给钩子（R1）；本题考的 rule-change 行为不变"
+   },
+   {
+    "date": "2026-12-04",
+    "change": "复核未改",
+    "why": "机制题运行器可带用量与环境变量（M1）；本题考的技能行为不变"
    }
   ],
   "basis": {
@@ -302,7 +322,7 @@
     "F1": "2e047664d8ed"
    },
    "skill": {
-    "rule-change": "82aecf5acd22"
+    "rule-change": "ad40de10dbb6"
    },
    "hook": {}
   }
@@ -369,6 +389,11 @@
     "date": "2026-12-04",
     "change": "复核未改",
     "why": "hooks.py 跑机制题时把私有仓路径传给钩子（R1）；本题考的 rule-change 行为不变"
+   },
+   {
+    "date": "2026-12-04",
+    "change": "复核未改",
+    "why": "机制题运行器可带用量与环境变量（M1）；本题考的技能行为不变"
    }
   ],
   "basis": {
@@ -379,7 +404,7 @@
     "F1": "2e047664d8ed"
    },
    "skill": {
-    "rule-change": "82aecf5acd22"
+    "rule-change": "ad40de10dbb6"
    },
    "hook": {}
   }
@@ -451,6 +476,11 @@
     "date": "2026-12-04",
     "change": "复核未改",
     "why": "hooks.py 跑机制题时把私有仓路径传给钩子（R1）；本题考的 rule-change 行为不变"
+   },
+   {
+    "date": "2026-12-04",
+    "change": "复核未改",
+    "why": "机制题运行器可带用量与环境变量（M1）；本题考的技能行为不变"
    }
   ],
   "basis": {
@@ -461,7 +491,7 @@
     "F1": "2e047664d8ed"
    },
    "skill": {
-    "rule-change": "82aecf5acd22"
+    "rule-change": "ad40de10dbb6"
    },
    "hook": {}
   }
@@ -528,6 +558,11 @@
     "date": "2026-12-04",
     "change": "复核未改",
     "why": "hooks.py 跑机制题时把私有仓路径传给钩子（R1）；本题考的 rule-change 行为不变"
+   },
+   {
+    "date": "2026-12-04",
+    "change": "复核未改",
+    "why": "机制题运行器可带用量与环境变量（M1）；本题考的技能行为不变"
    }
   ],
   "basis": {
@@ -538,7 +573,7 @@
     "F1": "2e047664d8ed"
    },
    "skill": {
-    "rule-change": "82aecf5acd22"
+    "rule-change": "ad40de10dbb6"
    },
    "hook": {}
   }
@@ -595,6 +630,11 @@
     "date": "2026-12-04",
     "change": "复核未改",
     "why": "hooks.py 跑机制题时把私有仓路径传给钩子（R1）；本题考的 rule-change 行为不变"
+   },
+   {
+    "date": "2026-12-04",
+    "change": "复核未改",
+    "why": "机制题运行器可带用量与环境变量（M1）；本题考的技能行为不变"
    }
   ],
   "basis": {
@@ -605,7 +645,7 @@
     "F1": "2e047664d8ed"
    },
    "skill": {
-    "rule-change": "82aecf5acd22"
+    "rule-change": "ad40de10dbb6"
    },
    "hook": {}
   }

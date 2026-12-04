@@ -191,6 +191,8 @@ def to_claude_payload(payload, view):
     out = {k: payload[k] for k in ("session_id", "cwd", "hook_event_name", "prompt", "stop_hook_active", "source")
            if k in payload}
     out.update(tool_name=tool, tool_input=ti, transcript_path=view)
+    if payload.get("transcript_path"):
+        out["codex_transcript_path"] = payload["transcript_path"]  # 原始 Codex 转录：读 token_count 等 Claude 视图里没有的事件（M1）
     return out, paths
 
 

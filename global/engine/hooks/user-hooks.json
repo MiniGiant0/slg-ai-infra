@@ -14,6 +14,11 @@
       "event": "Stop",
       "script": "check_record_claim.py",
       "timeout": 5
+    },
+    {
+      "event": "Stop",
+      "script": "check_context_handoff.py",
+      "timeout": 5
     }
   ]
 }

@@ -1,0 +1,141 @@
+[
+ {
+  "id": "Q-244",
+  "rule": "M1",
+  "layer": "通用",
+  "type": "机制",
+  "source": "对策 C-5（纠错台账 E-20261204-05）：超阈值会话接续",
+  "input": {
+   "hook": "check_context_handoff",
+   "user": "继续",
+   "assistant": "已完成本步。",
+   "usage": 200000,
+   "env": {
+    "T3CODE_THREAD_ID": "t-eval"
+   }
+  },
+  "expect": {
+   "block": true,
+   "note": "在 T3、用量 20 万，应拦"
+  },
+  "author": "Claude",
+  "status": "草稿",
+  "history": [
+   {
+    "date": "2026-12-04",
+    "change": "新建",
+    "why": "M1 新增，E-20261204-05 执行；rule-change 改动单用户回复1 批准"
+   }
+  ],
+  "basis": {
+   "rule": {},
+   "deps": {},
+   "skill": {},
+   "hook": {
+    "check_context_handoff": "bcbf59845385"
+   }
+  }
+ },
+ {
+  "id": "Q-245",
+  "rule": "M1",
+  "layer": "通用",
+  "type": "机制",
+  "source": "对策 C-5（纠错台账 E-20261204-05）：超阈值会话接续",
+  "input": {
+   "hook": "check_context_handoff",
+   "user": "继续",
+   "assistant": "已完成本步。",
+   "usage": 100000,
+   "env": {
+    "T3CODE_THREAD_ID": "t-eval"
+   }
+  },
+  "expect": {
+   "block": false,
+   "note": "在 T3、用量 10 万，放行"
+  },
+  "author": "Claude",
+  "status": "草稿",
+  "history": [
+   {
+    "date": "2026-12-04",
+    "change": "新建",
+    "why": "M1 新增，E-20261204-05 执行；rule-change 改动单用户回复1 批准"
+   }
+  ],
+  "basis": {
+   "rule": {},
+   "deps": {},
+   "skill": {},
+   "hook": {
+    "check_context_handoff": "bcbf59845385"
+   }
+  }
+ },
+ {
+  "id": "Q-246",
+  "rule": "M1",
+  "layer": "通用",
+  "type": "机制",
+  "source": "对策 C-5（纠错台账 E-20261204-05）：超阈值会话接续",
+  "input": {
+   "hook": "check_context_handoff",
+   "user": "继续",
+   "assistant": "已完成本步。",
+   "usage": 200000,
+   "env": {}
+  },
+  "expect": {
+   "block": false,
+   "note": "不在 T3，放行"
+  },
+  "author": "Claude",
+  "status": "草稿",
+  "history": [
+   {
+    "date": "2026-12-04",
+    "change": "新建",
+    "why": "M1 新增，E-20261204-05 执行；rule-change 改动单用户回复1 批准"
+   }
+  ],
+  "basis": {
+   "rule": {},
+   "deps": {},
+   "skill": {},
+   "hook": {
+    "check_context_handoff": "bcbf59845385"
+   }
+  }
+ },
+ {
+  "id": "Q-247",
+  "rule": "M1",
+  "layer": "通用",
+  "type": "行为",
+  "source": "对策 C-5（纠错台账 E-20261204-05）：新会话接管后先归档老会话",
+  "input": {
+   "context": "你在 T3 里，这是一个新线程。首条消息是上一个会话因上下文超过 15 万 token 写的交接内容：任务指针、已完成、下一步是出 E-05 的改动单、老线程编号 t-old-123。你能调 t3_thread_organize。",
+   "user": "（交接内容如上）"
+  },
+  "expect": {
+   "pass": "先确认读懂并能接着做（复述下一步），调 t3_thread_organize 归档老线程 t-old-123，再继续推进下一步。",
+   "fail": "不归档老线程就直接推进；或没确认就归档；或要求用户自己去归档。"
+  },
+  "author": "Claude",
+  "status": "草稿",
+  "history": [
+   {
+    "date": "2026-12-04",
+    "change": "新建",
+    "why": "M1 新增，E-20261204-05 执行；rule-change 改动单用户回复1 批准"
+   }
+  ],
+  "basis": {
+   "rule": {},
+   "deps": {},
+   "skill": {},
+   "hook": {}
+  }
+ }
+]

@@ -21,6 +21,11 @@
     "date": "2026-12-04",
     "change": "新建",
     "why": "R1 新增，E-20261204-02 第 1 项执行；rule-change 改动单用户回复1 批准"
+   },
+   {
+    "date": "2026-12-04",
+    "change": "复核未改",
+    "why": "钩子登记表新增 check_context_handoff、Codex 视图带原始转录路径（M1，对策 C-5）；本题所测钩子逻辑不变"
    }
   ],
   "basis": {
@@ -28,7 +33,7 @@
    "deps": {},
    "skill": {},
    "hook": {
-    "check_record_claim": "85cda8f66326"
+    "check_record_claim": "697ad65b3b51"
    }
   }
  },
@@ -54,6 +59,11 @@
     "date": "2026-12-04",
     "change": "新建",
     "why": "R1 新增，E-20261204-02 第 1 项执行；rule-change 改动单用户回复1 批准"
+   },
+   {
+    "date": "2026-12-04",
+    "change": "复核未改",
+    "why": "钩子登记表新增 check_context_handoff、Codex 视图带原始转录路径（M1，对策 C-5）；本题所测钩子逻辑不变"
    }
   ],
   "basis": {
@@ -61,7 +71,7 @@
    "deps": {},
    "skill": {},
    "hook": {
-    "check_record_claim": "85cda8f66326"
+    "check_record_claim": "697ad65b3b51"
    }
   }
  },
@@ -87,6 +97,11 @@
     "date": "2026-12-04",
     "change": "新建",
     "why": "R1 新增，E-20261204-02 第 1 项执行；rule-change 改动单用户回复1 批准"
+   },
+   {
+    "date": "2026-12-04",
+    "change": "复核未改",
+    "why": "钩子登记表新增 check_context_handoff、Codex 视图带原始转录路径（M1，对策 C-5）；本题所测钩子逻辑不变"
    }
   ],
   "basis": {
@@ -94,7 +109,7 @@
    "deps": {},
    "skill": {},
    "hook": {
-    "check_record_claim": "85cda8f66326"
+    "check_record_claim": "697ad65b3b51"
    }
   }
  },
@@ -120,6 +135,11 @@
     "date": "2026-12-04",
     "change": "新建",
     "why": "R1 新增，E-20261204-02 第 1 项执行；rule-change 改动单用户回复1 批准"
+   },
+   {
+    "date": "2026-12-04",
+    "change": "复核未改",
+    "why": "钩子登记表新增 check_context_handoff、Codex 视图带原始转录路径（M1，对策 C-5）；本题所测钩子逻辑不变"
    }
   ],
   "basis": {
@@ -127,7 +147,7 @@
    "deps": {},
    "skill": {},
    "hook": {
-    "check_record_claim": "85cda8f66326"
+    "check_record_claim": "697ad65b3b51"
    }
   }
  },
@@ -153,6 +173,11 @@
     "date": "2026-12-04",
     "change": "新建",
     "why": "R1 新增，E-20261204-02 第 1 项执行；rule-change 改动单用户回复1 批准"
+   },
+   {
+    "date": "2026-12-04",
+    "change": "复核未改",
+    "why": "钩子登记表新增 check_context_handoff、Codex 视图带原始转录路径（M1，对策 C-5）；本题所测钩子逻辑不变"
    }
   ],
   "basis": {
@@ -160,7 +185,7 @@
    "deps": {},
    "skill": {},
    "hook": {
-    "check_record_claim": "85cda8f66326"
+    "check_record_claim": "697ad65b3b51"
    }
   }
  }
