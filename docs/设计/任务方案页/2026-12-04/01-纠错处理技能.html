@@ -110,7 +110,7 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 <thead><tr><th>决策点</th><th>谁定</th><th>依据</th></tr></thead>
 <tbody>
 <tr><td>拆项、谁错、归因、归入已有对策或新建对策、选机制</td><td>交叉裁决；碰到四类或缺信息时转用户</td><td>P2（非四类决策点）</td></tr>
-<tr><td>核实结论（四种都算）</td><td>交叉裁决；「不成立」不停，但汇报里单列理由，用户可回复重开</td><td>P2；核实是事实判断，不属四类</td></tr>
+<tr><td>核实结论（四种都算）</td><td>交叉裁决；「不成立」不停，但汇报里单列理由，用户不同意时另记一条（见第五节）</td><td>P2；核实是事实判断，不属四类</td></tr>
 <tr><td>两条对策是不是一件事</td><td>用户</td><td>《错误闭环方案》第三节「由用户人眼判」</td></tr>
 <tr><td>改规则的改动单</td><td>用户批准</td><td>G4、rule-change 第 4 步</td></tr>
 <tr><td>新要求牵涉产品或业务边界</td><td>用户</td><td>G1</td></tr>
@@ -125,7 +125,7 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 <tbody>
 <tr><td>1</td><td>单项，成立·需对策，已有同类对策</td><td>交叉裁决归入已有对策（归入不是合并对策，不用停）；在原闸门上完善，不新建</td><td>若改规则，停在改动单</td></tr>
 <tr><td>2</td><td>单项，成立·一次性，查过没有同类</td><td>交叉裁决到「归到对策」出口，项完成，条目「已结束」</td><td>不停，汇报</td></tr>
-<tr><td>3</td><td>核实判「不成立」</td><td>交叉裁决定，项完成；汇报单列双方理由</td><td>不停，用户可重开</td></tr>
+<tr><td>3</td><td>核实判「不成立」</td><td>交叉裁决定，项完成；汇报单列双方理由</td><td>不停，用户不同意时另记一条</td></tr>
 <tr><td>4</td><td>新要求，涉通用规则与产品边界（如 E-20261204-05 自动换会话）</td><td>核实判「新要求」，跳过归因；边界交用户定，再走对策、机制、rule-change</td><td>停两次：边界、改动单</td></tr>
 <tr><td>5</td><td>一句原话里有多个问题（拆法可参考 E-20261204-03 的两项）</td><td>拆项走交叉裁决，汇报里列出拆法</td><td>不停</td></tr>
 <tr><td>6</td><td>两家两轮仍不一致</td><td>本会话定，项上注明分歧与理由</td><td>不停，汇报里列出</td></tr>
@@ -147,7 +147,27 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 </tbody>
 </table>
 
-<h2>五、风险与对应</h2>
+<h2>五、操作集与项字段</h2>
+<p>由第四节场景推出。判断（是不是同类、机制选得对不对、算不算实质改规则、是否碰四类）由交叉裁决或用户定，写在技能里；脚本只管写入、状态，并核验该有的记录有没有。</p>
+<table>
+<thead><tr><th>操作</th><th>做什么</th><th>来自场景</th></tr></thead>
+<tbody>
+<tr><td><code>record.py show ID</code>（新）</td><td>打印一条的原话、证据、各项现状、所涉对策；给对方模型提议用，也给续做用</td><td>2、11、20</td></tr>
+<tr><td><code>claim</code>、<code>step</code> 加 <code>--by</code>、<code>--ruling</code>（改）</td><td>拆项和每一步都写由谁定（交叉裁决／用户／本会话·对方调不通）和一句话「对方提议；裁决理由」，记进项的 <code>rulings</code>；只记裁决元数据，结论、依据、对策、机制仍在原字段</td><td>5、6、7</td></tr>
+<tr><td><code>record.py hold ID 项号 --kind --ask</code>（新）</td><td>项停在当前步。类别分两种：等用户（四类之一／缺信息）——该项下一次写入必须 <code>--by 用户</code>，写入后解除；执行失败——本会话修好重跑即解除，修不了再改成等用户</td><td>4、10、13、14、16、18、21</td></tr>
+<tr><td><code>record.py back ID 项号 --to 步骤</code>（新）</td><td>处理中的项退回前面某步重做（改动单被否决回到定机制）；该步及之后的字段清空，旧值移进 <code>rulings</code> 留底</td><td>19</td></tr>
+<tr><td><code>record.py list --holds</code>（改）</td><td>列出所有等用户的项，技能按此队列一次只问一个</td><td>12</td></tr>
+<tr><td><code>record.py claim</code>（改）</td><td>对「处理中」报「续做」并打印当前各项步骤；对待测、已结束拒绝</td><td>20</td></tr>
+<tr><td>执行步加 <code>--rule-change</code>、<code>--approval</code>（改）</td><td>是否动规则（含只改闸门或题但改了约束、阈值、判分标准的）由裁决定；标了 <code>--rule-change</code> 的必须给 <code>--approval</code>（用户批准改动单的那条回复）</td><td>9、15、19</td></tr>
+<tr><td>归因拦截（改 <code>step</code>）</td><td>谁错为「人」「共同」时归因必须 <code>--by 用户</code></td><td>13</td></tr>
+<tr><td><code>measures.py retire --replaced-by</code> 加 <code>--approval</code>（改）</td><td>两条对策合一必须带用户确认，堵住绕过 hold 直接退役</td><td>10</td></tr>
+</tbody>
+</table>
+<p>项上新增字段：<code>rulings</code>（每步一条：步骤、由谁定、对方提议与裁决理由、退回时的旧值）、<code>hold</code>（类别、问题；解除即删）、<code>approval</code>（执行步的批准记录）。</p>
+<p><strong>脚本核验不到的</strong>：查同类是否查全（场景 1、8）、机制是否按顺序选（场景 9）、算不算实质改规则（场景 15）、新要求是否碰产品或业务边界（场景 4）。这些是语义判断，由交叉裁决定，理由写进 <code>rulings</code>，汇报里列出；脚本不宣称能自动识别。</p>
+<p><strong>「不成立」用户不同意</strong>：不在原条目重开（「已结束」是终止态，见《错误闭环方案》第三节状态图）；用户对那条处理汇报用 /error-log 另记一条，出错回复是那条汇报（不是原回复，免得被同一回复去重），补充事实写明推翻哪条，按新条处理。</p>
+
+<h2>六、风险与对应</h2>
 <table>
 <thead><tr><th>#</th><th>风险</th><th>对应</th></tr></thead>
 <tbody>
@@ -162,9 +182,9 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 <h2>推进步骤</h2>
 <ol class="steps">
 <li class="st-done">列做什么／不做什么与场景，与 Codex 审定。<strong>完成：采纳 Codex 意见，裁决角色改通用、「不成立」改交叉裁决、补场景 16～21、定场景 15</strong></li>
-<li class="st-doing">用户确认范围、归用户定的点与场景。<strong>进行中</strong></li>
-<li class="st-todo">由场景推导操作集与项字段（记录脚本补看单条、定者与裁决摘要、用户点拦截）。<strong>待开始</strong></li>
-<li class="st-todo">写技能源 HTML、导出 SKILL.md，补记录脚本与机制题。<strong>待开始</strong></li>
+<li class="st-done">用户确认范围、归用户定的点与场景。<strong>完成</strong></li>
+<li class="st-done">由场景推导操作集与项字段（第五节），与 Codex 审定。<strong>完成：采纳 Codex 意见，补执行失败分开、退回清字段、改规则要批准记录、对策合一要用户确认，并写明脚本核验不到的判断</strong></li>
+<li class="st-next">写技能源 HTML、导出 SKILL.md，补记录脚本与机制题。<strong>待开始</strong></li>
 <li class="st-todo">试跑 E-20261204-01、02、04。<strong>待开始</strong></li>
 <li class="st-todo">处理 E-20261204-05（新要求，自动换会话）。<strong>待开始</strong></li>
 </ol>
