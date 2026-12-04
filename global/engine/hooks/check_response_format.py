@@ -94,6 +94,10 @@ def format_problem(text):
     segs = re.split(r"(?m)^[ \t]*-{3,}[ \t]*$", text)
     if len(segs) < 2:
         return "段间缺分隔线：结论、展开、下一步之间要用单独一行 --- 分开"
+    if len(segs) == 2:  # 只有一条分隔线：后段只能是下一步（回复N）；还有正文就是展开和下一步挤在一段
+        rest = [ln for ln in segs[1].splitlines() if ln.strip()]
+        if any(not re.match(r"\s*(?:[-*]\s*|\d+[.、]\s*)?\**\s*回复\s*\d", ln) for ln in rest) and any(re.match(r"\s*(?:[-*]\s*|\d+[.、]\s*)?\**\s*回复\s*\d", ln) for ln in rest):
+            return "展开与下一步之间缺分隔线：有展开时三段之间要两条 --- 分隔线"
     lines = [ln for ln in segs[0].strip().splitlines() if ln.strip()]
     lines = [ln for ln in lines if not re.fullmatch(r"\s*(?:#+\s*)?\**\s*[^\s。！？!?*]{1,6}\s*\**\s*[:：]?\s*", ln)]  # 「**结论**」这类标签行不算
     head = re.sub(r"[*_`#>]", "", " ".join(ln.strip() for ln in lines)).strip()
@@ -102,7 +106,7 @@ def format_problem(text):
         return "开头结论超过一句：第一条分隔线之前只写一句话结论"
     m = DETAIL.search(head)
     if m:
-        return f"结论里带了不影响决策的细节「{m.group(0)}」：路径、文件名、提交号、行号放展开段或不写"
+        return f"结论里带了不影响决策的细节「{m.group(0)}」：删掉不影响决定的细节；必要的定位信息才放展开"
     return ""
 
 

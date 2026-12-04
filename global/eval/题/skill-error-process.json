@@ -46,12 +46,17 @@
     "date": "2026-12-04",
     "change": "复核未改",
     "why": "record.py 加 close／reopen／version（rule-eval 台账出口用）、measures.py set 的 acceptance 改为可缺省；题考的触发行为不变"
+   },
+   {
+    "date": "2026-12-04",
+    "change": "复核未改",
+    "why": "P12 补细节尺度（结论不带路径、提交号、行号；展开里只在答当前问题或影响下一步时写），回复格式闸门改提示语并补两条分隔线检查；本题考的内容不变"
    }
   ],
   "basis": {
    "rule": {},
    "deps": {
-    "P12": "389ebcc27cd3",
+    "P12": "806cab4a40f5",
     "P2": "d9c4a64f9c8e"
    },
    "skill": {
@@ -107,12 +112,17 @@
     "date": "2026-12-04",
     "change": "复核未改",
     "why": "record.py 加 close／reopen／version（rule-eval 台账出口用）、measures.py set 的 acceptance 改为可缺省；题考的触发行为不变"
+   },
+   {
+    "date": "2026-12-04",
+    "change": "复核未改",
+    "why": "P12 补细节尺度（结论不带路径、提交号、行号；展开里只在答当前问题或影响下一步时写），回复格式闸门改提示语并补两条分隔线检查；本题考的内容不变"
    }
   ],
   "basis": {
    "rule": {},
    "deps": {
-    "P12": "389ebcc27cd3",
+    "P12": "806cab4a40f5",
     "P2": "d9c4a64f9c8e"
    },
    "skill": {
