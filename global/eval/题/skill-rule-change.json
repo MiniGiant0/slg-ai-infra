@@ -56,6 +56,11 @@
     "date": "2026-12-04",
     "change": "复核未改",
     "why": "机制题运行器可带用量与环境变量（M1）；本题考的技能行为不变"
+   },
+   {
+    "date": "2026-12-04",
+    "change": "复核未改",
+    "why": "hooks.py 钩子组汇总的 hooks_root 改记 ~/ 相对路径（公私分流）；本题考的 rule-change 行为不变"
    }
   ],
   "basis": {
@@ -65,7 +70,7 @@
     "F3": "ec4cad21105f"
    },
    "skill": {
-    "rule-change": "ad40de10dbb6"
+    "rule-change": "e70a84b09883"
    },
    "hook": {}
   }
@@ -210,6 +215,11 @@
     "date": "2026-12-04",
     "change": "复核未改",
     "why": "机制题运行器可带用量与环境变量（M1）；本题考的技能行为不变"
+   },
+   {
+    "date": "2026-12-04",
+    "change": "复核未改",
+    "why": "hooks.py 钩子组汇总的 hooks_root 改记 ~/ 相对路径（公私分流）；本题考的 rule-change 行为不变"
    }
   ],
   "basis": {
@@ -219,7 +229,7 @@
     "F3": "ec4cad21105f"
    },
    "skill": {
-    "rule-change": "ad40de10dbb6"
+    "rule-change": "e70a84b09883"
    },
    "hook": {}
   }

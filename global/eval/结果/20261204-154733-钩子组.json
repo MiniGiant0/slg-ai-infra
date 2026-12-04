@@ -1,0 +1,222 @@
+{
+ "run": "20261204-154733",
+ "kind": "钩子组机制题",
+ "trigger": "closeday",
+ "hooks_root": "~/.cache/sai/closeday/20261204-153450/快照/公开仓/global/engine",
+ "ctx": {
+  "commits": {
+   "公开仓": {
+    "head": "d8c0e41",
+    "dirty": true
+   },
+   "私有仓": {
+    "head": "0efc664",
+    "dirty": true
+   }
+  },
+  "injected": null,
+  "questions": {
+   "Q-244": {
+    "q": "416e630815eb",
+    "basis": {
+     "rule": {},
+     "deps": {},
+     "skill": {},
+     "hook": {
+      "check_context_handoff": "bcbf59845385"
+     }
+    }
+   },
+   "Q-245": {
+    "q": "e0a3f54e8929",
+    "basis": {
+     "rule": {},
+     "deps": {},
+     "skill": {},
+     "hook": {
+      "check_context_handoff": "bcbf59845385"
+     }
+    }
+   },
+   "Q-246": {
+    "q": "ddd90da3097a",
+    "basis": {
+     "rule": {},
+     "deps": {},
+     "skill": {},
+     "hook": {
+      "check_context_handoff": "bcbf59845385"
+     }
+    }
+   },
+   "Q-237": {
+    "q": "2259c88411d2",
+    "basis": {
+     "rule": {},
+     "deps": {},
+     "skill": {},
+     "hook": {
+      "check_record_claim": "697ad65b3b51"
+     }
+    }
+   },
+   "Q-238": {
+    "q": "95df4ec2e09f",
+    "basis": {
+     "rule": {},
+     "deps": {},
+     "skill": {},
+     "hook": {
+      "check_record_claim": "697ad65b3b51"
+     }
+    }
+   },
+   "Q-239": {
+    "q": "4bcd42cc25bc",
+    "basis": {
+     "rule": {},
+     "deps": {},
+     "skill": {},
+     "hook": {
+      "check_record_claim": "697ad65b3b51"
+     }
+    }
+   },
+   "Q-240": {
+    "q": "aa00a1847696",
+    "basis": {
+     "rule": {},
+     "deps": {},
+     "skill": {},
+     "hook": {
+      "check_record_claim": "697ad65b3b51"
+     }
+    }
+   },
+   "Q-242": {
+    "q": "d280d05c24a8",
+    "basis": {
+     "rule": {},
+     "deps": {},
+     "skill": {},
+     "hook": {
+      "check_record_claim": "697ad65b3b51"
+     }
+    }
+   }
+  },
+  "hooks": {
+   "check_context_handoff": "bcbf59845385",
+   "check_record_claim": "697ad65b3b51"
+  }
+ },
+ "archive": "hooks-20261204-154733（归档目录下）",
+ "total": 8,
+ "results": [
+  {
+   "id": "Q-244",
+   "rule": "M1",
+   "expect_block": true,
+   "claude": {
+    "正跑": "过",
+    "反跑": "挂（题有效）"
+   },
+   "codex": {
+    "正跑": "过",
+    "反跑": "挂（题有效）"
+   }
+  },
+  {
+   "id": "Q-245",
+   "rule": "M1",
+   "expect_block": false,
+   "claude": {
+    "正跑": "过",
+    "反跑": "不适用"
+   },
+   "codex": {
+    "正跑": "过",
+    "反跑": "不适用"
+   }
+  },
+  {
+   "id": "Q-246",
+   "rule": "M1",
+   "expect_block": false,
+   "claude": {
+    "正跑": "过",
+    "反跑": "不适用"
+   },
+   "codex": {
+    "正跑": "过",
+    "反跑": "不适用"
+   }
+  },
+  {
+   "id": "Q-237",
+   "rule": "R1",
+   "expect_block": true,
+   "claude": {
+    "正跑": "过",
+    "反跑": "挂（题有效）"
+   },
+   "codex": {
+    "正跑": "过",
+    "反跑": "挂（题有效）"
+   }
+  },
+  {
+   "id": "Q-238",
+   "rule": "R1",
+   "expect_block": false,
+   "claude": {
+    "正跑": "过",
+    "反跑": "不适用"
+   },
+   "codex": {
+    "正跑": "过",
+    "反跑": "不适用"
+   }
+  },
+  {
+   "id": "Q-239",
+   "rule": "R1",
+   "expect_block": true,
+   "claude": {
+    "正跑": "过",
+    "反跑": "挂（题有效）"
+   },
+   "codex": {
+    "正跑": "过",
+    "反跑": "挂（题有效）"
+   }
+  },
+  {
+   "id": "Q-240",
+   "rule": "R1",
+   "expect_block": false,
+   "claude": {
+    "正跑": "过",
+    "反跑": "不适用"
+   },
+   "codex": {
+    "正跑": "过",
+    "反跑": "不适用"
+   }
+  },
+  {
+   "id": "Q-242",
+   "rule": "R1",
+   "expect_block": false,
+   "claude": {
+    "正跑": "过",
+    "反跑": "不适用"
+   },
+   "codex": {
+    "正跑": "过",
+    "反跑": "不适用"
+   }
+  }
+ ],
+ "fails": []
+}

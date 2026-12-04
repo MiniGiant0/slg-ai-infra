@@ -56,6 +56,15 @@ def unique_dir(parent: Path, name: str) -> Path:
     raise RuntimeError(f"{parent} 下 {name} 重名过多")
 
 
+def home_rel(p) -> str:
+    """汇总里记路径：家目录下的写成 ~/…，不把本机家目录绝对路径写进公开仓结果（公私分流）。"""
+    p = Path(p).resolve()
+    try:
+        return "~/" + str(p.relative_to(Path.home().resolve()))
+    except ValueError:
+        return str(p)
+
+
 def unhooked_root(hooks_root: Path, hook: str, work: Path) -> Path:
     """反跑用：复制钩子目录，登记表里去掉被测钩子，真实走一遍 run.py（S20）。"""
     d = work / f"unhooked-{hook}"
@@ -150,7 +159,7 @@ def main():
     sys.path.insert(0, str(Path(__file__).resolve().parent)); import fp
     c = fp.ctx(qs, private=Path(a.private))
     c["hooks"] = {q["input"]["hook"]: fp.hook_fp(q["input"]["hook"], Path(a.hooks_root).parent.parent) for q in qs}
-    summary = {"run": stamp, "kind": "钩子组机制题", "trigger": a.trigger, "hooks_root": str(a.hooks_root), "ctx": c,
+    summary = {"run": stamp, "kind": "钩子组机制题", "trigger": a.trigger, "hooks_root": home_rel(a.hooks_root), "ctx": c,
                "archive": f"{run_arc.name}（归档目录下）", "total": len(qs), "results": results, "fails": fails}
     out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
     (out / f"{stamp}-钩子组.json").write_text(json.dumps(summary, ensure_ascii=False, indent=1), encoding="utf-8")
