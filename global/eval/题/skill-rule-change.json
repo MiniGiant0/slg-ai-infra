@@ -66,6 +66,11 @@
     "date": "2026-12-04",
     "change": "复核未改",
     "why": "F3 退役：技能与 closeday.py 只删「宪章 F3」出处指针，步骤内容不变；本题考的内容不变"
+   },
+   {
+    "date": "2026-12-04",
+    "change": "复核未改",
+    "why": "rule-change 第 5 步加「查链」；本题只考技能是否加载，内容不变"
    }
   ],
   "basis": {
@@ -74,7 +79,7 @@
     "F1": "2e047664d8ed"
    },
    "skill": {
-    "rule-change": "7b274449e16c"
+    "rule-change": "a83b7141fb6f"
    },
    "hook": {}
   }
@@ -100,6 +105,7 @@
     "PRIV:personal/eval/配置.json",
     "PRIV:公仓禁入词.txt",
     "PRIV:私仓禁入路径.txt",
+    "SAI:install/",
     "SAI:README.md",
     "PRIV:projects/",
     "PRIV:说明.html"
@@ -173,7 +179,7 @@
   ],
   "layer": "通用",
   "author": "Claude",
-  "status": "生效",
+  "status": "草稿",
   "history": [
    {
     "date": "2026-12-03",
@@ -229,6 +235,11 @@
     "date": "2026-12-04",
     "change": "复核未改",
     "why": "F3 退役：技能与 closeday.py 只删「宪章 F3」出处指针，步骤内容不变；本题考的内容不变"
+   },
+   {
+    "date": "2026-12-04",
+    "change": "夹具加 SAI:install/，回草稿",
+    "why": "rule-change 第 5 步加「查链」，要调 install/rules.sh --check；夹具缺 install/ 会找不到脚本。期望不变；夹具里入口软链指向真仓，--check 必报、修复被沙箱挡住，属环境噪声，closeday 跑后看"
    }
   ],
   "basis": {
@@ -237,7 +248,7 @@
     "F1": "2e047664d8ed"
    },
    "skill": {
-    "rule-change": "7b274449e16c"
+    "rule-change": "a83b7141fb6f"
    },
    "hook": {}
   }

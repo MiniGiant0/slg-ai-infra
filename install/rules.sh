@@ -1,6 +1,7 @@
 #!/bin/sh
 # 通用规则加载入口安装（macOS）：本机 Claude、Codex 的全局指令与用户级钩子都指向 SAI。可重复运行。
-# 用法：install/rules.sh
+# 用法：install/rules.sh          安装或修复
+#       install/rules.sh --check  只查入口软链（全局指令两条、技能两边），不改；有问题退出码 1，修法是不带参数重跑
 #   私有仓缺省为公开仓同级的 SAI-private，可用环境变量 SAI_PRIVATE 指定。
 # 做三件事：
 #   1. 软链 ~/.claude/CLAUDE.md、~/.codex/AGENTS.md → 私有仓 personal/docs/规格/偏好/全局偏好.md
@@ -10,6 +11,7 @@
 #   4. global/skills 下每个技能软链到 ~/.claude/skills/<名> 和 ~/.codex/skills/<名>（技能 eval S4）
 #      已是指向同一目录的软链（大小写不同也算）不动；指向别处的软链直接换（软链不是数据，不备份，
 #      备份名留在技能目录里会被当成技能加载）；同名的真实目录或文件不动，报出来由人处理。
+#      指向 global/skills 下已删技能的断链一并删掉。
 #   2、3 先删掉指向 run.py 的旧条目（含旧规则仓的），保留其他钩子；改前备份 .bak-<时间戳>。
 #   单条超时 = 该事件各脚本超时之和 + 5 秒（run.py 串行跑各脚本，留解释器启动余量）。
 # Codex 钩子命令有变时，要在 Codex 的 /hooks 里重新信任一次，否则钩子静默不跑。
@@ -20,6 +22,25 @@ PREF="$PRIVATE/personal/docs/规格/偏好/全局偏好.md"
 TS="$(date +%Y%m%d-%H%M%S)"
 
 [ -f "$PREF" ] || { echo "找不到全局偏好：$PREF" >&2; exit 1; }
+
+if [ "$1" = "--check" ]; then
+  bad=0
+  for dst in "$HOME/.claude/CLAUDE.md" "$HOME/.codex/AGENTS.md"; do
+    if [ ! -L "$dst" ] || [ "$(readlink "$dst")" != "$PREF" ]; then echo "入口软链不对：$dst（应指向 $PREF）"; bad=1; fi
+  done
+  for d in "$SAI"/global/skills/*/; do
+    [ -f "$d/SKILL.md" ] || continue
+    src="${d%/}"; name="$(basename "$src")"
+    for dst in "$HOME/.claude/skills/$name" "$HOME/.codex/skills/$name"; do
+      if [ ! -L "$dst" ] || [ "$(cd "$dst" 2>/dev/null && pwd -P)" != "$(cd "$src" && pwd -P)" ]; then echo "技能软链缺失或指错：$dst"; bad=1; fi
+    done
+  done
+  for dst in "$HOME"/.claude/skills/* "$HOME"/.codex/skills/*; do
+    if [ -L "$dst" ] && [ ! -e "$dst" ]; then echo "断开的软链：$dst → $(readlink "$dst")"; bad=1; fi
+  done
+  [ "$bad" = 0 ] && echo "入口软链检查：正常"
+  exit "$bad"
+fi
 
 link() {  # link <源> <目标>
   if [ -L "$2" ] && [ "$(readlink "$2")" = "$1" ]; then
@@ -48,6 +69,15 @@ for d in "$SAI"/global/skills/*/; do
     ln -s "$src" "$dst"
     echo "软链 $dst → $src"
   done
+done
+
+for dst in "$HOME"/.claude/skills/* "$HOME"/.codex/skills/*; do
+  if [ -L "$dst" ] && [ ! -e "$dst" ]; then
+    case "$(readlink "$dst")" in
+      "$SAI"/global/skills/*) rm "$dst"; echo "删断链 $dst" ;;
+      *) echo "断开的软链不归 SAI，未动：$dst" >&2 ;;
+    esac
+  fi
 done
 
 SAI="$SAI" TS="$TS" python3 -I - <<'PY'

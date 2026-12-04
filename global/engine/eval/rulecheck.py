@@ -6,7 +6,8 @@
   拦  1 题库每道题的 rule 指向现存或退役的规则 ID
   拦  2 本次提交新增的规则 ID（暂存区比 HEAD 多出的 data-id）至少挂一道题
   列  3 没挂题的规则（未覆盖）
-  列  4 页面正文引用了未定义的规则 ID
+  列  4 页面正文引用了未定义的规则 ID；区间写法（F1～F5、F1-F5、F1～5）展开后含未定义或已退役的 ID 也列
+        （单独出现的退役 ID 不列；区间只查规则页，方案页目录 PLAN_DIRS 不查：修改规则表与步骤记录本来就会写历史）
   拦  5 题库格式：必填字段、题号不重复、取值合法、判据非空、input／history 类型（S13）
   拦  6 两仓题库里的机制题全过（调 hooks.py --check，钩子取快照里的公开仓）（S8）
   拦  8 钩子登记对账：global/engine/hooks/user-hooks.json 登记的脚本都在目录里；目录里的钩子脚本（除 run.py、codex_view.py）都已登记
@@ -20,6 +21,7 @@
   拦 16 现役题的 input.skill 指向退役技能（技能源 HTML 带 <meta name="sai-skill-retired">）或不存在的技能
   列  9 常驻预算：本机启动常驻读入的全局偏好 ≤ 8KB、宪章必读页（通用宪章、红线授权分工）合计 ≤ 4KB，超了只报不拦
 导出一致由 export_md.py --check 负责，这里不重复。
+--refs：只跑第 4 项（rule-change 第 5 步「查链」用），有问题退出码 1。
 规则 ID 定义：元素上的 data-id；退役编号：元素上的 data-retired（空格分隔）。
 """
 import argparse, json, os, re, subprocess, sys, tempfile
@@ -33,6 +35,8 @@ ID = r"[GFPKTRM][0-9]+"
 DEF = re.compile(rf'data-id="({ID})"')
 RET = re.compile(r'data-retired="([^"]*)"')
 REF = re.compile(rf"(?<![A-Za-z0-9_-])({ID})(?![A-Za-z0-9_])")
+RANGE = re.compile(r"(?<![A-Za-z0-9_-])([GFPKTRM])([0-9]+)\s*[～~—–-]\s*\1?([0-9]+)(?![A-Za-z0-9_])")
+PLAN_DIRS = {"搭建", "任务方案页", "规则方案页", "错误闭环方案"}
 TAGS = re.compile(r"<(style|script)\b.*?</\1>|<[^>]+>", re.S)
 FIELDS = ("id", "rule", "layer", "type", "source", "input", "expect", "author", "status", "history")
 ENUM = {"layer": {"通用", "个人", "项目"}, "type": {"机制", "行为", "触发", "真跑"}, "author": {"Claude", "Codex"}, "status": {"草稿", "生效", "退役"}}
@@ -124,6 +128,27 @@ def rule_map(qs):
 
 def uncovered(defined, hung):
     return sorted(defined - set(hung), key=rid_key)
+
+
+def ref_issues(texts, defined, retired, base):
+    """第 4 项：页面正文里未定义的规则 ID；区间展开后含未定义或已退役的 ID。"""
+    out = []
+    for p, t in texts.items():
+        body = TAGS.sub(" ", t)
+        where = p.relative_to(base) if p.is_relative_to(base) else p
+        bad = sorted(set(REF.findall(body)) - defined - retired, key=rid_key)
+        if bad:
+            out.append(f"4 引用了未定义的规则 ID：{where} {' '.join(bad)}")
+        if PLAN_DIRS & set(p.parts):
+            continue
+        for m in RANGE.finditer(body):
+            k, a, b = m.group(1), int(m.group(2)), int(m.group(3))
+            if a >= b:
+                continue
+            miss = [f"{k}{n}" for n in range(a, b + 1) if f"{k}{n}" not in defined]
+            if miss:
+                out.append(f"4 区间引用含未定义或已退役的 ID：{where}「{m.group(0)}」含 {' '.join(miss)}")
+    return out
 
 
 def dangling(qs, defined, retired):
@@ -247,6 +272,7 @@ def main():
     ap.add_argument("--repo", required=True, help="正在提交的仓库")
     ap.add_argument("--private", help="私有仓，缺省为公开仓同级的 SAI-private")
     ap.add_argument("--worktree", action="store_true", help="读两仓工作区，不读暂存区快照（手动排查用）")
+    ap.add_argument("--refs", action="store_true", help="只跑第 4 项引用检查，有问题退出码 1")
     a = ap.parse_args()
     repo = Path(a.repo).resolve()
     private = Path(a.private).resolve() if a.private else PUBLIC.parent / "SAI-private"
@@ -268,6 +294,14 @@ def main():
     base = pub.parent
 
     defined, retired, texts = load_rules(pub, priv)
+    if a.refs:
+        issues = ref_issues(texts, defined, retired, base)
+        for n in issues:
+            print(n)
+        print(f"引用检查：{len(issues)} 处")
+        if td:
+            td.cleanup()
+        sys.exit(1 if issues else 0)
     rules = fp.Rules(pub, priv)
     for i, b in sorted(rules.body.items()):
         if len(b) > 1:
@@ -346,11 +380,7 @@ def main():
     if bare:
         note.append("3 未覆盖（没挂题）：" + " ".join(bare))
 
-    for p, t in texts.items():
-        body = TAGS.sub(" ", t)
-        bad = sorted(set(REF.findall(body)) - defined - retired)
-        if bad:
-            note.append(f"4 引用了未定义的规则 ID：{p.relative_to(base) if p.is_relative_to(base) else p} {' '.join(bad)}")
+    note += ref_issues(texts, defined, retired, base)
 
     for bank in (pub / "global/eval/题", priv / "personal/eval/题"):  # 两仓机制题都跑：钩子在公开仓，机制题在私有仓（S8）
         if any(q.get("type") == "机制" and q.get("status") != "退役" for f, q in qs if f.parent == bank):
