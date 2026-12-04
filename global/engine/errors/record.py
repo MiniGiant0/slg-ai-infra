@@ -24,7 +24,7 @@ PUBLIC = Path(os.environ.get("SAI_HOME") or Path(__file__).resolve().parents[3])
 PRIVATE = Path(os.environ.get("SAI_PRIVATE") or PUBLIC.parent / "SAI-private").resolve()
 TZ = timezone(timedelta(hours=8))
 
-SOURCES = {"ai-user": "AI 的错，用户指出", "human": "人的错", "verify": "验证不过"}
+SOURCES = {"ai-user": "AI 的错，用户指出", "human": "人的错", "verify": "closeday 反馈的错"}
 INIT_STATUS = {"ai-user": "待查", "human": "待确认", "verify": "待查"}
 STATUSES = {"待确认", "已否决", "待查", "处理中", "已结"}
 WHO = {"AI", "人", "待定"}

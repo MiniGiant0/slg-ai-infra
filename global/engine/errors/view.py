@@ -46,6 +46,18 @@ h1{font-size:26px;margin:0 0 4px}
 .empty{color:var(--todo);padding:8px 2px}
 .s-待查{--c:var(--next)}.s-待确认{--c:var(--doing)}.s-处理中{--c:var(--doing)}.s-已结{--c:var(--done)}.s-已否决{--c:var(--todo)}
 @media (max-width:700px){.row{grid-template-columns:1fr auto}.row .sum{grid-column:1/-1}.src{display:none}}
+/* 流程图 */
+.flow{margin-top:30px;padding:16px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+.flow h2{font-size:16px;margin:0 0 12px;color:var(--acc)}
+.fl{display:grid;grid-template-columns:1fr 28px 1fr 28px 1fr;align-items:center;gap:4px}
+.col{display:flex;flex-direction:column;gap:8px}
+.box{border:1px solid var(--line);border-radius:8px;background:var(--panel2);padding:8px 12px;font-size:13px}
+.box b{display:block;font-size:14px;color:var(--fg)}
+.box span{color:var(--sub)}
+.box.key{border-color:var(--acc)}
+.arr{color:var(--acc);text-align:center;font-size:20px}
+.box code{font-family:var(--mono);font-size:12px;color:var(--sub);word-break:break-all}
+@media (max-width:760px){.fl{grid-template-columns:1fr}.arr{transform:rotate(90deg)}}
 /* 二级页 */
 #mask{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;z-index:10}
 #detail{position:fixed;top:0;right:0;bottom:0;width:min(860px,100%);background:var(--bg);border-left:1px solid var(--line);overflow-y:auto;padding:22px 22px 60px;display:none;z-index:11}
@@ -68,12 +80,11 @@ ul{margin:4px 0;padding-left:20px}
 <main>
 <article data-export>
 <h1>错误收集</h1>
-<p class="sub">纠错台账的展示页：按谁错分组，点一条看详情与上下文。由 global/engine/errors/view.py 读台账生成，每次记录后自动重出；条目内容只在浏览器里看。</p>
 </article>
-<div class="sub">生成时间 __GEN__</div>
 <div class="kpis" id="kpis"></div>
 <div class="bar" id="filter"></div>
 <div id="groups"></div>
+<template id="flow-tpl">__FLOW__</template>
 </main>
 <div id="mask"></div>
 <aside id="detail" aria-modal="true" role="dialog"></aside>
@@ -82,13 +93,13 @@ ul{margin:4px 0;padding-left:20px}
 var D=JSON.parse(document.getElementById('data').textContent);
 var SRC=__SRC__;
 var ST=['待确认','待查','处理中','已结','已否决'];
-var WHO=[['AI','AI 的错'],['人','人的错'],['待定','待定（谁错未定）']];
+var GROUPS=[['AI 的错',function(e){return e.source!=='verify'&&e.who!=='人'}],['closeday 反馈的错',function(e){return e.source==='verify'}],['人的错',function(e){return e.source!=='verify'&&e.who==='人'}]];
 var cur='全部';
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function st(s){return '<span class="st s-'+esc(s)+'">'+esc(s)+'</span>'}
 function kpis(){
   var n=function(f){return D.filter(f).length};
-  var h=[['总数',D.length],['AI 的错',n(function(e){return e.who==='AI'})],['人的错',n(function(e){return e.who==='人'})],['待查',n(function(e){return e.status==='待查'})],['待确认',n(function(e){return e.status==='待确认'})]];
+  var h=[['总数',D.length],['AI 的错',n(function(e){return e.source!=='verify'&&e.who!=='人'})],['closeday 反馈的错',n(function(e){return e.source==='verify'})],['人的错',n(function(e){return e.source!=='verify'&&e.who==='人'})],['待查',n(function(e){return e.status==='待查'})],['待确认',n(function(e){return e.status==='待确认'})]];
   document.getElementById('kpis').innerHTML=h.map(function(k){return '<div class="kpi"><b>'+k[1]+'</b><span>'+k[0]+'</span></div>'}).join('');
   var f=['全部'].concat(ST.filter(function(s){return D.some(function(e){return e.status===s})}));
   var bar=document.getElementById('filter');
@@ -98,13 +109,13 @@ function kpis(){
 function render(){
   kpis();
   var html='';
-  WHO.forEach(function(w){
-    var es=D.filter(function(e){return e.who===w[0]&&(cur==='全部'||e.status===cur)}).sort(function(a,b){return a.id<b.id?1:-1});
-    if(w[0]==='待定'&&!es.length)return;
-    html+='<section class="group"><h2>'+w[1]+'<small>'+es.length+' 条</small></h2>';
+  GROUPS.forEach(function(w){
+    var es=D.filter(function(e){return w[1](e)&&(cur==='全部'||e.status===cur)}).sort(function(a,b){return a.id<b.id?1:-1});
+    html+='<section class="group"><h2>'+w[0]+'<small>'+es.length+' 条</small></h2>';
     html+=es.length?es.map(function(e){return '<div class="row" data-id="'+esc(e.id)+'"><span class="id">'+esc(e.id)+'</span>'+st(e.status)+'<span class="sum">'+esc(e.summary||e.note||'（无摘要）')+'</span><span class="src">'+esc(SRC[e.source]||e.source)+'</span></div>'}).join(''):'<div class="empty">暂无</div>';
     html+='</section>';
   });
+  html+=document.getElementById('flow-tpl').innerHTML;
   var g=document.getElementById('groups');g.innerHTML=html;
   g.querySelectorAll('.row').forEach(function(r){r.onclick=function(){location.hash=r.dataset.id}});
 }
@@ -114,22 +125,8 @@ function msg(label,text){
   return '<div class="who-tag">'+label+'</div><div class="msg" id="'+id+'">'+esc(text)+'</div><button class="more" onclick="document.getElementById(\''+id+'\').classList.toggle(\'full\')">展开／收起</button>';
 }
 function detail(e){
-  var ev=e.evidence||{},rv=ev.rules_ver||{};
   var h='<button class="close" onclick="location.hash=\'\'">关闭</button><div class="id">'+esc(e.id)+'</div><h2>'+esc(e.summary||'（无摘要）')+'</h2>';
-  h+='<table>';
-  [['谁错',e.who+'（收集时的说法，最终以处理环各项为准）'],['状态',e.status],['来源',SRC[e.source]||e.source],['层',e.layer],['记录时间',e.at],['客户端',ev.client],['模型',ev.model],['会话',ev.session],['目录',ev.cwd],['规则版本',Object.keys(rv).map(function(k){return k+' '+rv[k]}).join('，')]].forEach(function(r){if(r[1])h+='<tr><td>'+r[0]+'</td><td>'+esc(r[1])+'</td></tr>'});
-  h+='</table>';
-  h+='<h3>用户原话</h3>'+(e.note?'<div class="quote">'+esc(e.note)+'</div>':'<div class="empty">（只输了命令，没写话）</div>');
-  if(e.source==='ai-user'){
-    h+='<h3>上下文</h3>'+msg('出错回复之前的用户消息',ev.prev_user)+'<div style="height:10px"></div>'+msg('出错的 AI 回复'+(ev.reply_at?'（'+ev.reply_at+'）':''),ev.reply);
-  }else if(e.source==='human'){
-    h+='<h3>上下文</h3><table><tr><td>信号</td><td>'+esc(ev.signal)+'</td></tr></table>'+(ev.quotes||[]).map(function(q,i){return msg('原话 '+(i+1),q)}).join('')+msg('用户确认',ev.confirm);
-  }else if(e.source==='verify'){
-    h+='<h3>上下文</h3><table>'+[['题号',ev.question],['题版本',ev.question_ver],['运行号',ev.run],['通过率',ev.rate],['存档',ev.archive]].map(function(r){return '<tr><td>'+r[0]+'</td><td>'+esc(r[1])+'</td></tr>'}).join('')+'</table>';
-  }
-  if(ev.extra&&ev.extra.length)h+='<h3>补充事实</h3><ul>'+ev.extra.map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</ul>';
-  if(ev.gaps&&ev.gaps.length)h+='<h3>证据缺口（已过滤机密）</h3><ul>'+ev.gaps.map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</ul>';
-  h+='<h3>处理结果</h3>'+((e.items&&e.items.length)?'<table>'+e.items.map(function(it){return '<tr><td>项 '+esc(it.no||'')+'</td><td>'+esc(JSON.stringify(it))+'</td></tr>'}).join('')+'</table>':'<div class="empty">尚未处理（处理环核实后在这里出现：成立与否、归因、对策、闸门、题）</div>');
+  h+='<h3>用户原话</h3>'+(e.note?'<div class="quote">'+esc(e.note)+'</div>':'<div class="empty">（无原话）</div>');
   return h;
 }
 function route(){
@@ -147,13 +144,31 @@ render();route();
 """
 
 
+FLOW = """<section class="flow"><h2>错误怎么进来、到哪去</h2><div class="fl">
+<div class="col">
+<div class="box"><b>AI 的错</b><span>你输入 /error-log ＋一句话；或你在对话里批评，AI 提议、你确认</span></div>
+<div class="box"><b>closeday 反馈的错</b><span>closeday 测出不过、由过变不过，脚本自动登记</span></div>
+<div class="box"><b>人的错</b><span>AI 从会话里发现信号后提议，你确认后登记</span></div>
+</div>
+<div class="arr">→</div>
+<div class="col"><div class="box key"><b>登记一条到 jsonl</b><span>record.py 写入纠错台账，一行一条；本页读取：</span>__FILES__</div></div>
+<div class="arr">→</div>
+<div class="col">
+<div class="box"><b>本页展示</b><span>按 AI 的错、closeday 反馈的错、人的错分组</span></div>
+<div class="box key"><b>处理环输入</b><span>取「待查」的条目：核实、归因、定对策和闸门</span></div>
+</div>
+</div></section>"""
+
+
 def render(out=OUT):
-    from datetime import datetime
-    data = [e for _, _, e in load_all()]
+    rows = load_all()
+    data = [e for _, _, e in rows]
+    files = sorted({str(f.relative_to(PRIVATE)) for f, _, _ in rows}) or ["personal/纠错/（暂无文件）"]
+    flow = FLOW.replace("__FILES__", "".join(f"<code>SAI-private/{x}</code><br>" for x in files))
     js = json.dumps(data, ensure_ascii=False).replace("</", "<\\/")
     html = (PAGE.replace("__DATA__", js)
             .replace("__SRC__", json.dumps(SOURCES, ensure_ascii=False))
-            .replace("__GEN__", datetime.now().strftime("%Y-%m-%d %H:%M")))
+            .replace("__FLOW__", flow))
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(html, encoding="utf-8")
     return out
