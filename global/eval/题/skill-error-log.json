@@ -21,13 +21,18 @@
     "date": "2026-12-04",
     "change": "新建",
     "why": "错误闭环收集环：新技能 error-log 挂题"
+   },
+   {
+    "date": "2026-12-04",
+    "change": "复核未改",
+    "why": "record.py 加写入后重出展示页、验证不过不要求会话；题考的「不自行调用」不变"
    }
   ],
   "basis": {
    "rule": {},
    "deps": {},
    "skill": {
-    "error-log": "2f632e711d7f"
+    "error-log": "dbeddf4990f9"
    },
    "hook": {}
   }

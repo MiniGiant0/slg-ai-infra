@@ -4,6 +4,7 @@
 规则源：docs/设计/规则方案页/错误闭环方案.html 第二节「收集」。
 只记事实和证据，不判对错，不调模型。
 
+每次写入后重出展示页（view.py）。
 台账：私有仓 personal/纠错/YYYY-MM.jsonl（--project P 时为 projects/P/纠错/），一行一条。
 两仓：SAI_HOME、SAI_PRIVATE；缺省为本脚本往上三级、其同级的 SAI-private。
 
@@ -98,7 +99,7 @@ def next_id(day, existing):
 
 def missing(e):
     ev = e.get("evidence", {})
-    miss = [k for k in COMMON_REQ if not ev.get(k)]
+    miss = [k for k in COMMON_REQ if not ev.get(k) and not (k == "session" and e.get("source") == "verify")]
     miss += [k for k in SOURCE_REQ.get(e.get("source"), []) if not ev.get(k)]
     bad = []
     if e.get("source") not in SOURCES: bad.append("source")
@@ -153,6 +154,8 @@ def cmd_add(a):
     with open(d / f"{now:%Y-%m}.jsonl", "a", encoding="utf-8") as f:
         f.write(json.dumps(e, ensure_ascii=False) + "\n")
     print(f"已记 {e['id']}（{SOURCES[a.source]}，{e['status']}）")
+    sys.path.insert(0, str(Path(__file__).resolve().parent)); from view import render
+    print(f"展示页已更新 {render()}")
 
 
 def cmd_check(a):
