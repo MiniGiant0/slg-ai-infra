@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>closeday 方案</title>
+<style data-theme>
+/* SAI 方案页主题：唯一源。由 theme.py 内联进各页，勿在页内改。 */
+:root{
+  --bg:#16151a;--panel:#1e1d23;--panel2:#26252c;--line:#36343c;
+  --fg:#ece8e1;--sub:#a8a39a;--acc:#e8a07f;--link:#8fb8e8;
+  --done:#8fc9a0;--doing:#e8a07f;--next:#edc77c;--todo:#77736c;--bad:#e3787f;
+  --mono:"SF Mono",Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html{scroll-padding-top:16px}
+html,body{margin:0;background:var(--bg);color:var(--fg);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;font-size:16px;line-height:1.75;-webkit-font-smoothing:antialiased}
+main{max-width:960px;margin:0 auto;padding:32px 16px 96px}
+a{color:var(--link)}
+h1{font-size:28px;line-height:1.35;margin:0 0 12px}
+h2{font-size:21px;margin:40px 0 12px;padding-bottom:8px;border-bottom:1px solid var(--line);color:var(--acc)}
+h3{font-size:17px;margin:28px 0 8px}
+h4{font-size:15px;margin:20px 0 6px;color:var(--sub)}
+p{margin:8px 0}
+li{margin:4px 0}
+code{font-family:var(--mono);background:var(--panel2);padding:1px 6px;border-radius:4px;font-size:.88em}
+pre{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px;overflow-x:auto}
+blockquote{margin:12px 0;padding:4px 14px;border-left:3px solid var(--acc);color:var(--sub);background:var(--panel)}
+.meta{color:var(--sub);font-size:14px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:12px 0 8px}
+.meta p{margin:4px 0}
+table{border-collapse:collapse;width:100%;margin:12px 0;font-size:14px}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+th{background:var(--panel2);white-space:nowrap;position:sticky;top:var(--sticky-top,0);z-index:1}
+tbody tr:nth-child(even) td{background:rgba(255,255,255,.02)}
+tbody tr:hover td{background:rgba(232,160,127,.07)}
+/* 窄屏：表格在自己的框内横向滚动（此时表头不固定） */
+@media (max-width:759px){table{display:block;overflow-x:auto}th{position:static}main{padding-top:20px}h1{font-size:24px}}
+/* 页签 */
+.tabs{display:flex;flex-wrap:wrap;gap:4px;margin:24px 0 4px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:5}
+.tabs button{background:none;border:0;border-bottom:2px solid transparent;color:var(--sub);font:inherit;font-size:15px;padding:8px 12px;cursor:pointer}
+.tabs button:hover{color:var(--fg)}
+.tabs button.on{color:var(--fg);border-bottom-color:var(--acc)}
+.subtabs{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 4px}
+.subtabs button{background:var(--panel);border:1px solid var(--line);border-radius:6px;color:var(--sub);font:inherit;font-size:13px;padding:3px 12px;cursor:pointer}
+.subtabs button.on{color:var(--fg);border-color:var(--acc)}
+/* 可折叠的节 */
+.fold-h{cursor:pointer;position:relative}
+.fold-h::before{content:"▾";position:absolute;left:-18px;color:var(--sub);font-size:.8em;top:.15em;transition:transform .1s}
+.fold-h.closed::before{transform:rotate(-90deg)}
+.fold-h.closed+.fold-b{display:none}
+/* 规则 ID 复制链接 */
+.idlink{margin-left:6px;color:var(--todo);font-size:12px;text-decoration:none;cursor:pointer;opacity:0;transition:opacity .1s}
+[data-id]:hover>.idlink,.idlink:focus{opacity:1}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:6px 14px;font-size:13px;display:none;z-index:20}
+/* 本页目录 */
+#toc{font-size:13px;line-height:1.6}
+#toc a{display:block;color:var(--sub);text-decoration:none;padding:2px 0 2px 10px;border-left:2px solid transparent}
+#toc a:hover{color:var(--fg)}
+#toc a.on{color:var(--fg);border-left-color:var(--acc)}
+#toc a.l3{padding-left:22px;font-size:12px}
+#toc .t{color:var(--sub);font-size:12px;margin-bottom:6px}
+@media (min-width:1320px){#toc{position:fixed;top:32px;left:calc(50% + 500px);width:220px;max-height:calc(100vh - 64px);overflow-y:auto}}
+@media (max-width:1319px){#toc{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin:12px 0}#toc:not(.open) a{display:none}#toc .t{cursor:pointer;margin:0}}
+/* 状态：全站统一 */
+.st-done{--c:var(--done)}.st-doing{--c:var(--doing)}.st-next{--c:var(--next)}.st-todo{--c:var(--todo)}.st-bad{--c:var(--bad)}
+td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
+.steps{list-style:none;counter-reset:st;padding:0;margin:16px 0}
+.steps li{counter-increment:st;position:relative;margin:0 0 14px;padding:12px 14px 12px 58px;border:1px solid var(--line);border-left:4px solid var(--c);border-radius:8px;background:var(--panel)}
+.steps li::before{content:counter(st);position:absolute;left:14px;top:50%;transform:translateY(-50%);width:28px;height:28px;border-radius:50%;border:2px solid var(--c);color:var(--c);display:flex;align-items:center;justify-content:center;font-weight:600;font-size:14px}
+.steps li:not(:last-child)::after{content:"";position:absolute;left:27px;bottom:-15px;width:2px;height:14px;background:var(--line)}
+.steps li strong{display:inline-block;margin-left:8px;padding:0 9px;border-radius:10px;font-size:12px;color:var(--bg);background:var(--c)}
+.steps li.st-doing{box-shadow:0 0 0 1px var(--doing)}
+.steps li.st-todo{opacity:.75}
+</style>
+</head>
+<body>
+<main>
+<article data-export>
+<h1>closeday 方案</h1>
+<section class="meta">
+<p>状态：「执行方案」已定；「避坑」为草案，待用户确认。</p>
+<p>本页是 closeday 规则的完整整理与定义。closeday 是《错误闭环》四环里的「验证」：以收集、处理的产物（纠错台账、对策、规则与题）为输入出题验证，验证改好没有，结果出报告给用户看。收集、处理、指导未来见《<a href="错误闭环方案.html">错误闭环</a>》。搭建细节（步骤 O1～O12）见《closeday 搭建》。</p>
+</section>
+<div class="tabs" data-noexport><button type="button" data-for="plan" class="on">执行方案</button><button type="button" data-for="avoid">避坑</button></div>
+
+<section id="plan" class="tab">
+<h2>一、模型怎么分工</h2>
+<table>
+<thead><tr><th>角色</th><th>型号</th><th>调用形态</th></tr></thead>
+<tbody>
+<tr><td>Claude 作答</td><td>Opus 5.5，推理强度 medium</td><td>保持真实作答环境：带 Claude Code 系统提示和全部规则</td></tr>
+<tr><td>Claude 判卷</td><td>Sonnet 5.5，推理强度 medium</td><td>精简：只带判分说明，不带系统提示和工具</td></tr>
+<tr><td>交叉</td><td colspan="2">Claude 出的题由 Codex 作答、Claude 判；Codex 出的题由 Claude 作答、Codex 判。每题作答 3 遍</td></tr>
+</tbody>
+</table>
+
+<h2>二、哪些题要跑</h2>
+<table>
+<thead><tr><th>类别</th><th>怎么跑</th></tr></thead>
+<tbody>
+<tr><td>必跑</td><td>草稿题、新增题、题或依据指纹变了的题、上次不过或出错的题、本周内判过不过的题（后来又过了也照跑，到周末为止）</td></tr>
+<tr><td>跨周未解决</td><td>到周末仍不过的题，在下周报告的「要处理」里标注「跨周未解决」</td></tr>
+<tr><td>作答侧环境变了</td><td>作答侧指型号、推理强度、该侧 CLI 主次版本。只重跑由这一侧作答的题，另一侧不动</td></tr>
+<tr><td>判卷侧环境变了</td><td>只拿存档答卷重判，不重新作答</td></tr>
+<tr><td>其余题</td><td>轮转抽查：每天抽 10%，上次实跑最早的先抽，10 天内每题至少实跑一次。作答时注入的是全部规则，改一条规则可能带坏别的规则，轮转是这类串扰的兜底</td></tr>
+<tr><td>全量</td><td>只在手动带 <code>--full</code> 时跑</td></tr>
+<tr><td>反跑</td><td>新增题和改过的题要跑。同时满足以下条件就沿用上次结果、不重跑：题指纹、依据指纹、删除目标、eval 环境和作答遍数 n 都没变，且上次没有出错</td></tr>
+<tr><td>反跑未挂的草稿题</td><td>题没改就不每天重跑（正跑也只沿用「过」），在报告里作为「待改题」去重列出，直到题被改</td></tr>
+</tbody>
+</table>
+
+<h2>三、token 账与降本</h2>
+<p>首轮全量 Claude 折算 $9.73：Opus 作答 $8.45（87%），其中缓存写 $7.27（75%）；Sonnet 判卷 $1.16。Codex 不计价。</p>
+<table>
+<thead><tr><th>#</th><th>做法</th><th>省在哪</th><th>状态</th></tr></thead>
+<tbody>
+<tr><td>A</td><td>Claude 作答改在固定的空目录里跑，并确保读不到上级目录的规则。同一份规则文本先串行跑第一份正式答卷来热缓存，这份计入 3 遍，之后再并发</td><td>原来每次在新目录作答，缓存前缀变了，每次重写约 1.6 万 token</td><td>已改。实测热缓存后每次作答约 $0.08（原 $0.148，降约 45%）；剩余约 7k 缓存写是各题自己的题面和技能文本</td></tr>
+<tr><td>B</td><td>反跑结果沿用；反跑未挂的草稿题不每天重跑（第二节）</td><td>同一批没改的题每天重复作答约 30 次</td><td>已改</td></tr>
+<tr><td>C</td><td>同一题的 3 份答卷合进一次判卷调用</td><td>判卷次数降到约三分之一，省约 $0.7</td><td>暂缓：先验证合判与单判一致</td></tr>
+</tbody>
+</table>
+<p>平常日：正跑约 12 题、反跑基本全沿用（按 12-04 之后的题库干跑选题得出）。</p>
+
+<h2>四、报告看什么</h2>
+<p>报告顶部放两张趋势图，都是今天加上过去 30 天，按天一个点。明细放折叠里。</p>
+<table>
+<thead><tr><th>图</th><th>画什么</th><th>口径</th></tr></thead>
+<tbody>
+<tr><td>token 消耗趋势</td><td>面积图，按天的 token 量，Claude、Codex 各一层叠起来</td><td>单位是 token，不折算钱数</td></tr>
+<tr><td>题库成功率趋势</td><td>按天的成功率曲线</td><td>按答卷算：当天所有答卷里判「过」的份数占比（一题跑 3 遍算 3 份），对时过时不过更敏感</td></tr>
+</tbody>
+</table>
+<p>数据从每天的 closeday 结果文件里取。目前 token 数据只有 12-04 起的，成功率数据从 12-03 起，不满 30 天就有几天画几天。</p>
+</section>
+
+<section id="avoid" class="tab">
+<h2>验证环节的设计约束：旧系统犯过的错与 closeday 怎么避开（草案）</h2>
+<table>
+<thead><tr><th>#</th><th>旧系统犯的错</th><th>后果</th><th>closeday 怎么避开</th><th>现状</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>改了规则或技能没回归，靠人记得重跑</td><td>改坏了没人发现；漏一天收工就漏测</td><td>依据指纹变了就必跑；统计范围从上次完成的 closeday 算起，漏一天会自动补上</td><td>已有</td></tr>
+<tr><td>2</td><td>技能写了，模型照着做却漏步骤</td><td>补跑 3 次都达不到线，漏的都是技能原文写明的步骤</td><td>真跑题能抓到漏步骤。补三条：技能每步编号、写明该步的可查痕迹（不留文件的步骤在回复里输出固定小节，判卷再看内容合不合格）；真跑题每步至少一个核对项，条件步骤未触发记「不适用」；closeday 报「步骤覆盖」，把「无核对项」和「有项未通过」分开列</td><td>抓漏已有；三条待做</td></tr>
+<tr><td>3</td><td>闸门自己坏了，导入失败就直接放行</td><td>约半小时内什么都没拦住，没人知道</td><td>机制题正反跑，故障时必须判失败</td><td>已有</td></tr>
+<tr><td>4</td><td>只在隔离环境里验证</td><td>实际一跑查出多处缺陷</td><td>作答保持真实环境，不为省钱精简作答</td><td>已有</td></tr>
+<tr><td>5</td><td>测试没过照样关卡；只核对结构就说「对上了」</td><td>用户返工</td><td>判过才把「待验证」转「已验证」；需要人眼判断的验收归用户</td><td>已有</td></tr>
+<tr><td>6</td><td>规则写了没有强制手段</td><td>大半规则没有执行器</td><td>覆盖表：列出没挂题的规则、只有草稿题的规则</td><td>已有</td></tr>
+<tr><td>7</td><td>红字只积不清，单次会话跑不完，步骤只加不减</td><td>报告没人看</td><td>后台脚本跑；待处理去重；积压超期报错</td><td>去重待做（执行方案 B）</td></tr>
+<tr><td>8</td><td>只看挂上的规则，规则之间互相影响漏检</td><td>推测：改一条带坏另一条</td><td>轮转抽查保证 10 天覆盖全部题</td><td>待做</td></tr>
+</tbody>
+</table>
+</section>
+
+</article>
+</main>
+<script data-theme>
+/* SAI 方案页主题脚本：唯一源。由 theme.py 内联进各页，勿在页内改。只在浏览时生效，不影响 md 导出。 */
+(function(){
+  var art=document.querySelector("article")||document.body;
+  // 1 页签与子页签
+  function bind(bar,panel){
+    var btns=document.querySelectorAll(bar+" button"); if(!btns.length)return;
+    function show(id){btns.forEach(function(x){x.classList.toggle("on",x.dataset.for===id)});document.querySelectorAll(panel).forEach(function(t){t.hidden=t.id!==id});toc();}
+    btns.forEach(function(b){b.addEventListener("click",function(){show(b.dataset.for)})});
+    var on=document.querySelector(bar+" button.on")||btns[0]; show(on.dataset.for);
+  }
+  // 2 可折叠的节：h3 先分组，再 h2 分组（同一父元素内的兄弟节点）
+  function fold(tag,stop){
+    art.querySelectorAll(tag).forEach(function(h){
+      if(h.closest(".fold-b")&&tag==="h2")return;
+      var body=document.createElement("div");body.className="fold-b";
+      var n=h.nextSibling;
+      while(n&&!(n.nodeType===1&&stop.indexOf(n.tagName)>=0)){var nx=n.nextSibling;body.appendChild(n);n=nx;}
+      h.after(body);h.classList.add("fold-h");
+      h.addEventListener("click",function(e){if(e.target.closest("a"))return;h.classList.toggle("closed")});
+    });
+  }
+  // 3 规则 ID：设锚点，悬停显示「#」，点击复制链接
+  function ids(){
+    art.querySelectorAll("[data-id]").forEach(function(el){
+      var id=el.dataset.id; el.id=id;
+      var a=document.createElement("a");a.className="idlink";a.textContent="#"+id;a.href="#"+id;a.title="复制链接";
+      a.addEventListener("click",function(e){e.preventDefault();var u=location.href.split("#")[0]+"#"+id;history.replaceState(null,"","#"+id);
+        (navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(function(){toast("已复制 "+id)},function(){toast("链接："+u)});});
+      var tgt=el.tagName==="TR"?el.cells[0]:el; tgt.appendChild(a);
+    });
+  }
+  function toast(t){var d=document.getElementById("toast");if(!d){d=document.createElement("div");d.id="toast";document.body.appendChild(d);}d.textContent=t;d.style.display="block";clearTimeout(d._t);d._t=setTimeout(function(){d.style.display="none"},1600);}
+  // 4 本页目录：只列当前可见的 h2/h3，滚动时高亮
+  var nav;
+  function toc(){
+    if(!nav){nav=document.createElement("nav");nav.id="toc";var h1=art.querySelector("h1");(h1&&h1.parentNode===art?h1:art.firstChild).after(nav);}
+    nav.innerHTML='<div class="t">本页目录</div>';
+    nav.querySelector(".t").addEventListener("click",function(){nav.classList.toggle("open")});
+    var k=0;
+    art.querySelectorAll("h2,h3").forEach(function(h){
+      if(!h.offsetParent)return; if(!h.id)h.id="s"+(++k)+"-"+h.textContent.trim().slice(0,12);
+      var a=document.createElement("a");a.href="#"+h.id;a.textContent=h.textContent.trim();if(h.tagName==="H3")a.className="l3";
+      a.addEventListener("click",function(){var p=h;while(p){if(p.classList&&p.classList.contains("fold-b")&&p.previousElementSibling)p.previousElementSibling.classList.remove("closed");p=p.parentElement;}h.classList.remove("closed");});
+      nav.appendChild(a);
+    });
+  }
+  function spy(){
+    if(!nav)return; var best=null;
+    nav.querySelectorAll("a").forEach(function(a){var h=document.getElementById(a.getAttribute("href").slice(1));if(h&&h.getBoundingClientRect().top<120)best=a;});
+    nav.querySelectorAll("a").forEach(function(a){a.classList.toggle("on",a===best)});
+  }
+  fold("h3",["H2","H3"]); fold("h2",["H2"]); ids();
+  bind(".tabs",".tab"); bind(".subtabs",".subtab"); toc();
+  var tb=document.querySelector(".tabs"); if(tb)document.documentElement.style.setProperty("--sticky-top",tb.offsetHeight+"px");
+  window.addEventListener("scroll",spy,{passive:true});
+})();
+</script>
+</body>
+</html>

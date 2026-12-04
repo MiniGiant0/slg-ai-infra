@@ -291,40 +291,101 @@ class Run:
             return pv
         return None
 
+    # eval 环境分侧（《closeday 方案》执行方案第二节）：作答侧变了重跑该侧作答的题；判卷侧变了只重判存档答卷
+    ANS_KEYS = {"claude": ("claude_cli", "claude_answer"), "codex": ("codex_cli", "codex")}
+    JDG_KEYS = {"Claude": ("claude_judge",), "Codex": ("codex",)}
+
+    def env_side(self, q, prev):
+        now, old = self.state.get("eval_env") or {}, prev.get("eval_env")
+        if not old:
+            return "作答", "上次无环境记录"
+        ans = "codex" if q.get("author") == "Claude" else "claude"
+        a = [k for k in self.ANS_KEYS[ans] if now.get(k) != old.get(k)]
+        if a:
+            return "作答", "、".join(a)
+        j = [k for k in self.JDG_KEYS.get(q.get("author"), ()) if now.get(k) != old.get(k)]
+        return ("判卷", "、".join(j)) if j else None
+
+    def reports(self):
+        """已完成的 closeday 报告（早于本轮），按开跑时间升序。"""
+        if not hasattr(self, "_reports"):
+            rs = [d for f in (PRIVATE / "personal/closeday").glob("*.json") if (d := load_json(f))
+                  and d.get("complete") and d.get("started") and d["started"] < self.state["started"]]
+            self._reports = sorted(rs, key=lambda d: d["started"])
+        return self._reports
+
+    def week_start(self):
+        d = datetime.date.fromisoformat(self.state["started"][:10])
+        return (d - datetime.timedelta(days=d.weekday())).isoformat()
+
+    def week_failed(self):
+        """本周（周一起）实跑判过「不过」的题：本周内每天必跑。"""
+        ws = self.week_start()
+        return {qid for r in self.reports() if r["date"] >= ws for qid, v in (r.get("verdicts") or {}).items()
+                if v.get("verdict") == "不过" and not v.get("carried")}
+
+    def rev_carry(self, name):
+        """可沿用的反跑结果：题号 → {删除目标: 上次结果}。题指纹、依据指纹、eval 环境（该题两侧）、遍数都没变，且上次没出错。"""
+        prev = self.prev_report() or {}
+        if prev.get("n") != self.a.n:
+            return {}
+        qfp, pv, out = self.state["steps"]["snapshot"]["data"]["qfp"], prev.get("verdicts", {}), {}
+        for _, q in self.snap_questions(name):
+            qid, cur = q["id"], qfp.get(q["id"]) or {}
+            v = pv.get(qid) or {}
+            if not cur or v.get("qfp") != cur.get("q") or v.get("basis") != cur.get("basis") or self.env_side(q, prev):
+                continue
+            ok = {d: {**e, "carried": e.get("carried") or prev.get("date")} for d, e in (prev.get("reverse", {}).get(qid) or {}).items()
+                  if e.get("result") in ("挂", "未挂")}
+            if ok:
+                out[qid] = ok
+        return out
+
     def select(self, name):
-        """O4 正跑选题，结果存进 state（续跑不重选）：题号 → 理由。
-        --only 点名；--full 或 eval 环境（Claude／Codex 型号、推理强度、CLI 主次版本）与上次完成的 closeday 不同则全量；
-        否则跑草稿、没有可沿用「过」的题（新增、题或依据指纹变了、上次不过或出错），再从其余题里按配置 sample_rate 抽样。"""
+        """O4 正跑选题，结果存进 state（续跑不重选）：题号 → 理由。理由以「重判」开头的不重新作答，只拿存档答卷重判。
+        顺序：--only 点名；--full 全量；作答侧环境变了重跑；草稿、新增、指纹变、上次不过或出错必跑
+        （反跑未挂且没改的草稿除外，正跑沿用「过」）；本周判过不过的必跑；判卷侧环境变了重判；
+        其余按 sample_rate 轮转抽查，上次实跑最早的先抽。"""
         sel = self.state.setdefault("selection", {})
         if name in sel:
             return sel[name]
         qs = [q for _, q in self.snap_questions(name) if self.picked(q)]
         prev = self.prev_report() or {}
-        env_now, env_prev = self.state.get("eval_env"), prev.get("eval_env")
+        prev_v = prev.get("verdicts", {})
+        wf = self.week_failed()
+        rc = self.rev_carry(name)
         out, rest = {}, []
         for q in qs:
+            qid = q["id"]
+            side = self.env_side(q, prev)
+            pv = self.carry(qid, prev_v)
+            stuck = q.get("status") == "草稿" and pv and all(t in rc.get(qid, {}) for t in fp.reverse_of(q))
             if self.a.only:
-                out[q["id"]] = "点名"
+                out[qid] = "点名"
             elif self.a.full:
-                out[q["id"]] = "全量：--full"
-            elif env_prev != env_now:
-                out[q["id"]] = "全量：" + ("上次无环境记录" if not env_prev else "eval 环境变了（" + "、".join(k for k in env_now if env_now.get(k) != env_prev.get(k)) + "）")
-            elif q.get("status") == "草稿":
-                out[q["id"]] = "草稿"
-            elif not self.carry(q["id"], prev.get("verdicts", {})):
-                pv = prev.get("verdicts", {}).get(q["id"])
-                out[q["id"]] = "上次" + pv["verdict"] if pv and pv.get("verdict") != "过" else "新增或指纹变了"
+                out[qid] = "全量：--full"
+            elif side and side[0] == "作答":
+                out[qid] = f"作答侧环境变了（{side[1]}）"
+            elif q.get("status") == "草稿" and not stuck:
+                out[qid] = "草稿"
+            elif not pv:
+                v = prev_v.get(qid)
+                out[qid] = "上次" + v["verdict"] if v and v.get("verdict") != "过" else "新增或指纹变了"
+            elif qid in wf:
+                out[qid] = "本周判过不过"
+            elif side:
+                out[qid] = f"重判：判卷侧环境变了（{side[1]}）" if pv.get("archive") else f"判卷侧环境变了（{side[1]}，无存档答卷）"
             else:
-                rest.append(q["id"])
+                rest.append((pv.get("carried") or prev.get("date") or "", qid))
         k = math.ceil(len(rest) * float(self.cfg.get("sample_rate", 0.1))) if rest else 0
-        for qid in random.Random(self.state["started"] + name).sample(sorted(rest), k):
-            out[qid] = "抽样"
+        for _, qid in sorted(rest)[:k]:
+            out[qid] = "轮转抽查"
         sel[name] = out
         self.save()
         return out
 
     # ---------- O4 / O5 调 behavior.py ----------
-    def behavior(self, name, author, ids=None, drop=None, script="behavior.py", skills=None):
+    def behavior(self, name, author, ids=None, drop=None, script="behavior.py", skills=None, rejudge=None):
         repo, eval_rel = REPOS[name]
         cmd = [sys.executable, "-I", str(HERE / script), "--bank", str(self.snap / name / eval_rel / "题"),
                "--rules", *self.state["steps"]["snapshot"]["data"]["rules_md"], "--author", author,
@@ -334,6 +395,9 @@ class Run:
             cmd += ["--only", *ids]
         if drop:
             cmd += ["--drop", drop]
+        if rejudge:  # 只重判：题号 → 存档答卷目录
+            rf = self.dir / f"重判-{name}-{author}.json"; dump(rf, rejudge)
+            cmd += ["--rejudge", str(rf)]
         self.dirty = True
         r = subprocess.run(cmd, capture_output=True, text=True, stdin=subprocess.DEVNULL)
         self.log.write(r.stdout + r.stderr)
@@ -448,7 +512,8 @@ class Run:
                 same = cur is not None and pv.get("qfp") == cur  # 题改过（或上次没记指纹）：旧结论作废，不比较（S14）
                 verdicts[qid] = {"repo": name, "rule": rules_of(q), "targets": fp.reverse_of(q), "type": q.get("type"),
                                  "status": q.get("status"), "verdict": v, "qfp": cur, "basis": (qfp.get(qid) or {}).get("basis"),
-                                 "rate": f"{r['pass']}/{r['runs']}", "unjudged": r["unjudged"], "prev": pv.get("verdict") if same else None}
+                                 "rate": f"{r['pass']}/{r['runs']}", "unjudged": r["unjudged"], "prev": pv.get("verdict") if same else None,
+                                 "archive": str(Path(arc_root) / d["archive"].split("（")[0]) if arc_root and d.get("archive") else None}
                 cat = None
                 if v == "不过" and verdicts[qid]["prev"] == "过":
                     cat = "由过变不过"
@@ -496,12 +561,33 @@ class Run:
                         if causes:
                             cat = "归因不明"
                             rev[qid][drop]["why"] = "；".join(causes)
+                    rev[qid][drop]["cat"] = cat
                     row = self.todo_row(cat, qid, q, f"{r['pass']}/{r['runs']}（删 {drop}）", st["data"], arc_root)
                     if causes:
                         row["source"] = "；".join(causes) + "。" + row["source"]
                     elif rev[qid][drop].get("why"):
                         row["source"] = rev[qid][drop]["why"] + "。" + row["source"]
                     todo.append(row)
+        prev_todo = {(t["id"], t["rate"].split("（删 ")[-1].rstrip("）")): t for t in prev.get("todo", []) if "（删 " in t.get("rate", "")}
+        for name in REPOS:  # 沿用的反跑结果：并入，未挂的照旧进待办（标首次日期，报告去重展示）
+            for qid, drops in self.rev_carry(name).items():
+                for drop, e in drops.items():
+                    if drop in rev.get(qid, {}):
+                        continue
+                    rev.setdefault(qid, {})[drop] = e
+                    if e["result"] == "挂":
+                        continue
+                    _, q = qinfo[qid]
+                    old = prev_todo.get((qid, drop))
+                    row = dict(old) if old else {"cat": e.get("cat") or "反跑未挂", "id": qid, "rule": rules_of(q),
+                                                 "rate": f"{e['rate']}（删 {drop}）", "source": q.get("source", ""), "archive": "", "answers": []}
+                    row["since"] = old.get("since") if old and old.get("since") else e["carried"]
+                    todo.append(row)
+        last_week = [r for r in self.reports() if r["date"] < self.week_start()]
+        lw = (last_week[-1].get("verdicts") or {}) if last_week else {}
+        for t in todo:  # 到周末仍不过、本周还不过：标跨周未解决
+            if t["cat"] in ("不过", "由过变不过") and (lw.get(t["id"]) or {}).get("verdict") == "不过":
+                t["cross_week"] = True
         for key, st in steps.items():  # 机制题不过进待办（S23）
             if not key.startswith("hooks:") or st["status"] != "完成":
                 continue
@@ -808,6 +894,13 @@ class Run:
             for au in AUTHORS:
                 sel = self.select(name) if snap_ok else {}
                 ids = sorted(q["id"] for _, q in self.snap_questions(name) if q["id"] in sel and q.get("author") == au) if snap_ok else [None]
+                rj = [i for i in ids if i and sel[i].startswith("重判")]
+                if rj:
+                    pv = (self.prev_report() or {}).get("verdicts", {})
+                    ids = [i for i in ids if i not in rj]
+                    self.step(f"pos:{name}:{au}:重判", f"重判 {name} {au} 出题（{'、'.join(rj)}）",
+                              lambda n=name, a=au, m={i: pv[i]["archive"] for i in rj}: self.behavior(n, a, list(m), rejudge=m),
+                              blocked=no_snap or nas or model)
                 key, title = f"pos:{name}:{au}", f"正跑 {name} {au} 出题"
                 if not ids:
                     self.state["steps"][key] = {"title": title, "status": "完成", "reason": "无题（未选中的沿用上次成绩）", "data": {"results": {}, "fails": [], "archive": ""}}
@@ -844,10 +937,13 @@ class Run:
             tg = self.reverse_targets(name)
             self.state.setdefault("reverse_targets", {})[name] = tg
             rt = self.state["real_targets"].get(name, {})
+            rc = self.rev_carry(name)
             groups = {}
             for _, q in self.snap_questions(name):
                 if q["id"] in tg or q["id"] in rt:
                     for r in fp.reverse_of(q):
+                        if r in rc.get(q["id"], {}):  # 反跑结果沿用，不重跑
+                            continue
                         groups.setdefault((q["author"], r, q["type"] == "真跑"), []).append(q["id"])
             for (au, drop, is_real), ids in sorted(groups.items()):
                 key = f"neg:{name}:{au}:{drop}" + (":真跑" if is_real else "")
@@ -893,6 +989,25 @@ class Run:
                 out.append({**x, "step": s["title"], "group": g or s["title"]})
         return sorted(out, key=lambda x: x["t"])
 
+    @staticmethod
+    def day_point(r):
+        """一天一个点：两家 token 量；答卷成功率（实跑答卷里判「过」的份数／判了的份数，沿用的不算）。"""
+        tk = {c: sum((x.get("in") or 0) + (x.get("cr") or 0) + (x.get("cw") or 0) + (x.get("out") or 0)
+                     for x in r.get("usage") or [] if x.get("client") == c) for c in ("claude", "codex")}
+        ok = tot = 0
+        for v in (r.get("verdicts") or {}).values():
+            m = re.match(r"(\d+)/(\d+)", v.get("rate") or "")
+            if m and not v.get("carried"):
+                ok += int(m.group(1)); tot += int(m.group(2)) - (v.get("unjudged") or 0)
+        return {"date": r["date"], **tk, "has_usage": bool(r.get("usage")), "pass": ok, "judged": tot}
+
+    def trend(self, rep):
+        """今天加过去 30 天（O12 报告顶部两张趋势图）。"""
+        lo = (datetime.date.fromisoformat(rep["date"]) - datetime.timedelta(days=30)).isoformat()
+        days = {r["date"]: self.day_point(r) for r in self.reports() if r["date"] >= lo}
+        days[rep["date"]] = self.day_point(rep)
+        return [days[d] for d in sorted(days)]
+
     def report(self):
         st, steps = self.state, self.state["steps"]
         date = st["started"][:10]
@@ -912,6 +1027,7 @@ class Run:
                "coverage_q": g("coverage").get("questions", []),
                "hooks": {k.split(":")[1]: s.get("data", {}).get("results", []) for k, s in steps.items() if k.startswith("hooks:")},
                "work": g("work")}
+        rep["trend"] = self.trend(rep)
         bad = [v["title"] for v in steps.values() if v.get("status") in ("出错", "未跑")]
         rep["incomplete"] = bad
         out = self.dir if self.a.no_commit else PRIVATE / "personal/closeday"
@@ -966,169 +1082,89 @@ def st(v, extra=""):
 
 
 def render(r):
+    """O12 报告只放用户关心的三块：两张趋势图、要处理、每日错误汇总（《closeday 方案》执行方案第四节）。全部数据仍写进同名 JSON。"""
     o = ['<!doctype html>\n<html lang="zh-CN">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width,initial-scale=1">\n',
          f"<title>closeday {E(r['date'])}</title>\n<style data-theme></style>\n</head>\n<body>\n<main>\n<article>\n",
          f"<h1>closeday {E(r['date'])}</h1>\n"]
-    # 一 概况
-    o.append("<h2>概况</h2>\n")
-    o.append(f"<p>统计范围：{E(r['since'].replace('T', ' '))} ～ {E(r['until'].replace('T', ' '))}（{E(r['since_src'])}）。"
-             f"用时 {r['secs'] // 60} 分 {r['secs'] % 60} 秒" + (f"（续跑 {r['resumed']} 次，含中断间隔）" if r["resumed"] else "") + "。</p>\n")
-    o.append(f"<p>本轮 Codex 作答型号：<code>{E(r['codex_answer_model'])}</code>，结果不代表日常型号表现。每题 {r['n']} 遍，过 {need(r['n'])} 遍算过。"
-             + (f"只跑：{E('、'.join(r['only']))}。" if r["only"] else "") + ("测试模式（--no-commit）：不转生效、不提交。" if r["no_commit"] else "") + "</p>\n")
-    ev = r.get("eval_env") or {}
-    if ev:
-        f = lambda x: "／".join(str(y) for y in x if y) or "CLI 缺省"
-        o.append(f"<p>Claude 作答 <code>{E(f(ev.get('claude_answer') or []))}</code>、判卷 <code>{E(f(ev.get('claude_judge') or []))}</code>；"
-                 f"Codex <code>{E(f(ev.get('codex') or []))}</code>；CLI：Claude {E(str(ev.get('claude_cli')))}、Codex {E(str(ev.get('codex_cli')))}。</p>\n")
-    sel = r.get("selection") or {}
-    if sel:
-        cnt = {}
-        for v in sel.values():
-            for why in v.values():
-                cnt[why] = cnt.get(why, 0) + 1
-        n_car = sum(1 for v in (r.get("verdicts") or {}).values() if v.get("carried"))
-        o.append(f"<p>正跑选题：跑 {sum(cnt.values())} 题（" + "、".join(f"{E(k)} {v}" for k, v in sorted(cnt.items(), key=lambda kv: -kv[1]))
-                 + f"），沿用上次「过」{n_car} 题。</p>\n")
-    pf = r.get("preflight") or {}
     if r.get("incomplete"):
-        o.append(f"<p><strong>本轮不完整</strong>：{E('、'.join(r['incomplete']))} 出错或未跑；不算一次完成，下次起点不后移，下次运行续跑补做。</p>\n")
-    elif r.get("only"):
-        o.append("<p><strong>部分跑（--only）</strong>：不算一次完成，不覆盖当天全量日报。</p>\n")
-    o.append("<h3>预检</h3>\n" + table(["项", "结果", "说明"], [[k, st("通" if v["ok"] else "不通"), v["note"]] for k, v in pf.items()]))
-    o.append("<h3>各步</h3>\n" + table(["步骤", "状态", "原因／说明", "用时（秒）"],
-                                     [[v["title"], st(v["status"]), v.get("reason") or "", v.get("secs") if v.get("secs") is not None else ""] for v in r["steps"].values()]))
-    # 二 要处理的
-    o.append("<h2>要处理的</h2>\n")
-    if r["todo"]:
-        o.append(table(["类别", "规则", "题", "通过率", "答卷归档"],
-                       [[st(t["cat"]), "、".join(t["rule"]), t["id"], t["rate"], Raw(f"<td><code>{E(t['archive'])}</code></td>")] for t in r["todo"]]))
-        for t in r["todo"]:
-            if not t["answers"]:
+        o.append(f"<p><strong>本轮不完整</strong>：{E('、'.join(r['incomplete']))} 出错或未跑，下次运行续跑补做。</p>\n")
+    elif r.get("only") or r.get("no_commit"):
+        o.append("<p><strong>测试跑</strong>：" + (f"只跑 {E('、'.join(r['only']))}；" if r.get("only") else "") + "不算一次完成。</p>\n")
+    # 一 趋势
+    tr = r.get("trend") or []
+    o.append("<h2>趋势（今天与过去 30 天）</h2>\n<h3>token 消耗</h3>\n")
+    tu = [p for p in tr if p["has_usage"]]  # 没记 token 的日子不画，免得当成 0
+    o.append(chart_area(tu) if tu else "<p>暂无 token 记录。</p>\n")
+    o.append("<h3>答卷成功率</h3>\n<p>当天实跑答卷里判「过」的份数占比（沿用的不算）。</p>\n")
+    o.append(chart_rate(tr) if any(p["judged"] for p in tr) else "<p>暂无数据。</p>\n")
+    # 二 要处理
+    o.append("<h2>要处理</h2>\n")
+    todo = r.get("todo") or []
+    if todo:
+        def mark(t):
+            return ("（跨周未解决）" if t.get("cross_week") else "") + (f"（自 {t['since']} 起，题未改）" if t.get("since") else "")
+        o.append(table(["类别", "规则", "题", "通过率", "说明"],
+                       [[st(t["cat"]), "、".join(t["rule"]), t["id"], t["rate"], mark(t)] for t in todo]))
+        for t in todo:
+            if not t.get("answers") or t.get("since"):  # 沿用的待改题不重复展开
                 continue
-            o.append(f"<h3>{E(t['id'])}（{E(t['cat'])}）</h3>\n<p>{E(t['source'])}</p>\n")
+            o.append(f"<h3>{E(t['id'])}（{E(t['cat'])}）</h3>\n<p>{E(t['source'])}</p>\n<p>答卷归档：<code>{E(t['archive'])}</code></p>\n")
             for a in t["answers"]:
                 o.append(f"<p>第 {a['run']} 遍：{E(a['reason'])}</p>\n<pre>{E(a['answer'])}</pre>\n")
     else:
         o.append("<p>无。</p>\n")
-    if not r.get("prev_date"):
-        o.append("<p>由过变不过：无上次结果。</p>\n")
-    miss = [v["title"] for k, v in r["steps"].items() if k.startswith(("pos:", "neg:")) and v["status"] != "完成"]
-    if miss:
-        o.append(f"<p>以下行为题步骤没跑完，本节不含其结果：{E('、'.join(miss))}（原因见概况）。</p>\n")
-    # 三 转生效
-    o.append("<h2>转生效</h2>\n")
-    o.append(table(["题", "仓", "结果", "说明"], [[x["id"], x["repo"], st(x["result"]), x["why"]] for x in r["promote"]]) if r["promote"] else "<p>无。</p>\n")
-    o.append("<h2>待验证转已验证</h2>\n")
-    vr = r.get("verify") or []
-    o.append(table(["仓", "页", "规则", "结果", "说明"], [[x["repo"], x["page"], x["rule"], st(x["result"]), x["why"]] for x in vr]) if vr else "<p>无。</p>\n")
-    # 四 覆盖表
-    o.append("<h2>覆盖表</h2>\n<p>未覆盖与悬空排在最前；「只有草稿」的规则不算已覆盖。通过率为本轮行为题正跑合计，过线按单题算，单题不过另列。</p>\n")
-    o.append(table(["规则 ID", "挂几道题", "最近通过率", "变化", "不过的题"],
-                   [[x["rule"] + (f"（{x['kind']}）" if x["kind"] else ""), x["count"], x["rate"], x["change"], x.get("bad", "")] for x in r["coverage"]])
-             if r["coverage"] else "<p>覆盖表未出，见概况。</p>\n")
-    if r.get("coverage_q"):
-        o.append("<h3>逐题</h3>\n" + table(["题", "规则", "类型", "状态", "草稿天数", "本轮", "通过率"],
-                 [[x["id"], x["rule"], x["type"], x["status"], "" if x["draft_days"] is None else x["draft_days"], st(x["verdict"]), x["rate"]] for x in r["coverage_q"]]))
-    # 五 机制题
-    o.append("<h2>机制题</h2>\n")
-    rows = [[name, h["id"], h["rule"], "应拦" if h["expect_block"] else "应放"] + [st(h[c]["正跑"], "／" + h[c]["反跑"]) for c in ("claude", "codex")]
-            for name, hs in r["hooks"].items() for h in hs]
-    o.append(table(["仓", "题", "规则", "期望", "claude 正跑／反跑", "codex 正跑／反跑"], rows) if rows else "<p>无结果，见概况。</p>\n")
-    # 六 前一天的工作
-    o.append("<h2>前一天的工作</h2>\n")
-    w = r.get("work") or {}
-    for name, cs in (w.get("commits") or {}).items():
-        o.append(f"<h3>{E(name)}提交</h3>\n" + (table(["提交", "时间", "说明"], [[c["hash"], c["date"], c["subject"]] for c in cs]) if cs else "<p>无。</p>\n"))
-    o.append("<h3>修改规则表未到「已验证」的行</h3>\n")
-    if w.get("pending"):
-        for pg in w["pending"]:
-            o.append(f"<h4>{E(pg['repo'])} {E(pg['page'])}</h4>\n" + table(["规则", "改什么", "来源", "状态"], [[x["rule"], x["what"], x["source"], x["status"]] for x in pg["rows"]]))
-    else:
-        o.append("<p>无。</p>\n" if w else "<p>工作汇报未出，见概况。</p>\n")
-    # 七 Token 使用
-    o.append(render_tokens(r.get("usage") or []))
+    # 三 每日错误汇总
+    o.append("<h2>每日错误汇总</h2>\n<p>AI 的错、人的错：收集环（纠错台账）未建，暂无数据。见《错误闭环》。</p>\n")
     o.append("</article>\n</main>\n</body>\n</html>\n")
     return "".join(o)
 
 
 def fmt_n(n):
-    return f"{n / 1e6:.2f}M" if n >= 1e6 else f"{n / 1e3:.1f}K" if n >= 1e3 else str(n)
+    return f"{n / 1e6:.1f}M" if n >= 1e6 else f"{n / 1e3:.0f}K" if n >= 1e3 else str(int(n))
 
 
-def fmt_usd(t):
-    return f"${t['cost']:.2f}" + ("" if t["cost_known"] else "＋Codex 未计价")
-
-
-def render_tokens(us):
-    """O12 token 一节：总量与两家占比、按分钟面积图（底色分段为步骤组）、五格合计、按类型横条、按步骤／型号／角色明细。"""
-    o = ["<h2>Token 使用</h2>\n"]
-    if not us:
-        return o[0] + "<p>本轮没有模型调用记录（步骤都沿用了缓存，或汇总里没有 usage）。</p>\n"
-    T = tokens.total(us)
-    o.append("<p>数据取自每次调用的返回：Claude 为 CLI 的 <code>modelUsage</code>，金额是 CLI 按 API 价折算，<strong>不等于订阅额度</strong>；"
-             "Codex 为 <code>codex exec --json</code> 的 usage，不给价。触发题 Codex 那遍若开始执行即被杀，记不到 token。</p>\n")
-    by_c = {c: tokens.total([x for x in us if x["client"] == c]) for c in ("claude", "codex")}
-    o.append(f'<p style="margin:4px 0"><span style="font-size:40px;font-weight:700;color:var(--fg)">{fmt_n(T["sum"])}</span>'
-             f'　<span style="color:var(--sub)">{T["calls"]} 次调用 · {fmt_usd(T)}</span></p>\n')
-    rows = []
-    for c, col in (("claude", "var(--acc)"), ("codex", "var(--fg)")):
-        x = by_c[c]
-        if not x["calls"]:
-            continue
-        rows.append([Raw(f'<td><span style="color:{col}">●</span> {"Claude Code" if c == "claude" else "Codex"}</td>'), x["calls"],
-                     fmt_n(x["sum"]), f"{x['sum'] / max(1, T['sum']) * 100:.1f}%", fmt_usd(x) if c == "claude" else "未计价"])
-    o.append(table(["客户端", "调用", "token", "占比", "折算金额"], rows))
-    # 面积图：按分钟分桶
-    ts = [datetime.datetime.fromisoformat(x["t"]) for x in us]
-    t0, t1 = min(ts), max(ts)
-    nb = max(1, int((t1 - t0).total_seconds() // 60) + 1)
-    buck = {c: [0] * nb for c in ("claude", "codex")}
-    for x, tt in zip(us, ts):
-        buck[x["client"]][int((tt - t0).total_seconds() // 60)] += x["in"] + x["cr"] + x["cw"] + x["out"]
-    W, H, L, B = 760, 220, 48, 24
-    top = max(1, max(max(v) for v in buck.values()))
-    X = lambda i: L + (W - L - 8) * (i / max(1, nb - 1))
+def _axes(tr, W, H, L, B, top, fmt):
+    nb = len(tr)
+    X = lambda i: L + (W - L - 12) * (i / max(1, nb - 1)) if nb > 1 else L + (W - L - 12) / 2
     Y = lambda v: H - B - (H - B - 12) * v / top
-    svg = [f'<svg viewBox="0 0 {W} {H}" style="width:100%;max-width:{W}px;height:auto;display:block" role="img" aria-label="按分钟 token">']
-    groups = {}
-    for x, tt in zip(us, ts):
-        g = groups.setdefault(x["group"], [tt, tt]); g[0] = min(g[0], tt); g[1] = max(g[1], tt)
-    for k, (g, (a, b)) in enumerate(sorted(groups.items(), key=lambda kv: kv[1][0])):
-        i0, i1 = (a - t0).total_seconds() / 60, (b - t0).total_seconds() / 60 + 1
-        x0, x1 = X(min(i0, nb - 1)), X(min(i1, nb - 1))
-        svg.append(f'<rect x="{x0:.1f}" y="12" width="{max(2, x1 - x0):.1f}" height="{H - B - 12}" fill="var(--panel2)" opacity="{0.9 if k % 2 else 0.45}"/>'
-                   f'<text x="{x0 + 3:.1f}" y="{22 + (k % 3) * 11}" fill="var(--sub)" font-size="10">{E(g)}</text>')
+    g = [f'<svg viewBox="0 0 {W} {H}" style="width:100%;max-width:{W}px;height:auto;display:block" role="img">']
     for v in (0, top / 2, top):
-        svg.append(f'<line x1="{L}" x2="{W - 8}" y1="{Y(v):.1f}" y2="{Y(v):.1f}" stroke="var(--line)" stroke-width="1"/>'
-                   f'<text x="{L - 6}" y="{Y(v) + 4:.1f}" fill="var(--sub)" font-size="10" text-anchor="end">{fmt_n(int(v))}</text>')
-    for c, col in (("claude", "var(--acc)"), ("codex", "var(--fg)")):
-        pts = " ".join(f"{X(i):.1f},{Y(v):.1f}" for i, v in enumerate(buck[c]))
-        svg.append(f'<polygon points="{X(0):.1f},{Y(0):.1f} {pts} {X(nb - 1):.1f},{Y(0):.1f}" fill="{col}" fill-opacity="0.15"/>'
-                   f'<polyline points="{pts}" fill="none" stroke="{col}" stroke-width="2"/>')
+        g.append(f'<line x1="{L}" x2="{W - 12}" y1="{Y(v):.1f}" y2="{Y(v):.1f}" stroke="var(--line)" stroke-width="1"/>'
+                 f'<text x="{L - 6}" y="{Y(v) + 4:.1f}" fill="var(--sub)" font-size="11" text-anchor="end">{fmt(v)}</text>')
     for i in sorted({0, nb // 2, nb - 1}):
-        svg.append(f'<text x="{X(i):.1f}" y="{H - 6}" fill="var(--sub)" font-size="10" text-anchor="middle">{(t0 + datetime.timedelta(minutes=i)).strftime("%H:%M")}</text>')
-    svg.append("</svg>")
-    o.append("<h3>按分钟</h3>\n<p>线：<span style=\"color:var(--acc)\">Claude</span>、Codex；底色分段为步骤组（正跑、反跑、触发题、真跑题、预检）。</p>\n" + "".join(svg) + "\n")
-    # 五格合计
-    cells = [("处理总量", T["sum"]), ("缓存读", T["cr"]), ("未缓存输入", T["in"]), ("缓存写", T["cw"]), ("输出", T["out"])]
-    o.append("<h3>合计</h3>\n" + table([c for c, _ in cells] + ["折算金额"], [[fmt_n(v) for _, v in cells] + [fmt_usd(T)]]))
-    # 按类型横条
-    seg = [("未缓存输入", T["in"], "var(--sub)"), ("缓存读", T["cr"], "var(--link)"), ("缓存写", T["cw"], "var(--next)"), ("输出", T["out"], "var(--acc)")]
-    bar = "".join(f'<span title="{n} {fmt_n(v)}" style="display:inline-block;height:12px;width:{v / max(1, T["sum"]) * 100:.3f}%;background:{c}"></span>' for n, v, c in seg)
-    leg = "　".join(f'<span style="color:{c}">■</span> {n} {fmt_n(v)}' for n, v, c in seg)
-    o.append(f'<h3>按类型</h3>\n<div style="display:flex;width:100%;border:1px solid var(--line);border-radius:6px;overflow:hidden">{bar}</div>\n<p>{leg}</p>\n')
-    # 明细：按步骤／型号／角色
-    o.append("<h3>明细</h3>\n<div class=\"subtabs\"><button type=\"button\" data-for=\"tk-step\" class=\"on\">按步骤</button>"
-             "<button type=\"button\" data-for=\"tk-model\">按型号</button><button type=\"button\" data-for=\"tk-role\">按角色</button></div>\n")
-    for pid, key in (("tk-step", "step"), ("tk-model", "model"), ("tk-role", "role")):
-        g = {}
-        for x in us:
-            g.setdefault(x[key], []).append(x)
-        rows = sorted(((k, tokens.total(v)) for k, v in g.items()), key=lambda kv: -(kv[1]["cost"] if kv[1]["cost_known"] or kv[1]["cost"] else 0) - kv[1]["sum"] / 1e9)
-        o.append(f'<div class="subtab" id="{pid}">' + table(["#", {"step": "步骤", "model": "型号", "role": "角色"}[key], "调用", "Claude 折算金额", "token 占比", "token", "缓存写", "输出"],
-                 [[i + 1, k, v["calls"], f"${v['cost']:.2f}" if v["cost"] or v["cost_known"] else "—", f"{v['sum'] / max(1, T['sum']) * 100:.1f}%",
-                   fmt_n(v["sum"]), fmt_n(v["cw"]), fmt_n(v["out"])] for i, (k, v) in enumerate(rows)]) + "</div>\n")
-    return "".join(o)
+        g.append(f'<text x="{X(i):.1f}" y="{H - 6}" fill="var(--sub)" font-size="11" text-anchor="middle">{E(tr[i]["date"][5:])}</text>')
+    return g, X, Y
+
+
+def chart_area(tr):
+    """按天的 token 面积图：Codex 在下、Claude 叠在上。"""
+    W, H, L, B = 760, 220, 52, 24
+    top = max(1, max(p["claude"] + p["codex"] for p in tr))
+    g, X, Y = _axes(tr, W, H, L, B, top, fmt_n)
+    for key, col, base in (("codex", "var(--link)", lambda p: 0), ("claude", "var(--acc)", lambda p: p["codex"])):
+        up = [(X(i), Y(base(p) + p[key])) for i, p in enumerate(tr)]
+        dn = [(X(i), Y(base(p))) for i, p in enumerate(tr)][::-1]
+        pts = " ".join(f"{x:.1f},{y:.1f}" for x, y in up + dn)
+        g.append(f'<polygon points="{pts}" fill="{col}" fill-opacity="0.35" stroke="{col}" stroke-width="1.5"/>')
+        for x, y in up:
+            g.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="2.5" fill="{col}"/>')
+    g.append("</svg>")
+    last = tr[-1]
+    return ("".join(g) + f'\n<p><span style="color:var(--acc)">■</span> Claude　<span style="color:var(--link)">■</span> Codex　'
+            f'今天：Claude {fmt_n(last["claude"])}、Codex {fmt_n(last["codex"])}</p>\n')
+
+
+def chart_rate(tr):
+    W, H, L, B = 760, 200, 52, 24
+    g, X, Y = _axes(tr, W, H, L, B, 100, lambda v: f"{v:.0f}%")
+    pts = [(X(i), Y(p["pass"] / p["judged"] * 100)) for i, p in enumerate(tr) if p["judged"]]
+    g.append(f'<polyline points="{" ".join(f"{x:.1f},{y:.1f}" for x, y in pts)}" fill="none" stroke="var(--done)" stroke-width="2"/>')
+    for x, y in pts:
+        g.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="3" fill="var(--done)"/>')
+    g.append("</svg>")
+    last = tr[-1]
+    rate = f"{last['pass'] / last['judged'] * 100:.0f}%（{last['pass']}/{last['judged']}）" if last["judged"] else "今天无实跑"
+    return "".join(g) + f"\n<p>今天：{rate}</p>\n"
 
 
 def main():

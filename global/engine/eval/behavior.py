@@ -69,6 +69,20 @@ def rules_text(files, drop):
     return t
 
 
+# Claude 作答的固定工作目录：系统提示环境段含 cwd，每次换目录会让其后的规则段整段重写缓存。
+# 放系统临时目录下，上级无 CLAUDE.md；保持为空，作答只列「动作：」不落盘。
+CLAUDE_CWD = Path(tempfile.gettempdir()) / "sai-eval-claude-cwd"
+
+
+def claude_rules_file(rules):
+    import hashlib
+    d = Path(tempfile.gettempdir()) / "sai-eval-rules"; d.mkdir(exist_ok=True)
+    f = d / (hashlib.sha256(rules.encode("utf-8")).hexdigest()[:16] + ".md")
+    if not f.exists():
+        f.write_text(rules, encoding="utf-8")
+    return f
+
+
 def answer(model, rules, prompt, work: Path, tag, codex_model=None, judge=False):
     try:
         return _answer(model, rules, prompt, work, tag, codex_model, judge)
@@ -94,10 +108,10 @@ def _answer(model, rules, prompt, work: Path, tag, codex_model=None, judge=False
            *tokens.claude_args(CFG, "judge" if judge else "answer")]
     if judge:  # 判卷只读文字：不带 Claude Code 系统提示、工具和 MCP，冷启动只写约 1k token 缓存
         cmd += ["--system-prompt", JUDGE_SYS, "--strict-mcp-config", "--tools", ""]
-    else:
-        rf = d / "rules.md"; rf.write_text(rules, encoding="utf-8")
+    else:  # 作答：固定空目录作 cwd、规则按内容存固定文件，系统提示前缀逐次一致，缓存可读（《closeday 方案》执行方案 A）
+        rf = claude_rules_file(rules)
         cmd += ["--append-system-prompt-file", str(rf)]
-    r = run(cmd, cwd=d)
+    r = run(cmd, cwd=d if judge else CLAUDE_CWD)
     try:
         res = json.loads(r.stdout)
     except ValueError:
@@ -135,6 +149,7 @@ def main():
     ap.add_argument("-n", type=int, default=3)
     ap.add_argument("--drop", help="反跑：删掉的规则 ID")
     ap.add_argument("--workers", type=int, default=4)
+    ap.add_argument("--rejudge", help="只重判：JSON 文件，题号 → 存档答卷目录（判卷侧环境变了用，不重新作答）")
     ap.add_argument("--skills", default=str(Path(__file__).resolve().parents[2] / "skills"), help="技能目录，题里 input.skill 从这里取 SKILL.md")
     ap.add_argument("--private", default=os.environ.get("SAI_PRIVATE", str(Path(__file__).resolve().parents[3].parent / "SAI-private")))
     a = ap.parse_args()
@@ -163,6 +178,7 @@ def main():
     ans_m = "codex" if a.author == "Claude" else "claude"
     jdg_m = a.author.lower()
     rules = rules_text(a.rules, a.drop)
+    rejudge = json.loads(Path(a.rejudge).read_text(encoding="utf-8")) if a.rejudge else {}
     stamp = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
     run_arc = unique_dir(arc, f"behavior-{stamp}")
     stamp = run_arc.name[len("behavior-"):]  # 撞名避让后的时间戳，结果文件名随之不重
@@ -172,7 +188,13 @@ def main():
             q, k = job
             s = q["input"].get("skill")
             sk = f"已加载的技能 {s}（SKILL.md 全文）：\n{skills[s]}\n\n" if s else ""
-            ans = answer(ans_m, rules, PRE + sk + (f"上下文：{q['input']['context']}\n\n" if q['input'].get('context') else "") + f"用户：{q['input']['user']}", work, f"{q['id']}-a{k}", CODEX_ANSWER_MODEL)
+            if rejudge:  # 只重判：取存档答卷
+                try:
+                    ans = json.loads((Path(rejudge[q["id"]]) / f"{q['id']}-{k}.json").read_text(encoding="utf-8"))["answer"]
+                except (OSError, ValueError, KeyError) as e:
+                    ans = f"[无输出] 存档答卷取不到：{e}"
+            else:
+                ans = answer(ans_m, rules, PRE + sk + (f"上下文：{q['input']['context']}\n\n" if q['input'].get('context') else "") + f"用户：{q['input']['user']}", work, f"{q['id']}-a{k}", CODEX_ANSWER_MODEL)
             if ans.startswith("[无输出]"):  # 作答失败不判分，记为未判，不算不过
                 ok, why, raw = None, "作答方无输出：" + ans, ""
             else:
@@ -183,8 +205,11 @@ def main():
                 ARC_ERR.append(f"{q['id']}-{k}: {e}")
             return q["id"], k, ok, why, ans
         jobs = [(q, k) for q in qs for k in range(1, a.n + 1)]
+        CLAUDE_CWD.mkdir(exist_ok=True)
+        # Claude 作答：先串行跑第一份正式答卷写缓存（计入 n 遍），再并发，其余读缓存
+        head = [one(jobs[0])] if ans_m == "claude" and jobs and not rejudge else []
         with cf.ThreadPoolExecutor(a.workers) as ex:
-            done = list(ex.map(one, jobs))
+            done = head + list(ex.map(one, jobs[len(head):]))
     res, fails = {}, []
     for qid, k, ok, why, ans in done:
         r = res.setdefault(qid, {"pass": 0, "runs": 0, "unjudged": 0})
@@ -198,7 +223,7 @@ def main():
         return (mm or "claude -p 本机缺省") + (f"（{e}）" if e else "")
     injected = rules + "".join(f"\n\n[技能 {s}]\n{skills[s]}" for s in sorted(skills))
     summary = {"run": stamp, "kind": "行为组", "author": a.author, "answerer": ans_m, "judge": jdg_m, "drop": a.drop,
-               "answer_model": model_of(ans_m, "answer"), "judge_model": model_of(jdg_m, "judge"), "usage": tokens.LOG,
+               "answer_model": model_of(ans_m, "answer"), "rejudge": bool(rejudge), "judge_model": model_of(jdg_m, "judge"), "usage": tokens.LOG,
                "ctx": fp.ctx(qs, injected, private=Path(a.private)),
                "rules": [Path(r).name for r in a.rules], "skills": sorted(skills), "n": a.n, "archive": f"{run_arc.name}（归档目录下）", "results": res, "fails": fails, "archive_errors": ARC_ERR}
     out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
