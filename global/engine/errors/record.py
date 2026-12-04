@@ -272,7 +272,7 @@ def cmd_step(a):
         _, m = measures.find(it["countermeasure"])
         if a.mechanism:
             measures.cmd_set(argparse.Namespace(id=m["id"], mechanism=a.mechanism, gate=None, question=None,
-                                                checklist=None, status=None, confirm=False, rule=None))
+                                                checklist=None, status=None, confirm=False, rule=None, drop=None))
         elif m["mechanism"] == "待定":
             raise SystemExit(f"定机制要写 --mechanism，取 {MECHS}（{m['id']} 还没定机制）")
         it["step"] = "执行"

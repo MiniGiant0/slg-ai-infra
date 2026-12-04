@@ -116,6 +116,9 @@ def cmd_set(a):
         for k, v in (("gates", a.gate), ("questions", a.question), ("checklists", a.checklist)):
             for x in v or []:
                 if x not in m["artifacts"][k]: m["artifacts"][k].append(x)
+        for x in a.drop or []:  # 执行件只记当前有效的：失效或写错的移除
+            for k in m["artifacts"]:
+                if x in m["artifacts"][k]: m["artifacts"][k].remove(x)
         if a.status: m["status"] = a.status
         if a.rule: m["rules"] = a.rule  # 关联规则只存 ID；规则合并、改号或写错时整组替换
         if a.confirm or a.mechanism or a.status: m["confirmed_at"] = today()
@@ -158,6 +161,7 @@ def main():
     st.add_argument("--gate", action="append"); st.add_argument("--question", action="append"); st.add_argument("--checklist", action="append")
     st.add_argument("--status", choices=STATUSES); st.add_argument("--confirm", action="store_true")
     st.add_argument("--rule", action="append", help="整组替换关联规则")
+    st.add_argument("--drop", action="append", help="移除一条执行件（原文）")
     rt = sp.add_parser("retire"); rt.add_argument("id"); rt.add_argument("--note", required=True); rt.add_argument("--replaced-by"); rt.add_argument("--approval")
     sp.add_parser("list")
     a = p.parse_args()

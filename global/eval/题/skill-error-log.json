@@ -76,13 +76,18 @@
     "date": "2026-12-04",
     "change": "复核未改",
     "why": "record.py 暂停类别补「改规则批准」、measures.py set 可改关联规则；题考的触发行为不变"
+   },
+   {
+    "date": "2026-12-04",
+    "change": "复核未改",
+    "why": "measures.py set 加 --drop（移除失效执行件）；题考的触发行为不变"
    }
   ],
   "basis": {
    "rule": {},
    "deps": {},
    "skill": {
-    "error-log": "d11e5c34f8a8"
+    "error-log": "c8330c7bdaf8"
    },
    "hook": {}
   }
