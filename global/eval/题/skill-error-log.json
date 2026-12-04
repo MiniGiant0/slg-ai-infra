@@ -31,13 +31,18 @@
     "date": "2026-12-04",
     "change": "复核未改",
     "why": "record.py 来源名「验证不过」改称「closeday 反馈的错」；题考的「不自行调用」不变"
+   },
+   {
+    "date": "2026-12-04",
+    "change": "复核未改",
+    "why": "record.py 加 merge（同一件事合并）；题考的「不自行调用」不变"
    }
   ],
   "basis": {
    "rule": {},
    "deps": {},
    "skill": {
-    "error-log": "1f9b70db79a0"
+    "error-log": "a18a619f3fab"
    },
    "hook": {}
   }

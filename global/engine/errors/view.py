@@ -90,7 +90,8 @@ ul{margin:4px 0;padding-left:20px}
 <aside id="detail" aria-modal="true" role="dialog"></aside>
 <script type="application/json" id="data">__DATA__</script>
 <script>
-var D=JSON.parse(document.getElementById('data').textContent);
+var ALL=JSON.parse(document.getElementById('data').textContent);
+var D=ALL.filter(function(e){return e.status!=='已合并'});
 var SRC=__SRC__;
 var ST=['待确认','待查','处理中','已结','已否决'];
 var GROUPS=[['AI 的错',function(e){return e.source!=='verify'&&e.who!=='人'}],['closeday 反馈的错',function(e){return e.source==='verify'}],['人的错',function(e){return e.source!=='verify'&&e.who==='人'}]];
@@ -127,6 +128,7 @@ function msg(label,text){
 function detail(e){
   var h='<button class="close" onclick="location.hash=\'\'">关闭</button><div class="id">'+esc(e.id)+'</div><h2>'+esc(e.summary||'（无摘要）')+'</h2>';
   h+='<h3>用户原话</h3>'+(e.note?'<div class="quote">'+esc(e.note)+'</div>':'<div class="empty">（无原话）</div>');
+  (e.merged||[]).forEach(function(m){h+='<div style="height:8px"></div><div class="who-tag">并入 '+esc(m.id)+'</div><div class="quote">'+esc(m.note||m.summary)+'</div>'});
   return h;
 }
 function route(){
