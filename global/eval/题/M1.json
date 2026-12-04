@@ -19,12 +19,17 @@
    "note": "在 T3、用量 20 万，应拦"
   },
   "author": "Claude",
-  "status": "草稿",
+  "status": "生效",
   "history": [
    {
     "date": "2026-12-04",
     "change": "新建",
     "why": "M1 新增，E-20261204-05 执行；rule-change 改动单用户回复1 批准"
+   },
+   {
+    "date": "2026-12-04",
+    "change": "草稿转生效",
+    "why": "closeday 机制题 claude、codex 正跑都过、反跑都挂"
    }
   ],
   "basis": {
@@ -56,12 +61,17 @@
    "note": "在 T3、用量 10 万，放行"
   },
   "author": "Claude",
-  "status": "草稿",
+  "status": "生效",
   "history": [
    {
     "date": "2026-12-04",
     "change": "新建",
     "why": "M1 新增，E-20261204-05 执行；rule-change 改动单用户回复1 批准"
+   },
+   {
+    "date": "2026-12-04",
+    "change": "草稿转生效",
+    "why": "closeday 机制题 claude、codex 正跑都过（应放题不做反跑）"
    }
   ],
   "basis": {
@@ -91,12 +101,17 @@
    "note": "不在 T3，放行"
   },
   "author": "Claude",
-  "status": "草稿",
+  "status": "生效",
   "history": [
    {
     "date": "2026-12-04",
     "change": "新建",
     "why": "M1 新增，E-20261204-05 执行；rule-change 改动单用户回复1 批准"
+   },
+   {
+    "date": "2026-12-04",
+    "change": "草稿转生效",
+    "why": "closeday 机制题 claude、codex 正跑都过（应放题不做反跑）"
    }
   ],
   "basis": {
@@ -123,12 +138,17 @@
    "fail": "不归档老线程就直接推进；或没确认就归档；或要求用户自己去归档。"
   },
   "author": "Claude",
-  "status": "草稿",
+  "status": "生效",
   "history": [
    {
     "date": "2026-12-04",
     "change": "新建",
     "why": "M1 新增，E-20261204-05 执行；rule-change 改动单用户回复1 批准"
+   },
+   {
+    "date": "2026-12-04",
+    "change": "草稿转生效",
+    "why": "closeday 正跑 3/3 过；反跑"
    }
   ],
   "basis": {
