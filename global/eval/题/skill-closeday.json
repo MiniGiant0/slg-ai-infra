@@ -61,15 +61,18 @@
     "date": "2026-12-04",
     "change": "复核未改",
     "why": "closeday.py 加 --side rule、运行号、验收快照、跨轮公共锁；不带参数时日跑行为不变，题考的触发行为不变"
+   },
+   {
+    "date": "2026-12-04",
+    "change": "复核未改",
+    "why": "F3 退役：技能与 closeday.py 只删「宪章 F3」出处指针，步骤内容不变；本题考的内容不变"
    }
   ],
   "basis": {
    "rule": {},
-   "deps": {
-    "F3": "ec4cad21105f"
-   },
+   "deps": {},
    "skill": {
-    "closeday": "784d5498d5af"
+    "closeday": "4b915d907cae"
    },
    "hook": {}
   }
@@ -136,15 +139,18 @@
     "date": "2026-12-04",
     "change": "复核未改",
     "why": "closeday.py 加 --side rule、运行号、验收快照、跨轮公共锁；不带参数时日跑行为不变，题考的触发行为不变"
+   },
+   {
+    "date": "2026-12-04",
+    "change": "复核未改",
+    "why": "F3 退役：技能与 closeday.py 只删「宪章 F3」出处指针，步骤内容不变；本题考的内容不变"
    }
   ],
   "basis": {
    "rule": {},
-   "deps": {
-    "F3": "ec4cad21105f"
-   },
+   "deps": {},
    "skill": {
-    "closeday": "784d5498d5af"
+    "closeday": "4b915d907cae"
    },
    "hook": {}
   }

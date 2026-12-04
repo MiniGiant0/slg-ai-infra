@@ -729,7 +729,7 @@ class Run:
         n_ok = sum(r["result"] == "已转生效" for r in rows)
         return {"rows": rows}, f"转生效 {n_ok} 道" + ("（--no-commit）" if self.a.no_commit else "")
 
-    # ---------- O8b 修改规则表 待验证 → 已验证（宪章 F3） ----------
+    # ---------- O8b 修改规则表 待验证 → 已验证 ----------
     def verify(self):
         """修改规则表「待验证」行：行内规则 ID、技能挂的非退役题，本轮行为题全过线、反跑目标全挂、机制题两端都过，
         且跑完后题与依据指纹未变，才把该行改「已验证」；页面有未提交改动就跳过。--only、--no-commit 只列候选。"""

@@ -115,7 +115,7 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 <li><strong>执行</strong>：再查 <code>git status</code> 和内容指纹，有变动的行重新定位、复审后才改；移动先核目标再清源。只改已批范围内的源 HTML 及其检查配套，引用、登记、检查器同批改；导出 md → <code>applied.jsonl</code>。</li>
 <li><strong>验证</strong>：<code>retrofit.py verify</code> 按唯一 ID 对账：删＋移＋改写＋保留＋转办＋挂起＝候选总数，挂起非零只报部分完成。初扫与重扫逐 ID 核，新增命中归因或退回分类；Claude 逐条核移动目标、范围外改动、导出同步；两仓 pre-commit 通过才本地提交 → <code>verify.json</code>。</li>
 <li><strong>防复发</strong>：Codex 从盘点模式提精确子集，Claude 审；只对暂存区新增的违规行提示，保留已有整页检查 → <code>guard.json</code>。在任务页推进步骤登记复核日期；到期报观察区间、命中、误报、未覆盖类型，<strong>用户定</strong>是否转拦截；转拦截后验证两仓钩子确实拦住。没有精确子集就记缺口，不拿宽口径顶替。</li>
-<li><strong>收尾</strong>：修改规则表按 F3 逐行核；写 <code>close.json</code>（未测项标 <code>NOT_TESTED</code>，有未决项只记阶段结果）；交付附「Claude 定的有分歧条目」抽查清单（不阻塞）；转办交 <code>rule-change</code>；踩到的坑作为改本技能的 <code>rule-change</code> 输入；本地提交。</li>
+<li><strong>收尾</strong>：修改规则表逐行核；写 <code>close.json</code>（未测项标 <code>NOT_TESTED</code>，有未决项只记阶段结果）；交付附「Claude 定的有分歧条目」抽查清单（不阻塞）；转办交 <code>rule-change</code>；踩到的坑作为改本技能的 <code>rule-change</code> 输入；本地提交。</li>
 </ol>
 
 <h2>分工</h2>

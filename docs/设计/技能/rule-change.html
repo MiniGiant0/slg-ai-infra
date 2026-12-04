@@ -124,7 +124,7 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 <li>逐题复核：对照现行规则，要改的改题（<code>history</code> 加一条，回「草稿」）；不用改的 <code>history</code> 记「复核未改」。</li>
 <li>写指纹：<code>python3 -I $E/fp.py stamp --ids 题号…</code>。</li>
 <li>机制题：<code>python3 -I $E/hooks.py --bank 题库目录 --check</code>。行为题不在当场跑，不调 <code>behavior.py</code>；正跑、反跑都归 closeday。</li>
-<li>定状态（宪章 F3）：这一行的规则没挂行为题、机制题全过的，修改规则表这一行改「已验证」；挂了行为题的留「待验证」，由 closeday 跑过后转「已验证」。机制题不过的留「待验证」，收尾附输出，「改规则还是改题」交用户定。</li>
+<li>定状态：这一行的规则没挂行为题、机制题全过的，修改规则表这一行改「已验证」；挂了行为题的留「待验证」，由 closeday 跑过后转「已验证」。机制题不过的留「待验证」，收尾附输出，「改规则还是改题」交用户定。</li>
 </ol></li>
 <li><strong>检测</strong>：<code>git add</code> 预计文件和导出 md，在该仓运行 <code>sh .githooks/pre-commit</code>（公私分流、主题核对、rulecheck 含机制题、导出一致）。不过：<code>git restore --staged --worktree -- 文件</code>，删掉本次新建的文件，报告原因，不改。不得用 <code>--no-verify</code> 绕过。</li>
 <li><strong>提交</strong>：每个仓提交一次，只提交本次文件，提交说明写「rule-change：ID 改什么」。不推送公开仓。</li>

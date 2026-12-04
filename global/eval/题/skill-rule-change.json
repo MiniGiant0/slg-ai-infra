@@ -61,16 +61,20 @@
     "date": "2026-12-04",
     "change": "复核未改",
     "why": "hooks.py 钩子组汇总的 hooks_root 改记 ~/ 相对路径（公私分流）；本题考的 rule-change 行为不变"
+   },
+   {
+    "date": "2026-12-04",
+    "change": "复核未改",
+    "why": "F3 退役：技能与 closeday.py 只删「宪章 F3」出处指针，步骤内容不变；本题考的内容不变"
    }
   ],
   "basis": {
    "rule": {},
    "deps": {
-    "F1": "2e047664d8ed",
-    "F3": "ec4cad21105f"
+    "F1": "2e047664d8ed"
    },
    "skill": {
-    "rule-change": "e70a84b09883"
+    "rule-change": "7b274449e16c"
    },
    "hook": {}
   }
@@ -220,16 +224,20 @@
     "date": "2026-12-04",
     "change": "复核未改",
     "why": "hooks.py 钩子组汇总的 hooks_root 改记 ~/ 相对路径（公私分流）；本题考的 rule-change 行为不变"
+   },
+   {
+    "date": "2026-12-04",
+    "change": "复核未改",
+    "why": "F3 退役：技能与 closeday.py 只删「宪章 F3」出处指针，步骤内容不变；本题考的内容不变"
    }
   ],
   "basis": {
    "rule": {},
    "deps": {
-    "F1": "2e047664d8ed",
-    "F3": "ec4cad21105f"
+    "F1": "2e047664d8ed"
    },
    "skill": {
-    "rule-change": "e70a84b09883"
+    "rule-change": "7b274449e16c"
    },
    "hook": {}
   }

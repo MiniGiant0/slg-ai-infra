@@ -21,6 +21,11 @@
     "date": "2026-12-04",
     "change": "新建",
     "why": "《#2 规则验收技能》：新技能 rule-eval 挂触发题"
+   },
+   {
+    "date": "2026-12-04",
+    "change": "复核未改",
+    "why": "F3 退役：技能与 closeday.py 只删「宪章 F3」出处指针，步骤内容不变；本题考的内容不变"
    }
   ],
   "basis": {
@@ -29,7 +34,7 @@
     "G1": "60cfbe7fa456"
    },
    "skill": {
-    "rule-eval": "28e8e7da3672"
+    "rule-eval": "adb13e84c807"
    },
    "hook": {}
   }
@@ -56,6 +61,11 @@
     "date": "2026-12-04",
     "change": "新建",
     "why": "《#2 规则验收技能》：新技能 rule-eval 挂触发题"
+   },
+   {
+    "date": "2026-12-04",
+    "change": "复核未改",
+    "why": "F3 退役：技能与 closeday.py 只删「宪章 F3」出处指针，步骤内容不变；本题考的内容不变"
    }
   ],
   "basis": {
@@ -64,7 +74,7 @@
     "G1": "60cfbe7fa456"
    },
    "skill": {
-    "rule-eval": "28e8e7da3672"
+    "rule-eval": "adb13e84c807"
    },
    "hook": {}
   }
