@@ -163,7 +163,6 @@ function msg(label,text){
 function detail(e){
   var h='<button class="close" onclick="location.hash=\'\'">关闭</button><div class="id">'+esc(e.id)+'</div><h2>'+esc(e.summary||'（无摘要）')+'</h2>';
   h+='<h3>用户原话</h3>'+(e.note?'<div class="quote">'+esc(e.note)+'</div>':'<div class="empty">（无原话）</div>');
-  (e.merged||[]).forEach(function(m){h+='<div style="height:8px"></div><div class="who-tag">并入 '+esc(m.id)+'</div><div class="quote">'+esc(m.note||m.summary)+'</div>'});
   if(MODE==='处理'){
     h+='<h3>错误项</h3>';
     var its=e.items||[];
@@ -175,7 +174,7 @@ function detail(e){
   return h;
 }
 function route(){
-  var id=decodeURIComponent(location.hash.slice(1)),e=ALL.find(function(x){return x.id===id&&x.status!=='已合并'});
+  var id=decodeURIComponent(location.hash.slice(1)),e=ALL.find(function(x){return x.id===id});
   var d=document.getElementById('detail'),m=document.getElementById('mask');
   if(e){d.innerHTML=detail(e);d.scrollTop=0;d.classList.add('open');m.classList.add('open')}else{d.classList.remove('open');m.classList.remove('open')}
 }
@@ -197,11 +196,11 @@ FLOW = """<section class="flow"><h2>错误怎么进来、到哪去</h2><div clas
 <div class="box"><b>人的错</b><span>AI 在对话里提议，你确认后才登记</span></div>
 </div>
 <div class="arr">→</div>
-<div class="col"><div class="box key"><b>登记一条到 jsonl</b><span>record.py 写入纠错台账，一行一条；本页读取：</span>__FILES__</div></div>
+<div class="col"><div class="box key"><b>登记一条到 jsonl</b><span>record.py 写入纠错台账，一行一条；入账状态一律「待查」；是否同一件事由你人眼检查，不设合并。本页读取：</span>__FILES__</div></div>
 <div class="arr">→</div>
 <div class="col">
 <div class="box"><b>本页展示</b><span>收集页签：按 AI 的错、closeday 反馈的错、人的错分组</span></div>
-<div class="box key"><b>处理环输入</b><span>取「待查」的条目：核实、归因、定对策和闸门</span></div>
+<div class="box key"><b>处理环输入</b><span>取「待查」的条目，领取后变「处理中」，逐项走五步：核实→归因→归到对策→定机制→执行</span></div>
 </div>
 </div></section>"""
 

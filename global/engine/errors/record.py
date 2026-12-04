@@ -13,7 +13,6 @@
       --transcript 转录.jsonl --reply-uuid UUID [--client claude] [--model M]
   record.py add --source human --signal 推翻 --quote 会话:UUID ... --confirm "用户确认原话"
   record.py add --source verify --question Q-1 --question-ver 指纹 --run 运行号 --rate 1.0→0.6 --archive 路径
-  record.py merge E-2 --into E-1 [--summary 合并后摘要]   # 同一件事合并，被并条不删、编号不复用
   record.py check      # 按来源核对必填证据（自检 K4）
   record.py list [--status 待查]
 """
@@ -27,7 +26,7 @@ TZ = timezone(timedelta(hours=8))
 
 SOURCES = {"ai-user": "AI 的错，用户指出", "human": "人的错", "verify": "closeday 反馈的错"}
 INIT_STATUS = {"ai-user": "待查", "human": "待查", "verify": "待查"}  # 人的错在对话里经用户确认后才写入
-STATUSES = {"待查", "处理中", "已结束", "待测", "已合并"}
+STATUSES = {"待查", "处理中", "已结束", "待测"}  # 不设合并：是否同一件事由用户人眼检查
 WHO = {"AI", "人", "待定"}
 DEFAULT_WHO = {"ai-user": "AI", "human": "人", "verify": "待定"}
 COMMON_REQ = ["at", "client", "session", "cwd", "rules_ver"]
@@ -159,29 +158,6 @@ def cmd_add(a):
     print(f"展示页已更新 {render()}")
 
 
-def cmd_merge(a):
-    """同一件事的多条合并：被并条标「已合并」并指向主条（编号不复用），原话并入主条 merged。"""
-    rows = load_all()
-    by = {e["id"]: (f, n, e) for f, n, e in rows}
-    if a.into not in by or any(x not in by for x in a.ids):
-        raise SystemExit(f"合并失败：编号不存在 {[x for x in [a.into, *a.ids] if x not in by]}")
-    main = by[a.into][2]
-    for x in a.ids:
-        e = by[x][2]
-        e["status"], e["merged_into"] = "已合并", a.into
-        main.setdefault("merged", []).append({"id": x, "note": e.get("note", ""), "summary": e.get("summary", "")})
-    if a.summary:
-        main["summary"] = a.summary
-    files = {}
-    for f, n, e in rows:
-        files.setdefault(f, []).append(e)
-    for f, es in files.items():
-        f.write_text("".join(json.dumps(e, ensure_ascii=False) + "\n" for e in es), encoding="utf-8")
-    print(f"已合并 {', '.join(a.ids)} → {a.into}")
-    sys.path.insert(0, str(Path(__file__).resolve().parent)); from view import render
-    print(f"展示页已更新 {render()}")
-
-
 def cmd_check(a):
     bad_n = 0
     seen = {}
@@ -219,12 +195,10 @@ def main():
     ad.add_argument("--question"); ad.add_argument("--question-ver"); ad.add_argument("--run")
     ad.add_argument("--rate"); ad.add_argument("--archive")
     ad.add_argument("--extra", action="append", help="补充事实，可多次")
-    mg = sp.add_parser("merge"); mg.add_argument("ids", nargs="+"); mg.add_argument("--into", required=True)
-    mg.add_argument("--summary")
     sp.add_parser("check")
     ls = sp.add_parser("list"); ls.add_argument("--status")
     a = p.parse_args()
-    sys.exit({"add": cmd_add, "merge": cmd_merge, "check": cmd_check, "list": cmd_list}[a.cmd](a) or 0)
+    sys.exit({"add": cmd_add, "check": cmd_check, "list": cmd_list}[a.cmd](a) or 0)
 
 
 if __name__ == "__main__":
