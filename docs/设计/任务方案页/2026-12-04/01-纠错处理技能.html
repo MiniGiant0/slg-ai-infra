@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>#1 纠错处理技能</title>
+<style data-theme>
+/* SAI 方案页主题：唯一源。由 theme.py 内联进各页，勿在页内改。 */
+:root{
+  --bg:#16151a;--panel:#1e1d23;--panel2:#26252c;--line:#36343c;
+  --fg:#ece8e1;--sub:#a8a39a;--acc:#e8a07f;--link:#8fb8e8;
+  --done:#8fc9a0;--doing:#e8a07f;--next:#edc77c;--todo:#77736c;--bad:#e3787f;
+  --mono:"SF Mono",Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html{scroll-padding-top:16px}
+html,body{margin:0;background:var(--bg);color:var(--fg);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;font-size:16px;line-height:1.75;-webkit-font-smoothing:antialiased}
+main{max-width:960px;margin:0 auto;padding:32px 16px 96px}
+a{color:var(--link)}
+h1{font-size:28px;line-height:1.35;margin:0 0 12px}
+h2{font-size:21px;margin:40px 0 12px;padding-bottom:8px;border-bottom:1px solid var(--line);color:var(--acc)}
+h3{font-size:17px;margin:28px 0 8px}
+h4{font-size:15px;margin:20px 0 6px;color:var(--sub)}
+p{margin:8px 0}
+li{margin:4px 0}
+code{font-family:var(--mono);background:var(--panel2);padding:1px 6px;border-radius:4px;font-size:.88em}
+pre{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px;overflow-x:auto}
+blockquote{margin:12px 0;padding:4px 14px;border-left:3px solid var(--acc);color:var(--sub);background:var(--panel)}
+.meta{color:var(--sub);font-size:14px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:12px 0 8px}
+.meta p{margin:4px 0}
+table{border-collapse:collapse;width:100%;margin:12px 0;font-size:14px}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+th{background:var(--panel2);white-space:nowrap;position:sticky;top:var(--sticky-top,0);z-index:1}
+tbody tr:nth-child(even) td{background:rgba(255,255,255,.02)}
+tbody tr:hover td{background:rgba(232,160,127,.07)}
+/* 窄屏：表格在自己的框内横向滚动（此时表头不固定） */
+@media (max-width:759px){table{display:block;overflow-x:auto}th{position:static}main{padding-top:20px}h1{font-size:24px}}
+/* 页签 */
+.tabs{display:flex;flex-wrap:wrap;gap:4px;margin:24px 0 4px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:5}
+.tabs button{background:none;border:0;border-bottom:2px solid transparent;color:var(--sub);font:inherit;font-size:15px;padding:8px 12px;cursor:pointer}
+.tabs button:hover{color:var(--fg)}
+.tabs button.on{color:var(--fg);border-bottom-color:var(--acc)}
+.subtabs{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 4px}
+.subtabs button{background:var(--panel);border:1px solid var(--line);border-radius:6px;color:var(--sub);font:inherit;font-size:13px;padding:3px 12px;cursor:pointer}
+.subtabs button.on{color:var(--fg);border-color:var(--acc)}
+/* 可折叠的节 */
+.fold-h{cursor:pointer;position:relative}
+.fold-h::before{content:"▾";position:absolute;left:-18px;color:var(--sub);font-size:.8em;top:.15em;transition:transform .1s}
+.fold-h.closed::before{transform:rotate(-90deg)}
+.fold-h.closed+.fold-b{display:none}
+/* 规则 ID 复制链接 */
+.idlink{margin-left:6px;color:var(--todo);font-size:12px;text-decoration:none;cursor:pointer;opacity:0;transition:opacity .1s}
+[data-id]:hover>.idlink,.idlink:focus{opacity:1}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:6px 14px;font-size:13px;display:none;z-index:20}
+/* 本页目录 */
+#toc{font-size:13px;line-height:1.6}
+#toc a{display:block;color:var(--sub);text-decoration:none;padding:2px 0 2px 10px;border-left:2px solid transparent}
+#toc a:hover{color:var(--fg)}
+#toc a.on{color:var(--fg);border-left-color:var(--acc)}
+#toc a.l3{padding-left:22px;font-size:12px}
+#toc .t{color:var(--sub);font-size:12px;margin-bottom:6px}
+@media (min-width:1320px){#toc{position:fixed;top:32px;left:calc(50% + 500px);width:220px;max-height:calc(100vh - 64px);overflow-y:auto}}
+@media (max-width:1319px){#toc{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin:12px 0}#toc:not(.open) a{display:none}#toc .t{cursor:pointer;margin:0}}
+/* 状态：全站统一 */
+.st-done{--c:var(--done)}.st-doing{--c:var(--doing)}.st-next{--c:var(--next)}.st-todo{--c:var(--todo)}.st-bad{--c:var(--bad)}
+td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
+.steps{list-style:none;counter-reset:st;padding:0;margin:16px 0}
+.steps li{counter-increment:st;position:relative;margin:0 0 14px;padding:12px 14px 12px 58px;border:1px solid var(--line);border-left:4px solid var(--c);border-radius:8px;background:var(--panel)}
+.steps li::before{content:counter(st);position:absolute;left:14px;top:50%;transform:translateY(-50%);width:28px;height:28px;border-radius:50%;border:2px solid var(--c);color:var(--c);display:flex;align-items:center;justify-content:center;font-weight:600;font-size:14px}
+.steps li:not(:last-child)::after{content:"";position:absolute;left:27px;bottom:-15px;width:2px;height:14px;background:var(--line)}
+.steps li strong{display:inline-block;margin-left:8px;padding:0 9px;border-radius:10px;font-size:12px;color:var(--bg);background:var(--c)}
+.steps li.st-doing{box-shadow:0 0 0 1px var(--doing)}
+.steps li.st-todo{opacity:.75}
+</style>
+</head>
+<body>
+<main>
+<article data-export>
+<h1>#1 纠错处理技能</h1>
+<section class="meta">
+<p>状态：进行中。范围与场景已与 Codex 审定，待用户确认。</p>
+<p>本页负责《通用层搭建》总步骤第 ㉝ 步里处理环自动推进的方案与推进。终点：用户说「处理 E-…」后，一条纠错从「待查」跑到「待测」或「已结束」，中间的决策走交叉裁决（P2：另一家模型提议、本会话裁决），只在归用户定的点停下。处理流程本身以《错误闭环方案》第三节为准，本页不重写。</p>
+</section>
+<div class="tabs" data-noexport><button type="button" data-for="plan" class="on">方案</button><button type="button" data-for="progress">推进步骤</button></div>
+<section id="plan" class="tab">
+
+<h2>一、管哪一段</h2>
+<pre>
+ 收集（已有 /error-log）        处理（本任务）                         验证（不在本任务）
+ 用户一句话 → 待查 ──「处理 E-…」→ 领取、拆项 → 核实 → 归因 → 归到对策 → 定机制 → 执行 → 待测／已结束 ──→ …
+</pre>
+
+<h2>二、做什么、不做什么</h2>
+<table>
+<thead><tr><th>#</th><th>做什么</th><th>对设计的要求</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>新建处理技能：用户说「处理 E-…」（可一次给多条）时使用，逐条领取、拆项、走五步、汇总</td><td>技能源写 HTML 导出 SKILL.md，与 error-log 同做法；状态只由记录脚本改</td></tr>
+<tr><td>2</td><td>每个决策点走交叉裁决：另一家模型提议，本会话裁决，不同意再来一轮，最多 2 轮后本会话定；对方调不通由本会话定并注明</td><td>Claude 会话调 Codex 只走 codex-run，Codex 会话调 Claude；每项调一次让对方提议整条链（核实→归因→归到对策→定机制），第二轮只就分歧处再问；对方先独立提议，提示词不带本会话的结论</td></tr>
+<tr><td>3</td><td>归用户定的点暂停该项，其余项、其余条继续；归用户的点按一次一个决定排队交给用户</td><td>暂停项停在当前步骤（「处理中」），续做从最靠前未完成步骤接上；续做前重读所涉对策的当前状态，防止别的条目已改过同一对策</td></tr>
+<tr><td>4</td><td>每项记下「由谁定」和裁决摘要</td><td>字段存在错误项上（一事实一处）：定者（交叉裁决／用户／本会话·对方调不通）、对方提议与裁决理由一句话</td></tr>
+<tr><td>5</td><td>记录脚本补「看单条」命令，供 Codex 读原话、证据、已有对策</td><td>只读、输出纯文本；证据里的转录片段照收集环已存内容给</td></tr>
+<tr><td>6</td><td>执行步：动规则的调 rule-change，改动单交用户批准；闸门、机制题、行为题照方案页第三节</td><td>不绕过 rule-change 的批准；执行证据（规则 ID、闸门脚本、题号、提交号）由脚本写进项</td></tr>
+<tr><td>7</td><td>一条处理完汇报一次：各项结论、对策、哪些由交叉裁决定、哪些等用户定</td><td>回复按 P12；已通过的闸门拦截不汇报</td></tr>
+</tbody>
+</table>
+<p><strong>不做</strong>：不改收集环（/error-log、record.py add）；不做验证环（「待测」之后）；不自动判两条对策是一件事；不定人的错的归因类别（方案页标待定，遇到交用户）；不并行处理多条（逐条串行，避免对策编号与规则改动互相踩）。</p>
+
+<h2>三、归用户定的点</h2>
+<table>
+<thead><tr><th>决策点</th><th>谁定</th><th>依据</th></tr></thead>
+<tbody>
+<tr><td>拆项、谁错、归因、归入已有对策或新建对策、选机制</td><td>交叉裁决；碰到四类或缺信息时转用户</td><td>P2（非四类决策点）</td></tr>
+<tr><td>核实结论（四种都算）</td><td>交叉裁决；「不成立」不停，但汇报里单列理由，用户可回复重开</td><td>P2；核实是事实判断，不属四类</td></tr>
+<tr><td>两条对策是不是一件事</td><td>用户</td><td>《错误闭环方案》第三节「由用户人眼判」</td></tr>
+<tr><td>改规则的改动单</td><td>用户批准</td><td>G4、rule-change 第 4 步</td></tr>
+<tr><td>新要求牵涉产品或业务边界</td><td>用户</td><td>G1</td></tr>
+<tr><td>人的错的归因类别</td><td>用户</td><td>类别方案页标待定</td></tr>
+<tr><td>证据缺失：先查转录、提交、台账，仍缺</td><td>用户</td><td>缺用户才知道的信息（P2）</td></tr>
+</tbody>
+</table>
+
+<h2>四、场景</h2>
+<table>
+<thead><tr><th>#</th><th>场景</th><th>走法</th><th>停给用户？</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>单项，成立·需对策，已有同类对策</td><td>交叉裁决归入已有对策（归入不是合并对策，不用停）；在原闸门上完善，不新建</td><td>若改规则，停在改动单</td></tr>
+<tr><td>2</td><td>单项，成立·一次性，查过没有同类</td><td>交叉裁决到「归到对策」出口，项完成，条目「已结束」</td><td>不停，汇报</td></tr>
+<tr><td>3</td><td>核实判「不成立」</td><td>交叉裁决定，项完成；汇报单列双方理由</td><td>不停，用户可重开</td></tr>
+<tr><td>4</td><td>新要求，涉通用规则与产品边界（如 E-20261204-05 自动换会话）</td><td>核实判「新要求」，跳过归因；边界交用户定，再走对策、机制、rule-change</td><td>停两次：边界、改动单</td></tr>
+<tr><td>5</td><td>一句原话里有多个问题（拆法可参考 E-20261204-03 的两项）</td><td>拆项走交叉裁决，汇报里列出拆法</td><td>不停</td></tr>
+<tr><td>6</td><td>两家两轮仍不一致</td><td>本会话定，项上注明分歧与理由</td><td>不停，汇报里列出</td></tr>
+<tr><td>7</td><td>对方调不通（网络、证书、超时）</td><td>本会话定，定者记「本会话·对方调不通」</td><td>不停，汇报里注明</td></tr>
+<tr><td>8</td><td>对策要的闸门已存在</td><td>在原闸门上完善、补机制题，不新建闸门</td><td>看是否改规则</td></tr>
+<tr><td>9</td><td>机制判不了</td><td>按顺序落到固定格式＋闸门，再不行挂行为题</td><td>改格式即改规则，停在改动单</td></tr>
+<tr><td>10</td><td>疑似两条已有对策是一件事（要退役一条）</td><td>该项暂停在归到对策</td><td>停</td></tr>
+<tr><td>11</td><td>中途中断（换会话、用户打断）</td><td>条目保持「处理中」，再说「处理 E-…」从最靠前未完成步骤续做</td><td>不停</td></tr>
+<tr><td>12</td><td>一次领多条（如 01、02、04）</td><td>逐条串行；某条停在用户点时先跑下一条；用户点排队，一次只抛一个</td><td>按队列逐个</td></tr>
+<tr><td>13</td><td>人的错（谁错＝人或共同）</td><td>人的归因类别待定，交用户</td><td>停</td></tr>
+<tr><td>14</td><td>证据缺失，转录里找不到出错回复</td><td>该项暂停在核实</td><td>停（缺用户才知道的信息）</td></tr>
+<tr><td>15</td><td>执行只动闸门或题、不改规则文本</td><td>只实现既有规则的不另批；改变约束、阈值或判分标准的，按实质改规则走 rule-change</td><td>后者停在改动单</td></tr>
+<tr><td>16</td><td>出错时的规则版本取不到</td><td>按证据时间查提交历史；仍取不到，该项暂停在核实</td><td>取不到时停（缺信息）</td></tr>
+<tr><td>17</td><td>交叉裁决先判一次性，归到对策时查到同类</td><td>改判「成立·需对策」继续走，不停</td><td>不停</td></tr>
+<tr><td>18</td><td>一条里有的项完成、有的项停在用户点</td><td>条目保持「处理中」，完成的项不再动；汇报分列</td><td>只为停的项停</td></tr>
+<tr><td>19</td><td>用户批准或否决改动单后续做</td><td>批准：rule-change 执行，证据写项，项完成；否决：回到定机制重选，或按用户意见改结论</td><td>否决后再定时可能再停</td></tr>
+<tr><td>20</td><td>重复领取已在「处理中」或已完成的条目</td><td>处理中：续做；待测、已结束：拒绝领取，提示已处理</td><td>不停</td></tr>
+<tr><td>21</td><td>执行失败（检测不过、提交失败、闸门机制题不过）</td><td>项停在执行，报失败原因；能修的修完重跑</td><td>修不了时停</td></tr>
+</tbody>
+</table>
+
+<h2>五、风险与对应</h2>
+<table>
+<thead><tr><th>#</th><th>风险</th><th>对应</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>Codex 附和 Claude，交叉裁决形同虚设</td><td>Codex 先独立提议，提示词只给台账条目、规则原文和对策库，不给 Claude 的倾向</td></tr>
+<tr><td>2</td><td>一条多项时 Codex 调用多、耗时长</td><td>每项一次提议整条链，第二轮只问分歧处</td></tr>
+<tr><td>3</td><td>自动推进把本该停的点跑过去</td><td>归用户的点由脚本判：人的错、对策合并、执行涉规则、新要求涉产品或业务边界等四类事项未经用户定时，脚本拒绝写入完成</td></tr>
+</tbody>
+</table>
+</section>
+
+<section id="progress" class="tab">
+<h2>推进步骤</h2>
+<ol class="steps">
+<li class="st-done">列做什么／不做什么与场景，与 Codex 审定。<strong>完成：采纳 Codex 意见，裁决角色改通用、「不成立」改交叉裁决、补场景 16～21、定场景 15</strong></li>
+<li class="st-doing">用户确认范围、归用户定的点与场景。<strong>进行中</strong></li>
+<li class="st-todo">由场景推导操作集与项字段（记录脚本补看单条、定者与裁决摘要、用户点拦截）。<strong>待开始</strong></li>
+<li class="st-todo">写技能源 HTML、导出 SKILL.md，补记录脚本与机制题。<strong>待开始</strong></li>
+<li class="st-todo">试跑 E-20261204-01、02、04。<strong>待开始</strong></li>
+<li class="st-todo">处理 E-20261204-05（新要求，自动换会话）。<strong>待开始</strong></li>
+</ol>
+</section>
+</article>
+</main>
+<script data-theme>
+/* SAI 方案页主题脚本：唯一源。由 theme.py 内联进各页，勿在页内改。只在浏览时生效，不影响 md 导出。 */
+(function(){
+  var art=document.querySelector("article")||document.body;
+  // 1 页签与子页签
+  function bind(bar,panel){
+    var btns=document.querySelectorAll(bar+" button"); if(!btns.length)return;
+    function show(id){btns.forEach(function(x){x.classList.toggle("on",x.dataset.for===id)});document.querySelectorAll(panel).forEach(function(t){t.hidden=t.id!==id});toc();}
+    btns.forEach(function(b){b.addEventListener("click",function(){show(b.dataset.for)})});
+    var on=document.querySelector(bar+" button.on")||btns[0]; show(on.dataset.for);
+  }
+  // 2 可折叠的节：h3 先分组，再 h2 分组（同一父元素内的兄弟节点）
+  function fold(tag,stop){
+    art.querySelectorAll(tag).forEach(function(h){
+      if(h.closest(".fold-b")&&tag==="h2")return;
+      var body=document.createElement("div");body.className="fold-b";
+      var n=h.nextSibling;
+      while(n&&!(n.nodeType===1&&stop.indexOf(n.tagName)>=0)){var nx=n.nextSibling;body.appendChild(n);n=nx;}
+      h.after(body);h.classList.add("fold-h");
+      h.addEventListener("click",function(e){if(e.target.closest("a"))return;h.classList.toggle("closed")});
+    });
+  }
+  // 3 规则 ID：设锚点，悬停显示「#」，点击复制链接
+  function ids(){
+    art.querySelectorAll("[data-id]").forEach(function(el){
+      var id=el.dataset.id; el.id=id;
+      var a=document.createElement("a");a.className="idlink";a.textContent="#"+id;a.href="#"+id;a.title="复制链接";
+      a.addEventListener("click",function(e){e.preventDefault();var u=location.href.split("#")[0]+"#"+id;history.replaceState(null,"","#"+id);
+        (navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(function(){toast("已复制 "+id)},function(){toast("链接："+u)});});
+      var tgt=el.tagName==="TR"?el.cells[0]:el; tgt.appendChild(a);
+    });
+  }
+  function toast(t){var d=document.getElementById("toast");if(!d){d=document.createElement("div");d.id="toast";document.body.appendChild(d);}d.textContent=t;d.style.display="block";clearTimeout(d._t);d._t=setTimeout(function(){d.style.display="none"},1600);}
+  // 4 本页目录：只列当前可见的 h2/h3，滚动时高亮
+  var nav;
+  function toc(){
+    if(!nav){nav=document.createElement("nav");nav.id="toc";var h1=art.querySelector("h1");(h1&&h1.parentNode===art?h1:art.firstChild).after(nav);}
+    nav.innerHTML='<div class="t">本页目录</div>';
+    nav.querySelector(".t").addEventListener("click",function(){nav.classList.toggle("open")});
+    var k=0;
+    art.querySelectorAll("h2,h3").forEach(function(h){
+      if(!h.offsetParent)return; if(!h.id)h.id="s"+(++k)+"-"+h.textContent.trim().slice(0,12);
+      var a=document.createElement("a");a.href="#"+h.id;a.textContent=h.textContent.trim();if(h.tagName==="H3")a.className="l3";
+      a.addEventListener("click",function(){var p=h;while(p){if(p.classList&&p.classList.contains("fold-b")&&p.previousElementSibling)p.previousElementSibling.classList.remove("closed");p=p.parentElement;}h.classList.remove("closed");});
+      nav.appendChild(a);
+    });
+  }
+  function spy(){
+    if(!nav)return; var best=null;
+    nav.querySelectorAll("a").forEach(function(a){var h=document.getElementById(a.getAttribute("href").slice(1));if(h&&h.getBoundingClientRect().top<120)best=a;});
+    nav.querySelectorAll("a").forEach(function(a){a.classList.toggle("on",a===best)});
+  }
+  fold("h3",["H2","H3"]); fold("h2",["H2"]); ids();
+  bind(".tabs",".tab"); bind(".subtabs",".subtab"); toc();
+  var tb=document.querySelector(".tabs"); if(tb)document.documentElement.style.setProperty("--sticky-top",tb.offsetHeight+"px");
+  window.addEventListener("scroll",spy,{passive:true});
+})();
+</script>
+</body>
+</html>
