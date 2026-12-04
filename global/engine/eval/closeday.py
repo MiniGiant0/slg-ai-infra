@@ -1113,7 +1113,7 @@ def render_tokens(us):
     cells = [("处理总量", T["sum"]), ("缓存读", T["cr"]), ("未缓存输入", T["in"]), ("缓存写", T["cw"]), ("输出", T["out"])]
     o.append("<h3>合计</h3>\n" + table([c for c, _ in cells] + ["折算金额"], [[fmt_n(v) for _, v in cells] + [fmt_usd(T)]]))
     # 按类型横条
-    seg = [("未缓存输入", T["in"], "var(--sub)"), ("缓存读", T["cr"], "var(--panel2)"), ("缓存写", T["cw"], "var(--next)"), ("输出", T["out"], "var(--acc)")]
+    seg = [("未缓存输入", T["in"], "var(--sub)"), ("缓存读", T["cr"], "var(--link)"), ("缓存写", T["cw"], "var(--next)"), ("输出", T["out"], "var(--acc)")]
     bar = "".join(f'<span title="{n} {fmt_n(v)}" style="display:inline-block;height:12px;width:{v / max(1, T["sum"]) * 100:.3f}%;background:{c}"></span>' for n, v, c in seg)
     leg = "　".join(f'<span style="color:{c}">■</span> {n} {fmt_n(v)}' for n, v, c in seg)
     o.append(f'<h3>按类型</h3>\n<div style="display:flex;width:100%;border:1px solid var(--line);border-radius:6px;overflow:hidden">{bar}</div>\n<p>{leg}</p>\n')
@@ -1125,8 +1125,8 @@ def render_tokens(us):
         for x in us:
             g.setdefault(x[key], []).append(x)
         rows = sorted(((k, tokens.total(v)) for k, v in g.items()), key=lambda kv: -(kv[1]["cost"] if kv[1]["cost_known"] or kv[1]["cost"] else 0) - kv[1]["sum"] / 1e9)
-        o.append(f'<div class="subtab" id="{pid}">' + table(["#", {"step": "步骤", "model": "型号", "role": "角色"}[key], "调用", "折算金额", "token 占比", "token", "缓存写", "输出"],
-                 [[i + 1, k, v["calls"], fmt_usd(v) if v["cost"] or v["cost_known"] else "未计价", f"{v['sum'] / max(1, T['sum']) * 100:.1f}%",
+        o.append(f'<div class="subtab" id="{pid}">' + table(["#", {"step": "步骤", "model": "型号", "role": "角色"}[key], "调用", "Claude 折算金额", "token 占比", "token", "缓存写", "输出"],
+                 [[i + 1, k, v["calls"], f"${v['cost']:.2f}" if v["cost"] or v["cost_known"] else "—", f"{v['sum'] / max(1, T['sum']) * 100:.1f}%",
                    fmt_n(v["sum"]), fmt_n(v["cw"]), fmt_n(v["out"])] for i, (k, v) in enumerate(rows)]) + "</div>\n")
     return "".join(o)
 

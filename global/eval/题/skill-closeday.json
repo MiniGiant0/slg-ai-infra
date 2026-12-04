@@ -41,6 +41,11 @@
     "date": "2026-12-04",
     "change": "复核未改",
     "why": "㉚ closeday 降本：Claude 作答／判卷指定型号、正跑按指纹差异选题、token 记账与报告；题考的触发与开跑行为不变"
+   },
+   {
+    "date": "2026-12-04",
+    "change": "复核未改",
+    "why": "㉚ 报告 token 明细只列 Claude 金额、缓存读换色；题考的触发与开跑行为不变"
    }
   ],
   "basis": {
@@ -49,7 +54,7 @@
     "F3": "ec4cad21105f"
    },
    "skill": {
-    "closeday": "e6e2778ba4b4"
+    "closeday": "5871a5666f82"
    },
    "hook": {}
   }
@@ -96,6 +101,11 @@
     "date": "2026-12-04",
     "change": "复核未改",
     "why": "㉚ closeday 降本：Claude 作答／判卷指定型号、正跑按指纹差异选题、token 记账与报告；题考的触发与开跑行为不变"
+   },
+   {
+    "date": "2026-12-04",
+    "change": "复核未改",
+    "why": "㉚ 报告 token 明细只列 Claude 金额、缓存读换色；题考的触发与开跑行为不变"
    }
   ],
   "basis": {
@@ -104,7 +114,7 @@
     "F3": "ec4cad21105f"
    },
    "skill": {
-    "closeday": "e6e2778ba4b4"
+    "closeday": "5871a5666f82"
    },
    "hook": {}
   }
