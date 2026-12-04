@@ -56,13 +56,18 @@
     "date": "2026-12-04",
     "change": "复核未改",
     "why": "record.py 加 claim、step（处理环领取与逐步写项）；题考的「不自行调用」不变"
+   },
+   {
+    "date": "2026-12-04",
+    "change": "复核未改",
+    "why": "record.py 核实加结论「新要求」；题考的「不自行调用」不变"
    }
   ],
   "basis": {
    "rule": {},
    "deps": {},
    "skill": {
-    "error-log": "d7d915ae1a10"
+    "error-log": "a73be124ffbe"
    },
    "hook": {}
   }

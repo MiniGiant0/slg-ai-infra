@@ -165,7 +165,7 @@ def cmd_add(a):
 
 
 STEPS = ["核实", "归因", "归到对策", "定机制", "执行"]
-VERDICTS = ["不成立", "成立·一次性", "成立·需对策"]
+VERDICTS = ["不成立", "成立·一次性", "成立·需对策", "新要求"]  # 新要求：当时没有规则可判，用户新提；跳过归因
 MECHS = ["闸门", "固定格式+闸门", "行为题"]
 
 
@@ -208,10 +208,13 @@ def cmd_step(a):
     st = it["step"]
     need = lambda *k: [x for x in k if not getattr(a, x)]
     if st == "核实":
-        if need("verdict", "basis", "who"):
-            raise SystemExit(f"核实要写 --verdict --basis --who，缺 {need('verdict', 'basis', 'who')}")
-        it.update(verdict=a.verdict, basis=a.basis, who=a.who)
-        it["step"] = "完成" if a.verdict == "不成立" else "归因"
+        req = ("verdict", "basis") if a.verdict == "新要求" else ("verdict", "basis", "who")
+        if need(*req):
+            raise SystemExit(f"核实要写 {' '.join('--' + x for x in req)}，缺 {need(*req)}")
+        it.update(verdict=a.verdict, basis=a.basis)
+        if a.who:
+            it["who"] = a.who
+        it["step"] = {"不成立": "完成", "新要求": "归到对策"}.get(a.verdict, "归因")
     elif st == "归因":
         if not a.cause:
             raise SystemExit("归因要写 --cause（可加 --cause-extra）")
@@ -220,7 +223,7 @@ def cmd_step(a):
     elif st == "归到对策":
         if a.no_similar:
             if it["verdict"] != "成立·一次性":
-                raise SystemExit("--no-similar 只用于「成立·一次性」；需对策的要给 --countermeasure")
+                raise SystemExit("--no-similar 只用于「成立·一次性」；需对策、新要求的要给 --countermeasure")
             it["countermeasure"] = "无（查过无同类）"; it["step"] = "完成"
         elif a.countermeasure:
             if it["verdict"] == "成立·一次性":
@@ -240,7 +243,7 @@ def cmd_step(a):
         raise SystemExit(f"第 {a.no} 项已完成")
     print(f"{a.id} 第 {a.no} 项：{st} → {it['step']}")
     if all(x["step"] == "完成" for x in e["items"]):
-        e["status"] = "待测" if any(x.get("verdict") == "成立·需对策" for x in e["items"]) else "已结束"
+        e["status"] = "待测" if any(x.get("verdict") in ("成立·需对策", "新要求") for x in e["items"]) else "已结束"
         print(f"{a.id} 全部项完成 → {e['status']}")
     save_rows(rows)
 
