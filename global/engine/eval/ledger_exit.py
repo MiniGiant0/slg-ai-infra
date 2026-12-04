@@ -9,13 +9,13 @@
 出口操作记录：报告同目录 <报告名>-出口.json。先写下每条要做的写入，逐项完成打标；中断后再跑，按记录续做未完成项，不重新判定。
 跨轮公共锁：与 closeday 共用（closeday.common_lock），日跑、规则侧、台账出口不同时跑。
 """
-import argparse, json, sys
+import argparse, json, re, sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE)); sys.path.insert(0, str(HERE.parent / "errors"))
 import fp  # noqa: E402
-from closeday import PUBLIC, PRIVATE, REPOS, common_lock, measures_snapshot, load_json, dump  # noqa: E402
+from closeday import PUBLIC, PRIVATE, REPOS, REPO_OF, common_lock, measures_snapshot, load_json, dump  # noqa: E402
 import record, measures  # noqa: E402
 
 REPO_NAME = {"SAI": "公开仓", "SAI-private": "私有仓"}
@@ -31,12 +31,25 @@ def live_questions():
     return out
 
 
+def gate_alive(ref, gfp):
+    """闸门指针「仓:路径#符号」是否还在：文件在（快照指纹非 None），且有 #符号 时文件里能按词边界找到该符号。"""
+    if gfp is None:
+        return False
+    repo, _, rel = ref.partition(":")
+    path, _, sym = rel.partition("#")
+    if not sym:
+        return True
+    p = REPO_OF.get(repo, Path("/nonexistent")) / path
+    return p.is_file() and re.search(rf"(?<![\w]){re.escape(sym)}(?![\w])", p.read_text(encoding="utf-8")) is not None
+
+
 class Judge:
     def __init__(self, rep):
         self.rep = rep
         acc = rep.get("acceptance") or {}
         self.snap_q, self.snap_m = acc.get("questions") or {}, acc.get("measures") or {}
         self.cur_m = measures_snapshot()
+        self.checklists = {m["id"]: m.get("artifacts", {}).get("checklists", []) for _, _, m in measures.load_all()}
         self.live = live_questions()
         self.rules = fp.Rules(PUBLIC, PRIVATE)
         self.hooks = {x["id"]: x for rows in (rep.get("hooks") or {}).values() for x in rows}
@@ -113,8 +126,17 @@ class Judge:
             self.cache[cid] = r
             return r
         res = [x for x in (self.question(ref) for ref in m["questions"]) if x[0]]
-        if not res:
-            r = {"result": PEND, "reasons": [("缺验收件", f"{cid} 没挂有效的题（只有运行时闸门或题已全部退役）")]}
+        dangling = [g for g in m["gates"] if not gate_alive(g, m["gates"][g])]
+        if dangling:
+            r = {"result": PEND, "reasons": [("引用错误", f"{cid} 闸门悬空（文件或符号找不到）：{'、'.join(dangling)}")]}
+        elif not res and not m["gates"]:
+            if self.checklists.get(cid):
+                r = {"result": PEND, "reasons": [("待人眼", f"{cid} 只有检查清单，没有有效的题也没有闸门，交用户人眼验收（G1）")]}
+            else:
+                r = {"result": PEND, "reasons": [("引用错误", f"{cid} 有效的题和闸门都没有，也没有检查清单")]}
+        elif not res:
+            r = ({"result": PEND, "reasons": [("待人眼", f"{cid} 闸门都在，交用户人眼验收（G1）")]}
+                 if m.get("acceptance") == "人眼" else {"result": "过", "reasons": []})
         elif any(k == "不过" for k, _ in res):
             r = {"result": "不过", "reasons": [(k.replace("待定·", ""), w) for k, w in res if k != "过"]}
         elif any(k != "过" for k, _ in res):
