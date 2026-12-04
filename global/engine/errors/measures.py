@@ -7,8 +7,8 @@
 
 用法：
   measures.py add --desc "防什么错、怎么防" --rule P12 [--rule ...] --scene 每条回复 [--scene ...] \
-      [--importance 高|中|低] [--project 项目] --task 通用层搭建㉝
-  measures.py set C-1 [--mechanism 闸门] [--gate 仓:路径] [--question 题号] [--checklist 仓:路径] [--status 已落地] [--confirm]
+      [--importance 高|中|低] [--acceptance 机器|人眼] [--project 项目] --task 通用层搭建㉝
+  measures.py set C-1 [--mechanism 闸门] [--acceptance 机器|人眼] [--gate 仓:路径] [--question 题号] [--checklist 仓:路径] [--status 已落地] [--confirm]
   measures.py retire C-2 --note 原因 [--replaced-by C-1 --approval "用户确认原话"]   # 合一须用户确认
   measures.py list
 """
@@ -23,6 +23,7 @@ from record import PRIVATE, TZ  # noqa: E402
 MECHS = ["待定", "闸门", "固定格式+闸门", "行为题", "检查清单"]
 STATUSES = ["待定机制", "执行中", "已落地", "退役"]
 IMPORTANCE = ["高", "中", "低"]
+ACCEPTANCE = ["机器", "人眼"]  # 验收方式，缺省机器；人眼的在机器部分全过后交用户（错误闭环方案第三节）
 FIELDS = ("id", "layer", "desc", "rules", "scenes", "importance", "confirmed_at", "mechanism",
           "artifacts", "status", "task")
 
@@ -86,6 +87,7 @@ def check():
         if m.get("mechanism") not in MECHS: bad.append(f"{m.get('id')} 机制非法")
         if m.get("status") not in STATUSES: bad.append(f"{m.get('id')} 状态非法")
         if m.get("importance") not in IMPORTANCE: bad.append(f"{m.get('id')} 重要性非法")
+        if m.get("acceptance", "机器") not in ACCEPTANCE: bad.append(f"{m.get('id')} 验收方式非法")
     return bad
 
 
@@ -99,7 +101,7 @@ def cmd_add(a):
         ms.append({"id": cid, "layer": layer, "desc": a.desc, "rules": a.rule or [], "scenes": a.scene or [],
                    "importance": a.importance, "confirmed_at": today(), "mechanism": "待定",
                    "artifacts": {"gates": [], "questions": [], "checklists": []},
-                   "status": "待定机制", "task": a.task})
+                   "status": "待定机制", "acceptance": a.acceptance, "task": a.task})
         write(f, ms)
     print(f"已建 {cid}（{layer}）")
     rerender()
@@ -120,6 +122,7 @@ def cmd_set(a):
             for k in m["artifacts"]:
                 if x in m["artifacts"][k]: m["artifacts"][k].remove(x)
         if a.status: m["status"] = a.status
+        if a.acceptance: m["acceptance"] = a.acceptance
         if a.rule: m["rules"] = a.rule  # 关联规则只存 ID；规则合并、改号或写错时整组替换
         if a.confirm or a.mechanism or a.status: m["confirmed_at"] = today()
         write(f, ms)
@@ -156,10 +159,12 @@ def main():
     sp = p.add_subparsers(dest="cmd", required=True)
     ad = sp.add_parser("add"); ad.add_argument("--desc", required=True); ad.add_argument("--rule", action="append")
     ad.add_argument("--scene", action="append", required=True); ad.add_argument("--importance", choices=IMPORTANCE, default="中")
+    ad.add_argument("--acceptance", choices=ACCEPTANCE, default="机器")
     ad.add_argument("--project"); ad.add_argument("--task", required=True)
     st = sp.add_parser("set"); st.add_argument("id"); st.add_argument("--mechanism", choices=MECHS)
     st.add_argument("--gate", action="append"); st.add_argument("--question", action="append"); st.add_argument("--checklist", action="append")
     st.add_argument("--status", choices=STATUSES); st.add_argument("--confirm", action="store_true")
+    st.add_argument("--acceptance", choices=ACCEPTANCE)
     st.add_argument("--rule", action="append", help="整组替换关联规则")
     st.add_argument("--drop", action="append", help="移除一条执行件（原文）")
     rt = sp.add_parser("retire"); rt.add_argument("id"); rt.add_argument("--note", required=True); rt.add_argument("--replaced-by"); rt.add_argument("--approval")
