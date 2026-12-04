@@ -124,7 +124,7 @@ function kpis(){
 }
 function lane(e){
   if(e.status!=='处理中')return '已完成';
-  var it=(e.items||[]).filter(function(i){return i.step!=='完成'});
+  var it=(e.items||[]).filter(function(i){return i.step!=='完成'&&!i.dropped});
   if(!it.length)return '核实';
   return STEPS[Math.min.apply(null,it.map(function(i){var k=STEPS.indexOf(i.step);return k<0?0:k}))];
 }
@@ -134,7 +134,7 @@ function board(){
     var es=D.filter(function(e){return lane(e)===l});
     h+='<div class="lane"><h3>'+l+'<small>'+es.length+'</small></h3>';
     h+=es.map(function(e){
-      var c={};(e.items||[]).forEach(function(i){c[i.step]=(c[i.step]||0)+1});
+      var c={};(e.items||[]).forEach(function(i){var k=i.dropped?'已撤':i.step;c[k]=(c[k]||0)+1});
       var cnt=Object.keys(c).map(function(k){return k+' '+c[k]}).join('，');
       return '<div class="card" data-id="'+esc(e.id)+'"><div class="id">'+esc(e.id)+'</div>'+esc(e.summary||e.note||'（无摘要）')+'<div class="cnt">'+(l==='已完成'?st(e.status):'')+(cnt?' 项：'+esc(cnt):' 尚未拆项')+'</div></div>'}).join('')||'<div class="empty">暂无</div>';
     h+='</div>';
@@ -168,7 +168,7 @@ function detail(e){
     var its=e.items||[];
     if(!its.length)h+='<div class="empty">尚未拆项</div>';
     its.forEach(function(i){
-      h+='<table style="margin-bottom:10px">'+[['项',i.no+'　'+(i.desc||'')],['当前步骤',i.step],['结论',i.verdict],['依据',i.basis],['谁错',i.who],['主因',i.cause],['伴随原因',(i.cause_extra||[]).join('；')],['对策',i.countermeasure],['执行证据',i.result&&typeof i.result==='object'?JSON.stringify(i.result):i.result]].filter(function(r){return r[1]}).map(function(r){return '<tr><td>'+r[0]+'</td><td>'+esc(r[1])+'</td></tr>'}).join('')+'</table>';
+      h+='<table style="margin-bottom:10px">'+[['项',i.no+'　'+(i.desc||'')],['当前步骤',i.dropped?'已撤（停在'+i.step+'）':i.step],['撤项原话',i.dropped&&i.dropped.quote],['结论',i.verdict],['依据',i.basis],['谁错',i.who],['主因',i.cause],['伴随原因',(i.cause_extra||[]).join('；')],['对策',i.countermeasure],['执行证据',i.result&&typeof i.result==='object'?JSON.stringify(i.result):i.result]].filter(function(r){return r[1]}).map(function(r){return '<tr><td>'+r[0]+'</td><td>'+esc(r[1])+'</td></tr>'}).join('')+'</table>';
     });
   }
   return h;

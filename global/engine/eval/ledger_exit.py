@@ -157,7 +157,7 @@ def plan(rep):
     for f, _, e in record.load_all():
         if e["status"] != "待测":
             continue
-        its = [x for x in e.get("items", []) if str(x.get("countermeasure", "")).startswith("C-")]
+        its = [x for x in record.live_items(e) if str(x.get("countermeasure", "")).startswith("C-")]
         per = {x["countermeasure"]: j.measure(x["countermeasure"]) for x in its}
         bad = sorted(c for c, r in per.items() if r["result"] == "不过")
         pend = sorted(c for c, r in per.items() if r["result"] == PEND)

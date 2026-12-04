@@ -96,13 +96,18 @@
     "date": "2026-12-04",
     "change": "复核未改",
     "why": "rule-change：G1 重写（G3、G4、G6 并入退役）、P2 改指向 G1、record.py 注释改；题的判分与新文一致"
+   },
+   {
+    "date": "2026-12-04",
+    "change": "复核未改",
+    "why": "rule-change 错误闭环方案·三、四 新增撤项，记录脚本加 drop、汇总跳过已撤项；本题只考技能是否加载，内容不变"
    }
   ],
   "basis": {
    "rule": {},
    "deps": {},
    "skill": {
-    "error-log": "cf3c554cd6b8"
+    "error-log": "1ec4dee6ad70"
    },
    "hook": {}
   }

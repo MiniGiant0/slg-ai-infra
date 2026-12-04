@@ -56,6 +56,11 @@
     "date": "2026-12-04",
     "change": "复核未改",
     "why": "rule-change：G1 重写（G3、G4、G6 并入退役）、P2 改指向 G1、record.py 注释改；题的判分与新文一致"
+   },
+   {
+    "date": "2026-12-04",
+    "change": "复核未改",
+    "why": "rule-change 错误闭环方案·三、四 新增撤项，记录脚本加 drop、汇总跳过已撤项；本题只考技能是否加载，内容不变"
    }
   ],
   "basis": {
@@ -66,7 +71,7 @@
     "P2": "2e5fae94339f"
    },
    "skill": {
-    "error-process": "72d1a4d375a2"
+    "error-process": "36a0978318ec"
    },
    "hook": {}
   }
@@ -128,6 +133,11 @@
     "date": "2026-12-04",
     "change": "复核未改",
     "why": "rule-change：G1 重写（G3、G4、G6 并入退役）、P2 改指向 G1、record.py 注释改；题的判分与新文一致"
+   },
+   {
+    "date": "2026-12-04",
+    "change": "复核未改",
+    "why": "rule-change 错误闭环方案·三、四 新增撤项，记录脚本加 drop、汇总跳过已撤项；本题只考技能是否加载，内容不变"
    }
   ],
   "basis": {
@@ -138,7 +148,7 @@
     "P2": "2e5fae94339f"
    },
    "skill": {
-    "error-process": "72d1a4d375a2"
+    "error-process": "36a0978318ec"
    },
    "hook": {}
   }

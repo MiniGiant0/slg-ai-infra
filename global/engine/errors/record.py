@@ -24,6 +24,7 @@
   record.py hold E-1 1 --kind 缺信息 --ask "要问用户的一句话"   # 暂停；等用户类的下一次写入须 --by 用户
   record.py back E-1 1 --to 定机制 --by .. --ruling ..           # 退回重做，该步及之后字段清空、旧值留进 rulings
   record.py list --holds                   # 列出暂停的项
+  record.py drop E-1 2 --quote "用户原话"     # 撤项：任一状态可撤，项标已撤、内容保留，按未撤项重新汇总
   record.py close E-1 --run 运行号 --version 条目版本 [--note 结果摘要]          # 验证全过：待测→已结束（rule-eval 台账出口调用）
   record.py reopen E-1 --run 运行号 --version 条目版本 --item 1 [--item ...] --reason "不过的对策与原因"
                                            # 验证不过：待测→处理中，指定项退回「执行」步（旧执行证据留进 rulings）
@@ -242,9 +243,7 @@ def cmd_step(a):
     rows = load_all(); e = find(rows, a.id)
     if e["status"] != "处理中":
         raise SystemExit(f"失败：{a.id} 状态是「{e['status']}」，不在处理中")
-    it = next((x for x in e["items"] if x["no"] == a.no), None)
-    if not it:
-        raise SystemExit(f"失败：{a.id} 没有第 {a.no} 项")
+    it = _item(e, a.no)
     st = it["step"]
     if st == "完成":
         raise SystemExit(f"第 {a.no} 项已完成")
@@ -303,16 +302,49 @@ def cmd_step(a):
     it.pop("hold", None)
     it.setdefault("rulings", []).append(ruling(a, st))
     print(f"{a.id} 第 {a.no} 项：{st} → {it['step']}")
-    if all(x["step"] == "完成" for x in e["items"]):
-        e["status"] = "待测" if any(x.get("verdict") in ("成立·需对策", "新要求") for x in e["items"]) else "已结束"
+    if summarize(e):
         print(f"{a.id} 全部项完成 → {e['status']}")
     save_rows(rows)
 
 
-def _item(e, no):
+def live_items(e):
+    """未撤的项：汇总、验收、复发计数只看这些（错误闭环方案第三节「撤项」）。"""
+    return [x for x in e.get("items") or [] if not x.get("dropped")]
+
+
+def summarize(e):
+    """按未撤的项汇总：全部完成时定待测／已结束；全撤也算已结束。返回是否改了状态。"""
+    live = live_items(e)
+    if all(x["step"] == "完成" for x in live):
+        new = "待测" if any(x.get("verdict") in ("成立·需对策", "新要求") for x in live) else "已结束"
+        if new != e["status"]:
+            e["status"] = new
+            return True
+    return False
+
+
+def cmd_drop(a):
+    """撤项：用户撤掉某一项，须附原话；项标已撤、内容和裁决记录保留，按其余未撤项重新汇总。"""
+    rows = load_all(); e = find(rows, a.id)
+    if e["status"] == "待查":
+        raise SystemExit(f"失败：{a.id} 还没领取、没有项")
+    it = _item(e, a.no)
+    if it.get("dropped"):
+        raise SystemExit(f"第 {a.no} 项已撤")
+    it["dropped"] = {"quote": a.quote, "at": datetime.now(TZ).isoformat(timespec="seconds")}
+    it.pop("hold", None)
+    old = e["status"]
+    summarize(e)
+    print(f"{a.id} 第 {a.no} 项已撤；条目 {old}" + (f" → {e['status']}" if e["status"] != old else "（状态不变）"))
+    save_rows(rows)
+
+
+def _item(e, no, allow_dropped=False):
     it = next((x for x in e.get("items", []) if x["no"] == no), None)
     if not it:
         raise SystemExit(f"失败：{e['id']} 没有第 {no} 项")
+    if it.get("dropped") and not allow_dropped:
+        raise SystemExit(f"失败：{e['id']} 第 {no} 项已撤，不再推进、暂停或退回")
     return it
 
 
@@ -458,6 +490,7 @@ def main():
     hd = sp.add_parser("hold"); hd.add_argument("id"); hd.add_argument("no", type=int)
     hd.add_argument("--kind", choices=HOLD_KINDS, required=True); hd.add_argument("--ask", required=True)
     sh = sp.add_parser("show"); sh.add_argument("id")
+    dp = sp.add_parser("drop"); dp.add_argument("id"); dp.add_argument("no", type=int); dp.add_argument("--quote", required=True)
     stp.add_argument("--rule-change", action="store_true"); stp.add_argument("--approval")
     stp.add_argument("--verdict", choices=VERDICTS); stp.add_argument("--basis"); stp.add_argument("--who", choices=["AI", "人", "共同"])
     stp.add_argument("--cause"); stp.add_argument("--cause-extra", action="append")
@@ -476,7 +509,7 @@ def main():
     if a.cmd == "back" and not (a.by and a.ruling):
         raise SystemExit("退回要写 --by 与 --ruling")
     sys.exit({"add": cmd_add, "claim": cmd_claim, "step": cmd_step, "back": cmd_back, "hold": cmd_hold, "show": cmd_show,
-              "check": cmd_check, "list": cmd_list, "close": cmd_close, "reopen": cmd_reopen, "version": cmd_version}[a.cmd](a) or 0)
+              "check": cmd_check, "list": cmd_list, "drop": cmd_drop, "close": cmd_close, "reopen": cmd_reopen, "version": cmd_version}[a.cmd](a) or 0)
 
 
 if __name__ == "__main__":

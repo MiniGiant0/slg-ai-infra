@@ -108,7 +108,7 @@ render();route();
 def build():
     srcs = {}
     for _, _, e in record.load_all():
-        for it in e.get("items") or []:
+        for it in record.live_items(e):
             c = it.get("countermeasure")
             if c and c.startswith("C-"):
                 srcs.setdefault(c, []).append({"eid": e["id"], "no": it["no"], "desc": it.get("desc"),
