@@ -161,7 +161,7 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 <table>
 <thead><tr><th>做</th><th>对设计的要求</th></tr></thead>
 <tbody>
-<tr><td>记录入口：技能 <code>error-log</code> 调脚本写台账</td><td>只许用户调用；Claude、Codex 两端都能记；脚本不调模型；失败时输出原因；重复记有幂等键（客户端＋会话＋回复位置）</td></tr>
+<tr><td>记录入口：技能 <code>error-log</code> 调脚本写台账</td><td>只许用户调用；Claude、Codex 两端都能记；脚本不调模型；失败时输出原因；重复记有幂等键（客户端＋会话＋回复位置）；另一入口：用户在对话里批评，AI 提议、用户确认后由同一脚本记（《错误闭环方案》第二节）</td></tr>
 <tr><td>纠错台账、对策表的数据结构</td><td>JSON；一事实一处：错误项归哪条对策只记在纠错里，复发次数由纠错统计得出，不在对策里另存；纠错按月份分区</td></tr>
 <tr><td>处理技能 <code>error-review</code>：核实、归因、归类、定机制、收尾</td><td>一次处理一条；动规则一律交 rule-change</td></tr>
 <tr><td>与 rule-change、closeday 对接</td><td>rule-change 接受纠错 ID 作来源；closeday 报积压、「又犯了」、转已验证</td></tr>
@@ -226,20 +226,8 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 
 <section id="data" class="tab">
 <h2>数据结构（草案）</h2>
-<h3>纠错（一次事件，台账，按月分区，私有仓）</h3>
-<table>
-<thead><tr><th>字段</th><th>含义</th></tr></thead>
-<tbody>
-<tr><td><code>id</code></td><td>E-日期-序号</td></tr>
-<tr><td><code>key</code></td><td>幂等键：客户端＋会话＋回复位置</td></tr>
-<tr><td><code>at</code>、<code>client</code>、<code>session</code>、<code>transcript</code>、<code>cwd</code></td><td>时间、客户端、会话、转录路径、目录，钩子自动填</td></tr>
-<tr><td><code>note</code></td><td>用户原话</td></tr>
-<tr><td><code>evidence</code></td><td>出错回复原文、之前的用户消息、规则版本指纹；过滤掉的内容只留位置</td></tr>
-<tr><td><code>model</code></td><td>犯错的模型</td></tr>
-<tr><td><code>status</code></td><td>由各项汇总：待查／处理中／已结</td></tr>
-<tr><td><code>items</code></td><td>错误项，每项：项号、结论（成立／不成立）与依据、主因与伴随原因、对策 ID、状态（待查／不成立／已实施／已验证）、处理结果（规则 ID、题号、提交号）</td></tr>
-</tbody>
-</table>
+<h3>纠错（一次事件）</h3>
+<p>收集类型、输入、存储、展示和输出结构以《<a href="../../规则方案页/错误闭环方案.html">错误闭环方案</a>》第二节为准，本页不另存。</p>
 <h3>对策（一类错误）</h3>
 <table>
 <thead><tr><th>字段</th><th>含义</th></tr></thead>
