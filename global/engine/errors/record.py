@@ -27,7 +27,7 @@ TZ = timezone(timedelta(hours=8))
 
 SOURCES = {"ai-user": "AI 的错，用户指出", "human": "人的错", "verify": "closeday 反馈的错"}
 INIT_STATUS = {"ai-user": "待查", "human": "待确认", "verify": "待查"}
-STATUSES = {"待确认", "已否决", "待查", "处理中", "已结", "已合并"}
+STATUSES = {"待确认", "已否决", "待查", "处理中", "已结束", "待测", "已合并"}
 WHO = {"AI", "人", "待定"}
 DEFAULT_WHO = {"ai-user": "AI", "human": "人", "verify": "待定"}
 COMMON_REQ = ["at", "client", "session", "cwd", "rules_ver"]

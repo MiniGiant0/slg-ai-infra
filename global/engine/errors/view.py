@@ -2,7 +2,7 @@
 """纠错台账展示页生成：读台账 jsonl，生成可直接用浏览器打开的展示页（数据内嵌，不需起服务）。
 
 规则源：docs/设计/规则方案页/错误闭环方案.html 第二节「收集·展示」。
-输出：私有仓 personal/docs/设计/错误闭环方案/错误收集.html（生成物，勿手改；record.py 每次写入后自动重出）。
+输出：私有仓 personal/docs/设计/错误闭环方案/错误收集.html、错误处理.html（生成物，勿手改；record.py 每次写入后自动重出）。
 用法：view.py [--out 路径]
 """
 import argparse, json, sys
@@ -11,14 +11,16 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from record import PRIVATE, SOURCES, load_all  # noqa: E402
 
-OUT = PRIVATE / "personal/docs/设计/错误闭环方案/错误收集.html"
+DIR = PRIVATE / "personal/docs/设计/错误闭环方案"
+OUT = DIR / "错误收集.html"
+PAGES = {"收集": "错误收集.html", "处理": "错误处理.html"}
 
 PAGE = r"""<!doctype html>
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>错误收集</title>
+<title>__TITLE__</title>
 <!-- 生成物：由 global/engine/errors/view.py 读纠错台账生成，勿手改 -->
 <style>
 :root{--bg:#16151a;--panel:#1e1d23;--panel2:#26252c;--line:#36343c;--fg:#ece8e1;--sub:#a8a39a;--acc:#e8a07f;--link:#8fb8e8;
@@ -58,6 +60,18 @@ h1{font-size:26px;margin:0 0 4px}
 .arr{color:var(--acc);text-align:center;font-size:20px}
 .box code{font-family:var(--mono);font-size:12px;color:var(--sub);word-break:break-all}
 @media (max-width:760px){.fl{grid-template-columns:1fr}.arr{transform:rotate(90deg)}}
+.nav{display:flex;gap:8px;margin:6px 0 0}
+.nav a,.nav span{font-size:13px;padding:2px 12px;border-radius:6px;border:1px solid var(--line);color:var(--sub);text-decoration:none}
+.nav span{color:var(--fg);border-color:var(--acc)}
+.board{display:grid;grid-template-columns:repeat(6,minmax(150px,1fr));gap:10px;margin-top:20px;overflow-x:auto}
+.lane{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px;min-height:120px}
+.lane h3{font-size:14px;margin:0 0 8px;color:var(--acc);display:flex;justify-content:space-between}
+.lane h3 small{color:var(--sub);font-weight:normal}
+.card{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin-bottom:8px;cursor:pointer;font-size:13px}
+.card:hover{border-color:var(--acc)}
+.card .cnt{color:var(--sub);font-size:11px;margin-top:4px}
+@media (max-width:760px){.board{grid-template-columns:1fr}}
+.s-待测{--c:var(--link)}.s-已结束{--c:var(--done)}
 /* 二级页 */
 #mask{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;z-index:10}
 #detail{position:fixed;top:0;right:0;bottom:0;width:min(860px,100%);background:var(--bg);border-left:1px solid var(--line);overflow-y:auto;padding:22px 22px 60px;display:none;z-index:11}
@@ -79,8 +93,9 @@ ul{margin:4px 0;padding-left:20px}
 <body>
 <main>
 <article data-export>
-<h1>错误收集</h1>
+<h1>__TITLE__</h1>
 </article>
+<nav class="nav">__NAV__</nav>
 <div class="kpis" id="kpis"></div>
 <div class="bar" id="filter"></div>
 <div id="groups"></div>
@@ -91,24 +106,46 @@ ul{margin:4px 0;padding-left:20px}
 <script type="application/json" id="data">__DATA__</script>
 <script>
 var ALL=JSON.parse(document.getElementById('data').textContent);
-var D=ALL.filter(function(e){return e.status!=='已合并'});
+var MODE='__MODE__';
+var D=ALL.filter(function(e){return MODE==='收集'?(e.status==='待确认'||e.status==='待查'):(['处理中','已结束','待测'].indexOf(e.status)>=0)});
+var STEPS=['核实','归因','归到对策','定机制','执行'];
 var SRC=__SRC__;
-var ST=['待确认','待查','处理中','已结','已否决'];
+var ST=MODE==='收集'?['待确认','待查']:['处理中','待测','已结束'];
 var GROUPS=[['AI 的错',function(e){return e.source!=='verify'&&e.who!=='人'}],['closeday 反馈的错',function(e){return e.source==='verify'}],['人的错',function(e){return e.source!=='verify'&&e.who==='人'}]];
 var cur='全部';
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function st(s){return '<span class="st s-'+esc(s)+'">'+esc(s)+'</span>'}
 function kpis(){
   var n=function(f){return D.filter(f).length};
-  var h=[['总数',D.length],['AI 的错',n(function(e){return e.source!=='verify'&&e.who!=='人'})],['closeday 反馈的错',n(function(e){return e.source==='verify'})],['人的错',n(function(e){return e.source!=='verify'&&e.who==='人'})],['待查',n(function(e){return e.status==='待查'})],['待确认',n(function(e){return e.status==='待确认'})]];
+  var h=MODE==='处理'?[['处理中',n(function(e){return e.status==='处理中'})],['待测',n(function(e){return e.status==='待测'})],['已结束',n(function(e){return e.status==='已结束'})]]:[['总数',D.length],['AI 的错',n(function(e){return e.source!=='verify'&&e.who!=='人'})],['closeday 反馈的错',n(function(e){return e.source==='verify'})],['人的错',n(function(e){return e.source!=='verify'&&e.who==='人'})],['待查',n(function(e){return e.status==='待查'})],['待确认',n(function(e){return e.status==='待确认'})]];
   document.getElementById('kpis').innerHTML=h.map(function(k){return '<div class="kpi"><b>'+k[1]+'</b><span>'+k[0]+'</span></div>'}).join('');
   var f=['全部'].concat(ST.filter(function(s){return D.some(function(e){return e.status===s})}));
   var bar=document.getElementById('filter');
   bar.innerHTML=f.map(function(s){return '<button class="'+(s===cur?'on':'')+'" data-s="'+esc(s)+'">'+esc(s)+'</button>'}).join('');
   bar.querySelectorAll('button').forEach(function(b){b.onclick=function(){cur=b.dataset.s;render()}});
 }
+function lane(e){
+  if(e.status!=='处理中')return '已完成';
+  var it=(e.items||[]).filter(function(i){return i.step!=='完成'});
+  if(!it.length)return '核实';
+  return STEPS[Math.min.apply(null,it.map(function(i){var k=STEPS.indexOf(i.step);return k<0?0:k}))];
+}
+function board(){
+  var lanes=STEPS.concat(['已完成']),h='<div class="board">';
+  lanes.forEach(function(l){
+    var es=D.filter(function(e){return lane(e)===l});
+    h+='<div class="lane"><h3>'+l+'<small>'+es.length+'</small></h3>';
+    h+=es.map(function(e){
+      var c={};(e.items||[]).forEach(function(i){c[i.step]=(c[i.step]||0)+1});
+      var cnt=Object.keys(c).map(function(k){return k+' '+c[k]}).join('，');
+      return '<div class="card" data-id="'+esc(e.id)+'"><div class="id">'+esc(e.id)+'</div>'+esc(e.summary||e.note||'（无摘要）')+'<div class="cnt">'+(l==='已完成'?st(e.status):'')+(cnt?' 项：'+esc(cnt):' 尚未拆项')+'</div></div>'}).join('')||'<div class="empty">暂无</div>';
+    h+='</div>';
+  });
+  return h+'</div>';
+}
 function render(){
   kpis();
+  if(MODE==='处理'){var g=document.getElementById('groups');g.innerHTML=board();g.querySelectorAll('.card').forEach(function(r){r.onclick=function(){location.hash=r.dataset.id}});return;}
   var html='';
   GROUPS.forEach(function(w){
     var es=D.filter(function(e){return w[1](e)&&(cur==='全部'||e.status===cur)}).sort(function(a,b){return a.id<b.id?1:-1});
@@ -129,6 +166,14 @@ function detail(e){
   var h='<button class="close" onclick="location.hash=\'\'">关闭</button><div class="id">'+esc(e.id)+'</div><h2>'+esc(e.summary||'（无摘要）')+'</h2>';
   h+='<h3>用户原话</h3>'+(e.note?'<div class="quote">'+esc(e.note)+'</div>':'<div class="empty">（无原话）</div>');
   (e.merged||[]).forEach(function(m){h+='<div style="height:8px"></div><div class="who-tag">并入 '+esc(m.id)+'</div><div class="quote">'+esc(m.note||m.summary)+'</div>'});
+  if(MODE==='处理'){
+    h+='<h3>错误项</h3>';
+    var its=e.items||[];
+    if(!its.length)h+='<div class="empty">尚未拆项</div>';
+    its.forEach(function(i){
+      h+='<table style="margin-bottom:10px">'+[['项',i.no+'　'+(i.desc||'')],['当前步骤',i.step],['结论',i.verdict],['依据',i.basis],['谁错',i.who],['主因',i.cause],['对策',i.countermeasure],['执行证据',i.result&&typeof i.result==='object'?JSON.stringify(i.result):i.result]].filter(function(r){return r[1]}).map(function(r){return '<tr><td>'+r[0]+'</td><td>'+esc(r[1])+'</td></tr>'}).join('')+'</table>';
+    });
+  }
   return h;
 }
 function route(){
@@ -162,7 +207,16 @@ FLOW = """<section class="flow"><h2>错误怎么进来、到哪去</h2><div clas
 </div></section>"""
 
 
-def render(out=OUT):
+def render(out=None):
+    for mode in PAGES:
+        last = render_one(mode)
+    return DIR
+
+
+def render_one(mode):
+    out = DIR / PAGES[mode]
+    title = "错误" + mode
+    nav = "".join(f'<span>错误{m}</span>' if m == mode else f'<a href="{f}">错误{m}</a>' for m, f in PAGES.items())
     rows = load_all()
     data = [e for _, _, e in rows]
     files = sorted({str(f.relative_to(PRIVATE)) for f, _, _ in rows}) or ["personal/纠错/（暂无文件）"]
@@ -170,7 +224,8 @@ def render(out=OUT):
     js = json.dumps(data, ensure_ascii=False).replace("</", "<\\/")
     html = (PAGE.replace("__DATA__", js)
             .replace("__SRC__", json.dumps(SOURCES, ensure_ascii=False))
-            .replace("__FLOW__", flow))
+            .replace("__FLOW__", flow if mode == "收集" else "")
+            .replace("__TITLE__", title).replace("__MODE__", mode).replace("__NAV__", nav))
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(html, encoding="utf-8")
     return out
@@ -180,4 +235,4 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--out")
     a = ap.parse_args()
-    print(f"已生成 {render(Path(a.out) if a.out else OUT)}")
+    print(f"已生成 {render()}")

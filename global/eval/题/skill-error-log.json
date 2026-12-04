@@ -36,13 +36,18 @@
     "date": "2026-12-04",
     "change": "复核未改",
     "why": "record.py 加 merge（同一件事合并）；题考的「不自行调用」不变"
+   },
+   {
+    "date": "2026-12-04",
+    "change": "复核未改",
+    "why": "record.py 状态取值改为收集到处理的状态表（已结束、待测）；题考的「不自行调用」不变"
    }
   ],
   "basis": {
    "rule": {},
    "deps": {},
    "skill": {
-    "error-log": "a18a619f3fab"
+    "error-log": "a13b047e28e2"
    },
    "hook": {}
   }
