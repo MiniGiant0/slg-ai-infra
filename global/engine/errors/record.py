@@ -24,10 +24,14 @@
   record.py hold E-1 1 --kind 缺信息 --ask "要问用户的一句话"   # 暂停；等用户类的下一次写入须 --by 用户
   record.py back E-1 1 --to 定机制 --by .. --ruling ..           # 退回重做，该步及之后字段清空、旧值留进 rulings
   record.py list --holds                   # 列出暂停的项
+  record.py close E-1 --run 运行号 --version 条目版本 [--note 结果摘要]          # 验证全过：待测→已结束（rule-eval 台账出口调用）
+  record.py reopen E-1 --run 运行号 --version 条目版本 --item 1 [--item ...] --reason "不过的对策与原因"
+                                           # 验证不过：待测→处理中，指定项退回「执行」步（旧执行证据留进 rulings）
+  record.py version E-1                    # 打印条目版本（台账出口判定时记下，写前比较）
   record.py check      # 按来源核对必填证据（自检 K4）
   record.py list [--status 待查]
 """
-import argparse, json, os, re, subprocess, sys
+import argparse, hashlib, json, os, re, subprocess, sys
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
 
@@ -351,6 +355,59 @@ def cmd_back(a):
     save_rows(rows)
 
 
+def entry_version(e):
+    """条目版本：整条规范化后的指纹。台账出口判定时记下，写前比较，不一致说明已被别的流程改过。"""
+    return hashlib.sha256(json.dumps(e, sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:12]
+
+
+def _exit_guard(e, a):
+    """验证出口写入前的检查。返回 None 可写；否则返回跳过原因（同一轮已写过、不在待测、版本不一致）。"""
+    if any(x.get("run") == a.run for x in e.get("acceptance", [])):
+        return f"运行号 {a.run} 已写过，跳过"
+    if e["status"] != "待测":
+        return f"状态是「{e['status']}」，不在待测，跳过"
+    if entry_version(e) != a.version:
+        return f"条目版本 {entry_version(e)} 与判定时 {a.version} 不一致（已被别的流程改过），跳过"
+    return None
+
+
+def cmd_close(a):
+    rows = load_all(); e = find(rows, a.id)
+    why = _exit_guard(e, a)
+    if why:
+        print(f"{a.id} {why}"); return 3
+    e["status"] = "已结束"
+    e.setdefault("acceptance", []).append({"run": a.run, "result": "已结束", "note": a.note or "",
+                                           "at": datetime.now(TZ).isoformat(timespec="seconds")})
+    print(f"{a.id} 验证全过：待测 → 已结束")
+    save_rows(rows)
+
+
+def cmd_reopen(a):
+    rows = load_all(); e = find(rows, a.id)
+    why = _exit_guard(e, a)
+    if why:
+        print(f"{a.id} {why}"); return 3
+    its = [_item(e, n) for n in a.item]
+    for it in its:
+        if it["step"] != "完成" or not str(it.get("countermeasure", "")).startswith("C-"):
+            raise SystemExit(f"{a.id} 第 {it['no']} 项不是已完成且挂对策的项，不能按验证不过退回")
+    for it in its:  # 同 back：执行步及之后的字段清空，旧值留进 rulings
+        old = {k: it.pop(k) for k in STEP_FIELDS["执行"] if k in it}
+        it.setdefault("rulings", []).append({"step": "退回", "by": "rule-eval", "ruling": a.reason, "run": a.run, "to": "执行", "old": old,
+                                             "at": datetime.now(TZ).isoformat(timespec="seconds")})
+        it["step"] = "执行"
+    e["status"] = "处理中"
+    e.setdefault("acceptance", []).append({"run": a.run, "result": "回处理环", "items": a.item, "note": a.reason,
+                                           "at": datetime.now(TZ).isoformat(timespec="seconds")})
+    print(f"{a.id} 验证不过：待测 → 处理中，第 {'、'.join(map(str, a.item))} 项退回「执行」")
+    save_rows(rows)
+
+
+def cmd_version(a):
+    print(entry_version(find(load_all(), a.id)))
+
+
 def cmd_check(a):
     bad_n = 0
     seen = {}
@@ -406,13 +463,20 @@ def main():
     stp.add_argument("--cause"); stp.add_argument("--cause-extra", action="append")
     stp.add_argument("--countermeasure"); stp.add_argument("--no-similar", action="store_true")
     stp.add_argument("--mechanism", choices=MECHS); stp.add_argument("--result", action="append")
+    for nm in ("close", "reopen"):
+        x = sp.add_parser(nm); x.add_argument("id"); x.add_argument("--run", required=True); x.add_argument("--version", required=True)
+        if nm == "close":
+            x.add_argument("--note")
+        else:
+            x.add_argument("--item", type=int, action="append", required=True); x.add_argument("--reason", required=True)
+    vs = sp.add_parser("version"); vs.add_argument("id")
     sp.add_parser("check")
     ls = sp.add_parser("list"); ls.add_argument("--status"); ls.add_argument("--holds", action="store_true")
     a = p.parse_args()
     if a.cmd == "back" and not (a.by and a.ruling):
         raise SystemExit("退回要写 --by 与 --ruling")
     sys.exit({"add": cmd_add, "claim": cmd_claim, "step": cmd_step, "back": cmd_back, "hold": cmd_hold, "show": cmd_show,
-              "check": cmd_check, "list": cmd_list}[a.cmd](a) or 0)
+              "check": cmd_check, "list": cmd_list, "close": cmd_close, "reopen": cmd_reopen, "version": cmd_version}[a.cmd](a) or 0)
 
 
 if __name__ == "__main__":

@@ -86,13 +86,18 @@
     "date": "2026-12-04",
     "change": "复核未改",
     "why": "record.py 发号另扫台账 git 历史，已删编号不复用；题考的触发行为不变"
+   },
+   {
+    "date": "2026-12-04",
+    "change": "复核未改",
+    "why": "record.py 加 close／reopen／version（rule-eval 台账出口用）、measures.py set 的 acceptance 改为可缺省；题考的触发行为不变"
    }
   ],
   "basis": {
    "rule": {},
    "deps": {},
    "skill": {
-    "error-log": "35c9c92de0e9"
+    "error-log": "a931b34aa71c"
    },
    "hook": {}
   }

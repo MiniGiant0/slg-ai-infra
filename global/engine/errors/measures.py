@@ -122,7 +122,7 @@ def cmd_set(a):
             for k in m["artifacts"]:
                 if x in m["artifacts"][k]: m["artifacts"][k].remove(x)
         if a.status: m["status"] = a.status
-        if a.acceptance: m["acceptance"] = a.acceptance
+        if getattr(a, "acceptance", None): m["acceptance"] = a.acceptance  # 其他脚本构造参数时可不带
         if a.rule: m["rules"] = a.rule  # 关联规则只存 ID；规则合并、改号或写错时整组替换
         if a.confirm or a.mechanism or a.status: m["confirmed_at"] = today()
         write(f, ms)
