@@ -149,7 +149,7 @@
   ],
   "layer": "通用",
   "author": "Claude",
-  "status": "草稿",
+  "status": "生效",
   "history": [
    {
     "date": "2026-12-03",
@@ -175,6 +175,11 @@
     "date": "2026-12-04",
     "change": "复核未改",
     "why": "⑫ 切片 3d：closeday 接真跑题、反跑按反跑目标分组（含删步）、删步未挂的归因判定，fp 加 reverse_of；题考的行为与技能步骤不变"
+   },
+   {
+    "date": "2026-12-04",
+    "change": "草稿转生效",
+    "why": "closeday 正跑 2/3 过；反跑删 step:rule-change:4 后 0/3 挂"
    }
   ],
   "basis": {
