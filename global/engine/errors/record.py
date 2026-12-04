@@ -102,9 +102,21 @@ def from_transcript(path, uuid):
     return msg_text(r), prev, model, r.get("sessionId", ""), r.get("timestamp", "")
 
 
+def used_in_history(pre):
+    """私有仓台账目录 git 历史里出现过的同日序号：已删条目的编号也算用过，不复用。"""
+    paths = [str(d.relative_to(PRIVATE)) for d in ledger_dirs()]
+    try:
+        out = subprocess.run(["git", "-C", str(PRIVATE), "log", "--all", "-p", "--format=", "-G", re.escape(pre),
+                              "--", *paths], capture_output=True, text=True, check=True).stdout
+    except Exception:
+        return []
+    return [int(n) for n in re.findall(re.escape(pre) + r"(\d+)", out)]
+
+
 def next_id(day, existing):
     pre = f"E-{day}-"
     nums = [int(e["id"][len(pre):]) for _, _, e in existing if e["id"].startswith(pre)]
+    nums += used_in_history(pre)
     return f"{pre}{max(nums, default=0) + 1:02d}"
 
 

@@ -31,6 +31,11 @@
     "date": "2026-12-04",
     "change": "复核未改",
     "why": "measures.py set 加 --drop（移除失效执行件）；题考的触发行为不变"
+   },
+   {
+    "date": "2026-12-04",
+    "change": "复核未改",
+    "why": "record.py 发号另扫台账 git 历史，已删编号不复用；题考的触发行为不变"
    }
   ],
   "basis": {
@@ -40,7 +45,7 @@
     "P2": "d9c4a64f9c8e"
    },
    "skill": {
-    "error-process": "7595503fd9f4"
+    "error-process": "209af30129f6"
    },
    "hook": {}
   }
@@ -77,6 +82,11 @@
     "date": "2026-12-04",
     "change": "复核未改",
     "why": "measures.py set 加 --drop（移除失效执行件）；题考的触发行为不变"
+   },
+   {
+    "date": "2026-12-04",
+    "change": "复核未改",
+    "why": "record.py 发号另扫台账 git 历史，已删编号不复用；题考的触发行为不变"
    }
   ],
   "basis": {
@@ -86,7 +96,7 @@
     "P2": "d9c4a64f9c8e"
    },
    "skill": {
-    "error-process": "7595503fd9f4"
+    "error-process": "209af30129f6"
    },
    "hook": {}
   }

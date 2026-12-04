@@ -81,13 +81,18 @@
     "date": "2026-12-04",
     "change": "复核未改",
     "why": "measures.py set 加 --drop（移除失效执行件）；题考的触发行为不变"
+   },
+   {
+    "date": "2026-12-04",
+    "change": "复核未改",
+    "why": "record.py 发号另扫台账 git 历史，已删编号不复用；题考的触发行为不变"
    }
   ],
   "basis": {
    "rule": {},
    "deps": {},
    "skill": {
-    "error-log": "c8330c7bdaf8"
+    "error-log": "35c9c92de0e9"
    },
    "hook": {}
   }
