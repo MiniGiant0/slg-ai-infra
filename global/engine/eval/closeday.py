@@ -1081,8 +1081,21 @@ def st(v, extra=""):
     return Raw(f'<td class="{CLS.get(v, "")}">{E(v)}{E(extra)}</td>')
 
 
+# 报告栏目清单：规则源《closeday 方案》第四节「报告只放三块」（对策 C-2，纠错台账 E-20261204-01）。
+# 改栏目须先改规则页，再改这里；render 出报告后核对二级标题与此一致，不一致即报错。
+SECTIONS = ("趋势（今天与过去 30 天）", "要处理", "每日错误汇总")
+
+
 def render(r):
-    """O12 报告只放用户关心的三块：两张趋势图、要处理、每日错误汇总（《closeday 方案》执行方案第四节）。全部数据仍写进同名 JSON。"""
+    """报告只放三块：趋势（两张图）、要处理、每日错误汇总（《closeday 方案》第四节）。全部数据仍写进同名 JSON。"""
+    html = _render(r)
+    got = tuple(re.findall(r"<h2>(.*?)</h2>", html))
+    if got != SECTIONS:
+        raise RuntimeError(f"closeday 报告栏目与《closeday 方案》第四节不符：应为 {SECTIONS}，实为 {got}")
+    return html
+
+
+def _render(r):
     o = ['<!doctype html>\n<html lang="zh-CN">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width,initial-scale=1">\n',
          f"<title>closeday {E(r['date'])}</title>\n<style data-theme></style>\n</head>\n<body>\n<main>\n<article>\n",
          f"<h1>closeday {E(r['date'])}</h1>\n"]
