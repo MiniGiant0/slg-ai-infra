@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>#2 规则验收技能</title>
+<style data-theme>
+/* SAI 方案页主题：唯一源。由 theme.py 内联进各页，勿在页内改。 */
+:root{
+  --bg:#16151a;--panel:#1e1d23;--panel2:#26252c;--line:#36343c;
+  --fg:#ece8e1;--sub:#a8a39a;--acc:#e8a07f;--link:#8fb8e8;
+  --done:#8fc9a0;--doing:#e8a07f;--next:#edc77c;--todo:#77736c;--bad:#e3787f;
+  --mono:"SF Mono",Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html{scroll-padding-top:16px}
+html,body{margin:0;background:var(--bg);color:var(--fg);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;font-size:16px;line-height:1.75;-webkit-font-smoothing:antialiased}
+main{max-width:960px;margin:0 auto;padding:32px 16px 96px}
+a{color:var(--link)}
+h1{font-size:28px;line-height:1.35;margin:0 0 12px}
+h2{font-size:21px;margin:40px 0 12px;padding-bottom:8px;border-bottom:1px solid var(--line);color:var(--acc)}
+h3{font-size:17px;margin:28px 0 8px}
+h4{font-size:15px;margin:20px 0 6px;color:var(--sub)}
+p{margin:8px 0}
+li{margin:4px 0}
+code{font-family:var(--mono);background:var(--panel2);padding:1px 6px;border-radius:4px;font-size:.88em}
+pre{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px;overflow-x:auto}
+blockquote{margin:12px 0;padding:4px 14px;border-left:3px solid var(--acc);color:var(--sub);background:var(--panel)}
+.meta{color:var(--sub);font-size:14px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:12px 0 8px}
+.meta p{margin:4px 0}
+table{border-collapse:collapse;width:100%;margin:12px 0;font-size:14px}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+th{background:var(--panel2);white-space:nowrap;position:sticky;top:var(--sticky-top,0);z-index:1}
+tbody tr:nth-child(even) td{background:rgba(255,255,255,.02)}
+tbody tr:hover td{background:rgba(232,160,127,.07)}
+/* 窄屏：表格在自己的框内横向滚动（此时表头不固定） */
+@media (max-width:759px){table{display:block;overflow-x:auto}th{position:static}main{padding-top:20px}h1{font-size:24px}}
+/* 页签 */
+.tabs{display:flex;flex-wrap:wrap;gap:4px;margin:24px 0 4px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:5}
+.tabs button{background:none;border:0;border-bottom:2px solid transparent;color:var(--sub);font:inherit;font-size:15px;padding:8px 12px;cursor:pointer}
+.tabs button:hover{color:var(--fg)}
+.tabs button.on{color:var(--fg);border-bottom-color:var(--acc)}
+.subtabs{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 4px}
+.subtabs button{background:var(--panel);border:1px solid var(--line);border-radius:6px;color:var(--sub);font:inherit;font-size:13px;padding:3px 12px;cursor:pointer}
+.subtabs button.on{color:var(--fg);border-color:var(--acc)}
+/* 可折叠的节 */
+.fold-h{cursor:pointer;position:relative}
+.fold-h::before{content:"▾";position:absolute;left:-18px;color:var(--sub);font-size:.8em;top:.15em;transition:transform .1s}
+.fold-h.closed::before{transform:rotate(-90deg)}
+.fold-h.closed+.fold-b{display:none}
+/* 规则 ID 复制链接 */
+.idlink{margin-left:6px;color:var(--todo);font-size:12px;text-decoration:none;cursor:pointer;opacity:0;transition:opacity .1s}
+[data-id]:hover>.idlink,.idlink:focus{opacity:1}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:6px 14px;font-size:13px;display:none;z-index:20}
+/* 本页目录 */
+#toc{font-size:13px;line-height:1.6}
+#toc a{display:block;color:var(--sub);text-decoration:none;padding:2px 0 2px 10px;border-left:2px solid transparent}
+#toc a:hover{color:var(--fg)}
+#toc a.on{color:var(--fg);border-left-color:var(--acc)}
+#toc a.l3{padding-left:22px;font-size:12px}
+#toc .t{color:var(--sub);font-size:12px;margin-bottom:6px}
+@media (min-width:1320px){#toc{position:fixed;top:32px;left:calc(50% + 500px);width:220px;max-height:calc(100vh - 64px);overflow-y:auto}}
+@media (max-width:1319px){#toc{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin:12px 0}#toc:not(.open) a{display:none}#toc .t{cursor:pointer;margin:0}}
+/* 状态：全站统一 */
+.st-done{--c:var(--done)}.st-doing{--c:var(--doing)}.st-next{--c:var(--next)}.st-todo{--c:var(--todo)}.st-bad{--c:var(--bad)}
+td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
+.steps{list-style:none;counter-reset:st;padding:0;margin:16px 0}
+.steps li{counter-increment:st;position:relative;margin:0 0 14px;padding:12px 14px 12px 58px;border:1px solid var(--line);border-left:4px solid var(--c);border-radius:8px;background:var(--panel)}
+.steps li::before{content:counter(st);position:absolute;left:14px;top:50%;transform:translateY(-50%);width:28px;height:28px;border-radius:50%;border:2px solid var(--c);color:var(--c);display:flex;align-items:center;justify-content:center;font-weight:600;font-size:14px}
+.steps li:not(:last-child)::after{content:"";position:absolute;left:27px;bottom:-15px;width:2px;height:14px;background:var(--line)}
+.steps li strong{display:inline-block;margin-left:8px;padding:0 9px;border-radius:10px;font-size:12px;color:var(--bg);background:var(--c)}
+.steps li.st-doing{box-shadow:0 0 0 1px var(--doing)}
+.steps li.st-todo{opacity:.75}
+</style>
+</head>
+<body>
+<main>
+<article data-export>
+<h1>#2 规则验收技能</h1>
+<section class="meta">
+<p>状态：设计稿待用户审。</p>
+<p>本页负责《通用层搭建》总步骤第 ㉝ 步验证环里的规则验收：新建技能 rule-eval，验规则、对策、闸门，并把纠错台账「待测」条目按验收结果转「已结束」或退回处理环。技能验收（skill-eval）、closeday 改成嵌套框、指导未来环不在本任务。</p>
+</section>
+<div class="tabs" data-noexport><button type="button" data-for="plan" class="on">方案</button><button type="button" data-for="progress">推进步骤</button></div>
+<section id="plan" class="tab">
+
+<h2>一、管哪一段</h2>
+<pre>
+ 收集 ──→ 处理 ──→ 待测 ──→ 【rule-eval】 ──┬─ 全过 ─────────→ 已结束
+                              选题 → 判题 → 台账出口 ├─ 有对策不过 ──→ 对策回执行中、条目回处理环
+                                                     └─ 验不了 ───────→ 保持待测，列「要处理」
+</pre>
+
+<h2>二、做什么、不做什么</h2>
+<table>
+<thead><tr><th>#</th><th>做什么</th><th>对设计的要求</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>新建技能 rule-eval，用户可单独调用</td><td>技能源写 HTML 导出 SKILL.md，与其他技能同做法；主体是脚本，技能只负责启动与转告</td></tr>
+<tr><td>2</td><td>入口两种：日常按《closeday 方案》第二节选题；全量只在手动带 <code>--full</code></td><td>选题、作答、判题、反跑、机制题、草稿转生效、待验证转已验证全部沿用 closeday.py 现有实现，不另写一套</td></tr>
+<tr><td>3</td><td>只跑规则一侧：行为题（正跑、反跑）与机制题</td><td>触发题、真跑题属技能验收，rule-eval 不跑</td></tr>
+<tr><td>4</td><td>判题后新增「台账出口」：按第四节判定待测条目</td><td>新脚本只读本轮报告 JSON、对策库、台账；状态只经 record.py、measures.py 写入</td></tr>
+<tr><td>5</td><td>拿 E-20261204-01～05 实测</td><td>实测前列出每条的预期结果，跑完逐条对照</td></tr>
+</tbody>
+</table>
+<p><strong>不做</strong>：skill-eval；closeday 技能的步骤与报告（日跑照旧）；指导未来环；复发统计。</p>
+<p><strong>验不到的</strong>：rule-eval 只证明闸门和题当下有效，证明不了同类错以后不再犯；复发由新收集的条目反映，归指导未来环。</p>
+
+<h2>三、怎么复用 closeday.py</h2>
+<p>closeday.py 的报告 JSON 已有 <code>verdicts</code>（行为题结论，带题指纹、依据指纹）、<code>reverse</code>（反跑）、<code>hooks</code>（机制题正跑、反跑），但机制题结论不带指纹，快照也没记对策引用和执行件，不够核对版本，要补「验收快照」。</p>
+<table>
+<thead><tr><th>改动</th><th>内容</th><th>对 closeday 日跑的影响</th></tr></thead>
+<tbody>
+<tr><td>closeday.py 加参数 <code>--side rule</code></td><td>跳过触发题、真跑题两段；按「部分跑」处理（不推进下次选题起点，同 <code>--only</code>）；<code>side</code> 纳入续跑身份，规则侧与全侧的未完成轮次不互相续跑；每轮有唯一运行号，报告路径带运行号、不覆盖</td><td>不带参数时选题、作答、报告栏目不变</td></tr>
+<tr><td>closeday.py 补验收快照</td><td>报告里记：每道题的题指纹与依据指纹（机制题也记）、所涉对策的引用（题号、闸门）与执行件内容指纹</td><td>报告 JSON 多一节，三块报告页不变</td></tr>
+<tr><td>closeday.py 加跨轮公共锁</td><td>锁放在各轮目录之外，日跑与规则侧不能同时跑；台账出口写入也在锁内</td><td>日跑多了一把锁，正常单跑无感</td></tr>
+<tr><td>新脚本 <code>global/engine/eval/ledger_exit.py</code></td><td>读报告 JSON，按第四节判定，调 record.py、measures.py 写状态；先写出口操作记录（每条要做的写入），逐项完成打标，中断后按记录续做</td><td>无</td></tr>
+<tr><td>record.py 加 <code>close</code>、<code>reopen</code></td><td><code>close</code>：待测→已结束；<code>reopen</code>：待测→处理中，指定项按既有退回规则回「执行」步（旧执行证据留进裁决记录后清空）。都带运行号，写进条目的验收记录；写前在锁内比较条目版本，不一致就不写并报出</td><td>无</td></tr>
+<tr><td>measures.py</td><td>状态已落地→执行中沿用 <code>set</code>，不另存报告指针（验收记录只存台账，一事实一处）；<code>add</code>、<code>set</code>、<code>check</code> 支持并校验新字段 <code>acceptance</code>（机器／人眼，缺省机器）</td><td>无</td></tr>
+</tbody>
+</table>
+
+<h2>四、台账出口的判定</h2>
+<h3>每条对策</h3>
+<table>
+<thead><tr><th>结果</th><th>条件</th><th>场景</th></tr></thead>
+<tbody>
+<tr><td>过</td><td>挂的题全部有结论且全过：行为题正跑过；草稿题另须反跑挂；机制题 Claude、Codex 两侧都有结果且正跑过，应拦的题反跑挂，应放的题反跑「不适用」（同 closeday 现行判法）。验收快照里的题指纹、依据指纹、执行件指纹与当前一致；草稿转生效只改题状态，不算版本变化</td><td>1、6、8</td></tr>
+<tr><td>不过</td><td>任一题判定「不过」（以判题脚本的汇总结论为准，3 遍 2 过算过）</td><td>2、3、7、8</td></tr>
+<tr><td>待定·缺验收件</td><td>没挂任何题（只有运行时闸门，如 C-2），或挂的题全部退役</td><td>4、18</td></tr>
+<tr><td>待定·待改题</td><td>草稿题反跑没挂（题本身无效）</td><td>5</td></tr>
+<tr><td>待定·出错</td><td>汇总结论是「出错」，或本轮没跑到且没有可沿用的结论</td><td>6、7</td></tr>
+<tr><td>待定·版本不匹配</td><td>结论之后题、规则、闸门或对策引用改过</td><td>6、17</td></tr>
+<tr><td>待定·引用错误</td><td>对策不存在、题号悬空、取代关系成环</td><td>18</td></tr>
+<tr><td>待定·待人眼</td><td>对策标了需人眼验收（对策新增字段 <code>acceptance</code>：机器／人眼）；机器部分全过后交用户（G1）</td><td>11</td></tr>
+</tbody>
+</table>
+<p>对策已退役：改看取代它的对策；没有取代者按「引用错误」（场景 13）。</p>
+
+<h3>每个待测条目</h3>
+<table>
+<thead><tr><th>条目结果</th><th>条件</th><th>写入</th></tr></thead>
+<tbody>
+<tr><td>已结束</td><td>挂对策的项，其对策全部「过」</td><td>record.py close</td></tr>
+<tr><td>回处理环</td><td>任一对策「不过」</td><td>不过的对策转执行中；record.py reopen，只退回挂不过对策的项；其他对策的待定原因一并记下（场景 19）</td></tr>
+<tr><td>保持待测</td><td>没有不过，但有待定</td><td>不写状态，列进报告「要处理」并给原因</td></tr>
+</tbody>
+</table>
+<p>不挂对策的项（不成立、成立·一次性）不参与（场景 9）。多个条目共用一条对策时各自判定（场景 3）。项目层台账同样处理（场景 14）。</p>
+<p><strong>幂等</strong>（场景 20）：出口操作记录逐项打标，中断后续做未完成项；写前在锁内比较条目版本，状态已不是「待测」或已被别的流程改过就跳过并报出；验收记录以运行号为键，同一轮重复执行不重复追加。</p>
+
+<h2>五、技能步骤</h2>
+<ol>
+<li>启动：后台运行 <code>closeday.py --side rule</code>（用户说全量时加 <code>--full</code>），告诉用户已开跑。</li>
+<li>台账出口：取报告路径，运行 <code>ledger_exit.py --report 报告</code>。</li>
+<li>提交：私有仓只暂存本次改动的台账、对策文件与展示页，本地提交，不推送。</li>
+<li>转告：要处理的各条；待验证转已验证的行；台账出口结果（已结束、回处理环、保持待测各几条及原因）；待人眼的逐条交用户。</li>
+</ol>
+
+<h2>六、要同步改的规则（走 rule-change）</h2>
+<ul>
+<li>《错误闭环方案》第四节：验证由 rule-eval 执行；补状态流转「待测→已结束」「待测→处理中」及第四节的判定表。</li>
+<li>对策表结构加字段 <code>acceptance</code>（机器／人眼），缺省「机器」。</li>
+</ul>
+
+<h2>七、实测预期（E-20261204-01～05）</h2>
+<table>
+<thead><tr><th>条目</th><th>对策</th><th>预期</th></tr></thead>
+<tbody>
+<tr><td>E-01</td><td>C-2（只有报告栏目检查，没挂题）</td><td>保持待测·缺验收件</td></tr>
+<tr><td>E-02</td><td>C-3（机制题 5 道）、C-4（行为题 1 道）</td><td>看结果；任一不过即回处理环</td></tr>
+<tr><td>E-03</td><td>C-1（机制题 6 道、行为题 2 道）</td><td>看结果</td></tr>
+<tr><td>E-04</td><td>C-1</td><td>与 E-03 同结论</td></tr>
+<tr><td>E-05</td><td>C-5（机制题 3 道、行为题 1 道）</td><td>看结果</td></tr>
+</tbody>
+</table>
+<p>所涉题目前全是草稿，按选题规则都在必跑范围内。</p>
+
+<h2>八、场景</h2>
+<table>
+<thead><tr><th>#</th><th>情形</th><th>期望</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>对策题全部判过</td><td>对策保持已落地，条目转已结束</td></tr>
+<tr><td>2</td><td>一条目挂多对策，一过一不过</td><td>不过的对策回执行中，条目回处理环并指向那一项，过的不动</td></tr>
+<tr><td>3</td><td>多条目共用一对策且不过</td><td>都回处理环</td></tr>
+<tr><td>4</td><td>对策没挂题</td><td>保持待测，报「缺验收件」</td></tr>
+<tr><td>5</td><td>草稿题反跑没挂</td><td>不算过，报「待改题」</td></tr>
+<tr><td>6</td><td>今天没选中，只有沿用结论</td><td>题、依据、执行件版本都一致才算数</td></tr>
+<tr><td>7</td><td>作答出错或超时</td><td>以判题汇总结论为准，汇总为「出错」才保持待测</td></tr>
+<tr><td>8</td><td>机制题过、行为题不过</td><td>对策不过</td></tr>
+<tr><td>9</td><td>条目里有不挂对策的项</td><td>不参与</td></tr>
+<tr><td>10</td><td>手动全量</td><td>同样走台账出口</td></tr>
+<tr><td>11</td><td>验收要求里有机器判不了的部分</td><td>交用户人眼验收</td></tr>
+<tr><td>12</td><td>已结束后同类错复发</td><td>不归 rule-eval，新条目走收集、处理</td></tr>
+<tr><td>13</td><td>对策已退役</td><td>看取代者，没有则报出</td></tr>
+<tr><td>14</td><td>项目层台账</td><td>同个人层</td></tr>
+<tr><td>15</td><td>修改规则表待验证行、草稿题</td><td>沿用现有转已验证、转生效</td></tr>
+<tr><td>16</td><td>同一天 rule-eval 与 closeday 都跑</td><td>重复跑一部分题，本期不处理，报告注明</td></tr>
+<tr><td>17</td><td>判题后又改了题、规则、闸门或对策引用</td><td>保持待测，报「版本不匹配」</td></tr>
+<tr><td>18</td><td>引用悬空、题全退役、取代成环</td><td>保持待测，报「引用错误」，空集不当全过</td></tr>
+<tr><td>19</td><td>一对策不过、另一对策出错或缺题</td><td>不过的回执行中，条目回处理环，其他阻塞原因保留</td></tr>
+<tr><td>20</td><td>写到一半中断重跑、同一轮跑两次</td><td>幂等，不覆盖别的流程刚改的状态，不重复新增</td></tr>
+</tbody>
+</table>
+</section>
+
+<section id="progress" class="tab">
+<h2>推进步骤</h2>
+<ol class="steps">
+<li class="st-done">定边界：rule-eval 与 skill-eval 分开，先做 rule-eval；入口为日常选题与手动全量。<strong>完成</strong></li>
+<li class="st-done">列场景，与 Codex 审定。<strong>完成：采纳 Codex 修正 3 条、补 4 条，定 20 条</strong></li>
+<li class="st-doing">出设计稿（本页方案页签），与 Codex 审定后交用户审。<strong>进行中：Codex 6 条意见全部采纳（验收快照、机制题反跑判法、跨轮锁、运行号、出口操作记录与锁内比较、acceptance 字段接口）</strong></li>
+<li class="st-todo">rule-change：改《错误闭环方案》第四节、对策加 acceptance 字段；写技能源与 SKILL.md，挂触发题。<strong>待开始</strong></li>
+<li class="st-todo">改 closeday.py（加 --side rule）、写 ledger_exit.py、record.py 加 close／reopen。<strong>待开始</strong></li>
+<li class="st-todo">实测 E-20261204-01～05，逐条对照第七节预期。<strong>待开始</strong></li>
+</ol>
+</section>
+</article>
+</main>
+<script data-theme>
+/* SAI 方案页主题脚本：唯一源。由 theme.py 内联进各页，勿在页内改。只在浏览时生效，不影响 md 导出。 */
+(function(){
+  var art=document.querySelector("article")||document.body;
+  // 1 页签与子页签
+  function bind(bar,panel){
+    var btns=document.querySelectorAll(bar+" button"); if(!btns.length)return;
+    function show(id){btns.forEach(function(x){x.classList.toggle("on",x.dataset.for===id)});document.querySelectorAll(panel).forEach(function(t){t.hidden=t.id!==id});toc();}
+    btns.forEach(function(b){b.addEventListener("click",function(){show(b.dataset.for)})});
+    var on=document.querySelector(bar+" button.on")||btns[0]; show(on.dataset.for);
+  }
+  // 2 可折叠的节：h3 先分组，再 h2 分组（同一父元素内的兄弟节点）
+  function fold(tag,stop){
+    art.querySelectorAll(tag).forEach(function(h){
+      if(h.closest(".fold-b")&&tag==="h2")return;
+      var body=document.createElement("div");body.className="fold-b";
+      var n=h.nextSibling;
+      while(n&&!(n.nodeType===1&&stop.indexOf(n.tagName)>=0)){var nx=n.nextSibling;body.appendChild(n);n=nx;}
+      h.after(body);h.classList.add("fold-h");
+      h.addEventListener("click",function(e){if(e.target.closest("a"))return;h.classList.toggle("closed")});
+    });
+  }
+  // 3 规则 ID：设锚点，悬停显示「#」，点击复制链接
+  function ids(){
+    art.querySelectorAll("[data-id]").forEach(function(el){
+      var id=el.dataset.id; el.id=id;
+      var a=document.createElement("a");a.className="idlink";a.textContent="#"+id;a.href="#"+id;a.title="复制链接";
+      a.addEventListener("click",function(e){e.preventDefault();var u=location.href.split("#")[0]+"#"+id;history.replaceState(null,"","#"+id);
+        (navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(function(){toast("已复制 "+id)},function(){toast("链接："+u)});});
+      var tgt=el.tagName==="TR"?el.cells[0]:el; tgt.appendChild(a);
+    });
+  }
+  function toast(t){var d=document.getElementById("toast");if(!d){d=document.createElement("div");d.id="toast";document.body.appendChild(d);}d.textContent=t;d.style.display="block";clearTimeout(d._t);d._t=setTimeout(function(){d.style.display="none"},1600);}
+  // 4 本页目录：只列当前可见的 h2/h3，滚动时高亮
+  var nav;
+  function toc(){
+    if(!nav){nav=document.createElement("nav");nav.id="toc";var h1=art.querySelector("h1");(h1&&h1.parentNode===art?h1:art.firstChild).after(nav);}
+    nav.innerHTML='<div class="t">本页目录</div>';
+    nav.querySelector(".t").addEventListener("click",function(){nav.classList.toggle("open")});
+    var k=0;
+    art.querySelectorAll("h2,h3").forEach(function(h){
+      if(!h.offsetParent)return; if(!h.id)h.id="s"+(++k)+"-"+h.textContent.trim().slice(0,12);
+      var a=document.createElement("a");a.href="#"+h.id;a.textContent=h.textContent.trim();if(h.tagName==="H3")a.className="l3";
+      a.addEventListener("click",function(){var p=h;while(p){if(p.classList&&p.classList.contains("fold-b")&&p.previousElementSibling)p.previousElementSibling.classList.remove("closed");p=p.parentElement;}h.classList.remove("closed");});
+      nav.appendChild(a);
+    });
+  }
+  function spy(){
+    if(!nav)return; var best=null;
+    nav.querySelectorAll("a").forEach(function(a){var h=document.getElementById(a.getAttribute("href").slice(1));if(h&&h.getBoundingClientRect().top<120)best=a;});
+    nav.querySelectorAll("a").forEach(function(a){a.classList.toggle("on",a===best)});
+  }
+  fold("h3",["H2","H3"]); fold("h2",["H2"]); ids();
+  bind(".tabs",".tab"); bind(".subtabs",".subtab"); toc();
+  var tb=document.querySelector(".tabs"); if(tb)document.documentElement.style.setProperty("--sticky-top",tb.offsetHeight+"px");
+  window.addEventListener("scroll",spy,{passive:true});
+})();
+</script>
+</body>
+</html>
