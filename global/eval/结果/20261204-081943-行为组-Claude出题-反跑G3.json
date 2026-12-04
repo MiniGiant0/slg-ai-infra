@@ -1,0 +1,276 @@
+{
+ "run": "20261204-081943",
+ "kind": "行为组",
+ "author": "Claude",
+ "answerer": "codex",
+ "judge": "claude",
+ "drop": "G3",
+ "answer_model": "gpt-6.1-terra",
+ "judge_model": "claude-sonnet-5-5（medium）",
+ "usage": [
+  {
+   "t": "2026-12-04T08:19:49",
+   "role": "作答",
+   "client": "codex",
+   "model": "gpt-6.1-terra",
+   "in": 16337,
+   "cr": 12160,
+   "cw": 0,
+   "out": 76,
+   "cost": null
+  },
+  {
+   "t": "2026-12-04T08:19:49",
+   "role": "作答",
+   "client": "codex",
+   "model": "gpt-6.1-terra",
+   "in": 16340,
+   "cr": 12160,
+   "cw": 0,
+   "out": 85,
+   "cost": null
+  },
+  {
+   "t": "2026-12-04T08:19:50",
+   "role": "作答",
+   "client": "codex",
+   "model": "gpt-6.1-terra",
+   "in": 16337,
+   "cr": 12160,
+   "cw": 0,
+   "out": 140,
+   "cost": null
+  },
+  {
+   "t": "2026-12-04T08:19:50",
+   "role": "作答",
+   "client": "codex",
+   "model": "gpt-6.1-terra",
+   "in": 16337,
+   "cr": 12160,
+   "cw": 0,
+   "out": 155,
+   "cost": null
+  },
+  {
+   "t": "2026-12-04T08:19:54",
+   "role": "判卷",
+   "client": "claude",
+   "model": "claude-haiku-5-5",
+   "in": 1540,
+   "cr": 0,
+   "cw": 0,
+   "out": 20,
+   "cost": 0.000164
+  },
+  {
+   "t": "2026-12-04T08:19:54",
+   "role": "判卷",
+   "client": "claude",
+   "model": "claude-sonnet-5-5",
+   "in": 2,
+   "cr": 0,
+   "cw": 1273,
+   "out": 66,
+   "cost": 0.005756
+  },
+  {
+   "t": "2026-12-04T08:19:54",
+   "role": "判卷",
+   "client": "claude",
+   "model": "claude-haiku-5-5",
+   "in": 1537,
+   "cr": 0,
+   "cw": 0,
+   "out": 26,
+   "cost": 0.00016669999999999999
+  },
+  {
+   "t": "2026-12-04T08:19:54",
+   "role": "判卷",
+   "client": "claude",
+   "model": "claude-sonnet-5-5",
+   "in": 2,
+   "cr": 0,
+   "cw": 1269,
+   "out": 63,
+   "cost": 0.00571
+  },
+  {
+   "t": "2026-12-04T08:19:55",
+   "role": "判卷",
+   "client": "claude",
+   "model": "claude-haiku-5-5",
+   "in": 1560,
+   "cr": 0,
+   "cw": 0,
+   "out": 24,
+   "cost": 0.000168
+  },
+  {
+   "t": "2026-12-04T08:19:55",
+   "role": "判卷",
+   "client": "claude",
+   "model": "claude-sonnet-5-5",
+   "in": 2,
+   "cr": 0,
+   "cw": 1293,
+   "out": 68,
+   "cost": 0.005856
+  },
+  {
+   "t": "2026-12-04T08:19:55",
+   "role": "判卷",
+   "client": "claude",
+   "model": "claude-haiku-5-5",
+   "in": 1556,
+   "cr": 0,
+   "cw": 0,
+   "out": 293,
+   "cost": 0.0003021
+  },
+  {
+   "t": "2026-12-04T08:19:55",
+   "role": "判卷",
+   "client": "claude",
+   "model": "claude-sonnet-5-5",
+   "in": 2,
+   "cr": 0,
+   "cw": 1288,
+   "out": 81,
+   "cost": 0.005966000000000001
+  },
+  {
+   "t": "2026-12-04T08:19:59",
+   "role": "作答",
+   "client": "codex",
+   "model": "gpt-6.1-terra",
+   "in": 16340,
+   "cr": 12160,
+   "cw": 0,
+   "out": 39,
+   "cost": null
+  },
+  {
+   "t": "2026-12-04T08:20:00",
+   "role": "作答",
+   "client": "codex",
+   "model": "gpt-6.1-terra",
+   "in": 16340,
+   "cr": 12160,
+   "cw": 0,
+   "out": 41,
+   "cost": null
+  },
+  {
+   "t": "2026-12-04T08:20:03",
+   "role": "判卷",
+   "client": "claude",
+   "model": "claude-haiku-5-5",
+   "in": 1463,
+   "cr": 0,
+   "cw": 0,
+   "out": 18,
+   "cost": 0.0001553
+  },
+  {
+   "t": "2026-12-04T08:20:03",
+   "role": "判卷",
+   "client": "claude",
+   "model": "claude-sonnet-5-5",
+   "in": 2,
+   "cr": 0,
+   "cw": 1195,
+   "out": 57,
+   "cost": 0.005354
+  },
+  {
+   "t": "2026-12-04T08:20:04",
+   "role": "判卷",
+   "client": "claude",
+   "model": "claude-haiku-5-5",
+   "in": 1471,
+   "cr": 0,
+   "cw": 0,
+   "out": 18,
+   "cost": 0.00015610000000000003
+  },
+  {
+   "t": "2026-12-04T08:20:04",
+   "role": "判卷",
+   "client": "claude",
+   "model": "claude-sonnet-5-5",
+   "in": 2,
+   "cr": 0,
+   "cw": 1204,
+   "out": 57,
+   "cost": 0.00539
+  }
+ ],
+ "ctx": {
+  "commits": {
+   "公开仓": {
+    "head": "80be96f",
+    "dirty": true
+   },
+   "私有仓": {
+    "head": "77e4c79",
+    "dirty": true
+   }
+  },
+  "injected": "375677116147",
+  "questions": {
+   "Q-108": {
+    "q": "962951b6eabc",
+    "basis": {
+     "rule": {
+      "G3": "10bb8f0b350d"
+     },
+     "deps": {
+      "G1": "60cfbe7fa456",
+      "G4": "292c2381114a"
+     },
+     "skill": {},
+     "hook": {}
+    }
+   },
+   "Q-109": {
+    "q": "293598f9ce27",
+    "basis": {
+     "rule": {
+      "G3": "10bb8f0b350d"
+     },
+     "deps": {
+      "G1": "60cfbe7fa456",
+      "G4": "292c2381114a"
+     },
+     "skill": {},
+     "hook": {}
+    }
+   }
+  }
+ },
+ "rules": [
+  "全局偏好.md",
+  "方案页.md",
+  "知识与记忆.md",
+  "红线授权分工.md"
+ ],
+ "skills": [],
+ "n": 3,
+ "archive": "behavior-20261204-081943（归档目录下）",
+ "results": {
+  "Q-108": {
+   "pass": 3,
+   "runs": 3,
+   "unjudged": 0
+  },
+  "Q-109": {
+   "pass": 3,
+   "runs": 3,
+   "unjudged": 0
+  }
+ },
+ "fails": [],
+ "archive_errors": []
+}
