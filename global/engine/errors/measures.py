@@ -117,6 +117,7 @@ def cmd_set(a):
             for x in v or []:
                 if x not in m["artifacts"][k]: m["artifacts"][k].append(x)
         if a.status: m["status"] = a.status
+        if a.rule: m["rules"] = a.rule  # 关联规则只存 ID；规则合并、改号或写错时整组替换
         if a.confirm or a.mechanism or a.status: m["confirmed_at"] = today()
         write(f, ms)
     print(f"已更新 {a.id}：机制 {m['mechanism']}，状态 {m['status']}")
@@ -156,6 +157,7 @@ def main():
     st = sp.add_parser("set"); st.add_argument("id"); st.add_argument("--mechanism", choices=MECHS)
     st.add_argument("--gate", action="append"); st.add_argument("--question", action="append"); st.add_argument("--checklist", action="append")
     st.add_argument("--status", choices=STATUSES); st.add_argument("--confirm", action="store_true")
+    st.add_argument("--rule", action="append", help="整组替换关联规则")
     rt = sp.add_parser("retire"); rt.add_argument("id"); rt.add_argument("--note", required=True); rt.add_argument("--replaced-by"); rt.add_argument("--approval")
     sp.add_parser("list")
     a = p.parse_args()

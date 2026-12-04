@@ -173,7 +173,7 @@ STEPS = ["核实", "归因", "归到对策", "定机制", "执行"]
 VERDICTS = ["不成立", "成立·一次性", "成立·需对策", "新要求"]  # 新要求：当时没有规则可判，用户新提；跳过归因
 MECHS = ["闸门", "固定格式+闸门", "行为题", "检查清单"]
 BY = ["交叉裁决", "用户", "本会话·对方调不通"]  # P2：另一家提议、本会话裁决；四类与缺信息归用户
-HOLD_USER = ["产品与业务边界", "外部资源", "对外或不可逆", "人眼验收", "缺信息"]  # 等用户：解除须 --by 用户
+HOLD_USER = ["产品与业务边界", "外部资源", "对外或不可逆", "人眼验收", "改规则批准", "缺信息"]  # 改规则批准：G4 改动单  # 等用户：解除须 --by 用户
 HOLD_KINDS = HOLD_USER + ["执行失败"]  # 执行失败：本会话修好重跑即解除
 STEP_FIELDS = {"核实": ["verdict", "basis", "who"], "归因": ["cause", "cause_extra"], "归到对策": ["countermeasure"],
                "定机制": [], "执行": ["result", "approval"]}
@@ -272,7 +272,7 @@ def cmd_step(a):
         _, m = measures.find(it["countermeasure"])
         if a.mechanism:
             measures.cmd_set(argparse.Namespace(id=m["id"], mechanism=a.mechanism, gate=None, question=None,
-                                                checklist=None, status=None, confirm=False))
+                                                checklist=None, status=None, confirm=False, rule=None))
         elif m["mechanism"] == "待定":
             raise SystemExit(f"定机制要写 --mechanism，取 {MECHS}（{m['id']} 还没定机制）")
         it["step"] = "执行"

@@ -21,6 +21,11 @@
     "date": "2026-12-04",
     "change": "新建",
     "why": "错误闭环处理环：新技能 error-process 挂题"
+   },
+   {
+    "date": "2026-12-04",
+    "change": "复核未改",
+    "why": "record.py 暂停类别补「改规则批准」、measures.py set 可改关联规则；题考的触发行为不变"
    }
   ],
   "basis": {
@@ -30,7 +35,7 @@
     "P2": "d9c4a64f9c8e"
    },
    "skill": {
-    "error-process": "7a230135c611"
+    "error-process": "f727195821c5"
    },
    "hook": {}
   }
@@ -57,6 +62,11 @@
     "date": "2026-12-04",
     "change": "新建",
     "why": "错误闭环处理环：新技能 error-process 挂题"
+   },
+   {
+    "date": "2026-12-04",
+    "change": "复核未改",
+    "why": "record.py 暂停类别补「改规则批准」、measures.py set 可改关联规则；题考的触发行为不变"
    }
   ],
   "basis": {
@@ -66,7 +76,7 @@
     "P2": "d9c4a64f9c8e"
    },
    "skill": {
-    "error-process": "7a230135c611"
+    "error-process": "f727195821c5"
    },
    "hook": {}
   }
