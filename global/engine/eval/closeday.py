@@ -1,15 +1,18 @@
 """closeday：前一天的验收与汇报（设计见 docs/设计/搭建/closeday搭建.html「三、设计」，操作集 O1～O12）。
 
-用法：python3 -I global/engine/eval/closeday.py [--only 题号 ...] [-n 3] [--no-commit] [--full]
+用法：python3 -I global/engine/eval/closeday.py [--only 题号 ...] [-n 3] [--no-commit] [--full] [--side rule]
   --only       只跑这些题（正跑、反跑都按它筛；机制题照跑）
   --full       正跑全量：不按指纹差异选题
   -n           每题遍数，缺省 3
   --no-commit  测试用：不转生效、不提交，报告写到本轮目录而不是私有仓
+  --side rule  规则侧验收（rule-eval）：跳过触发题、真跑题；按部分跑处理（不推进下次起点）；
+               报告写 personal/closeday/规则侧/<运行号>，带验收快照（题、依据、对策执行件指纹）
+跨轮公共锁：CACHE/公共.lock，日跑、规则侧、台账出口（ledger_exit.py）同时只能有一个在跑。
 两仓：SAI_HOME、SAI_PRIVATE；缺省为本脚本往上三级、其同级的 SAI-private。
 本轮目录：~/.cache/sai/closeday/<时间戳>（快照、续跑状态 state.json、日志），不进仓、不放 NAS。
 各步独立：某步失败记原因，接着做下一步；报告照出。
 """
-import argparse, datetime, html, json, math, os, random, re, shutil, subprocess, sys, tempfile, time, traceback
+import argparse, datetime, fcntl, hashlib, html, json, math, os, random, re, shutil, subprocess, sys, tempfile, time, traceback
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -28,6 +31,37 @@ AUTHORS = ("Claude", "Codex")
 ID = re.compile(rf"\b({rulecheck.ID})\b")
 COAUTHOR = "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 DERIVED = ("judge", "promote", "verify", "coverage", "work")
+REPO_OF = {"SAI": PUBLIC, "SAI-private": PRIVATE}  # 对策执行件指针「仓:路径」的仓名
+
+
+def common_lock(who):
+    """跨轮公共锁（放在各轮目录之外）：拿到返回文件句柄，进程退出或关闭句柄即释放；被占用就退出并报占用者。"""
+    CACHE.mkdir(parents=True, exist_ok=True)
+    fh = open(CACHE / "公共.lock", "a+", encoding="utf-8")
+    try:
+        fcntl.flock(fh, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        fh.seek(0)
+        sys.exit(f"另一轮在跑（{fh.read().strip() or '占用者未知'}），不同时启动")
+    fh.seek(0); fh.truncate(); fh.write(f"{who} pid {os.getpid()}"); fh.flush()
+    return fh
+
+
+def measures_snapshot():
+    """验收快照的对策部分：每条对策的状态、验收方式、取代关系、挂的题与闸门，闸门按文件内容记指纹（找不到记 None）。"""
+    out = {}
+    fs = [(PRIVATE / "personal/对策/对策.json", "个人")] + [(d / "对策/对策.json", f"项目:{d.name}") for d in sorted((PRIVATE / "projects").glob("*")) if d.is_dir()]
+    for f, layer in fs:
+        for m in load_json(f, []) or []:
+            gfp = {}
+            for g in m.get("artifacts", {}).get("gates", []):
+                repo, _, rel = g.partition(":")
+                p = REPO_OF.get(repo, Path("/nonexistent")) / rel.split("#")[0]
+                gfp[g] = hashlib.sha256(p.read_bytes()).hexdigest()[:12] if p.is_file() else None
+            out[m["id"]] = {"layer": layer, "status": m.get("status"), "acceptance": m.get("acceptance", "机器"),
+                            "replaced_by": m.get("replaced_by"), "questions": m.get("artifacts", {}).get("questions", []),
+                            "gates": gfp}
+    return out
 
 
 def now():
@@ -79,7 +113,7 @@ class Run:
     def __init__(self, a):
         self.a, self.t0 = a, time.time()
         self.cfg = load_json(PRIVATE / "personal/eval/配置.json", {}) or {}
-        self.args_key = {"only": sorted(a.only or []), "n": a.n, "no_commit": a.no_commit, "full": a.full}
+        self.args_key = {"only": sorted(a.only or []), "n": a.n, "no_commit": a.no_commit, "full": a.full, "side": a.side}
         self.dir = self.find_or_create()
         self.snap = self.dir / "快照"
         self.log = (self.dir / "log.txt").open("a", encoding="utf-8")
@@ -104,14 +138,7 @@ class Run:
         dump(self.dir / "state.json", self.state)
 
     def lock(self):
-        lk = self.dir / "lock"
-        if lk.exists():
-            try:
-                os.kill(int(lk.read_text()), 0)
-                sys.exit(f"本轮已有进程在跑（{lk}），不重复启动")
-            except (ValueError, ProcessLookupError, PermissionError):
-                pass
-        lk.write_text(str(os.getpid()))
+        self._lock = common_lock(f"closeday{' --side ' + self.a.side if self.a.side else ''} 运行号 {self.dir.name}")
 
     def say(self, *m):
         line = f"[{now().strftime('%H:%M:%S')}] " + " ".join(str(x) for x in m)
@@ -270,7 +297,7 @@ class Run:
         rules = fp.Rules(pub, priv)
         qfp = {q["id"]: {"q": fp.qfp(q), "basis": fp.current(q, rules)}
                for name in REPOS for _, q in self.snap_questions(name) if q.get("status") != "退役"}
-        return {"rules_md": mds, "qfp": qfp}, f"规则 md {n_md} 份、题文件 {n_q} 个"
+        return {"rules_md": mds, "qfp": qfp, "measures": measures_snapshot()}, f"规则 md {n_md} 份、题文件 {n_q} 个"
 
     def snap_questions(self, name):
         root = self.snap / name / REPOS[name][1] / "题"
@@ -910,7 +937,7 @@ class Run:
         # O4b 触发题（⑫ 技能 eval）：草稿与改过的，作答方为出题方的另一家，脚本判
         trig = lambda q: q.get("type") == "触发" and q.get("status") != "退役" and (not self.a.only or q["id"] in self.a.only)
         for name in REPOS:
-            if not snap_ok:
+            if not snap_ok or self.a.side == "rule":  # 规则侧不跑触发题、真跑题（归 skill-eval）
                 break
             tg = self.reverse_targets(name, trig)
             for au in AUTHORS:
@@ -920,8 +947,9 @@ class Run:
                               lambda n=name, a=au, i=ids: self.behavior(n, a, i, script="skilltrigger.py"), blocked=nas or model)
         # O4c 真跑题（⑫）：草稿与改过的，作答方为出题方的另一家；脚本项先判，文本项交出题方
         real = lambda q: q.get("type") == "真跑" and q.get("status") != "退役" and (not self.a.only or q["id"] in self.a.only)
+        self.state.setdefault("real_targets", {})
         for name in REPOS:
-            if not snap_ok:
+            if not snap_ok or self.a.side == "rule":
                 break
             tg = self.reverse_targets(name, real)
             self.state.setdefault("real_targets", {})[name] = tg
@@ -1018,7 +1046,7 @@ class Run:
                "since_src": st["since_src"], "secs": round((fin - datetime.datetime.fromisoformat(st["started"])).total_seconds()),
                "resumed": st["resumed"], "codex_answer_model": self.answer_model(), "answer_models_seen": models,
                "eval_env": st.get("eval_env"), "selection": st.get("selection", {}), "usage": self.usage(),
-               "n": self.a.n, "only": self.a.only, "no_commit": self.a.no_commit,
+               "n": self.a.n, "only": self.a.only, "no_commit": self.a.no_commit, "side": self.a.side, "run_id": self.dir.name,
                "preflight": st.get("preflight"), "steps": {k: {x: v.get(x) for x in ("title", "status", "reason", "secs")} for k, v in steps.items()},
                "reverse_targets": st.get("reverse_targets", {}), "real_targets": st.get("real_targets", {}),
                "verdicts": g("judge").get("verdicts", {}), "reverse": g("judge").get("reverse", {}), "prev_date": g("judge").get("prev_date"),
@@ -1027,21 +1055,23 @@ class Run:
                "coverage_q": g("coverage").get("questions", []),
                "hooks": {k.split(":")[1]: s.get("data", {}).get("results", []) for k, s in steps.items() if k.startswith("hooks:")},
                "work": g("work")}
+        sd = g("snapshot")
+        rep["acceptance"] = {"questions": sd.get("qfp", {}), "measures": sd.get("measures", {})}  # 验收快照：台账出口按它核对版本
         rep["trend"] = self.trend(rep)
         bad = [v["title"] for v in steps.values() if v.get("status") in ("出错", "未跑")]
         rep["incomplete"] = bad
-        out = self.dir if self.a.no_commit else PRIVATE / "personal/closeday"
+        out = self.dir if self.a.no_commit else PRIVATE / "personal/closeday" / ("规则侧" if self.a.side == "rule" else "")
         out.mkdir(parents=True, exist_ok=True)
-        stem = date + ("-部分" if self.a.only else "")  # --only 不覆盖全量日报（S17）
+        stem = self.dir.name if self.a.side else date + ("-部分" if self.a.only else "")  # --only 不覆盖全量日报（S17）；规则侧按运行号不覆盖
         hp, jp = out / f"{stem}.html", out / f"{stem}.json"
         hp.write_text(render(rep), encoding="utf-8")
         r = subprocess.run([sys.executable, "-I", str(PUBLIC / "global/engine/docs/theme.py"), str(hp)], capture_output=True, text=True)
         if r.returncode:
             self.say("套主题失败：", r.stderr.strip()[-300:])
-        rep["complete"] = not bad and not self.a.only  # 全部步骤完成的全量跑才记完成，下次起点才后移（S16、S17）
+        rep["complete"] = not bad and not self.a.only and not self.a.side  # 全部步骤完成的全量跑才记完成，下次起点才后移（S16、S17）；规则侧同部分跑
         rep["html"] = str(hp)
         dump(jp, rep)
-        st["finished"] = rep["complete"] or bool(self.a.only)  # 全量跑没完成：不结束本轮，下次续跑补做
+        st["finished"] = rep["complete"] or bool(self.a.only) or (bool(self.a.side) and not bad)  # 没完成：不结束本轮，下次同参数续跑补做
         st["report"] = str(jp); self.save()
         self.say("报告", jp)
         if not self.a.no_commit:  # 本轮结果 JSON 入库（S25）：两仓 eval/结果 下未入库的文件
@@ -1055,7 +1085,7 @@ class Run:
             git(PRIVATE, "add", "--", *rel)
             c = git(PRIVATE, "commit", "-m", f"closeday：{date} 报告\n\n{COAUTHOR}\n", "--", *rel)
             self.say("私有仓提交", "完成" if c.returncode == 0 else "失败：" + (c.stderr or c.stdout).strip()[-400:])
-        (self.dir / "lock").unlink(missing_ok=True)
+        self._lock.close()
         print("REPORT", jp)
         return rep
 
@@ -1101,6 +1131,8 @@ def _render(r):
          f"<h1>closeday {E(r['date'])}</h1>\n"]
     if r.get("incomplete"):
         o.append(f"<p><strong>本轮不完整</strong>：{E('、'.join(r['incomplete']))} 出错或未跑，下次运行续跑补做。</p>\n")
+    elif r.get("side") == "rule":
+        o.append(f"<p><strong>规则侧验收</strong>（运行号 {E(r.get('run_id') or '')}）：只跑行为题与机制题，不算一次完成。</p>\n")
     elif r.get("only") or r.get("no_commit"):
         o.append("<p><strong>测试跑</strong>：" + (f"只跑 {E('、'.join(r['only']))}；" if r.get("only") else "") + "不算一次完成。</p>\n")
     # 一 趋势
@@ -1186,6 +1218,7 @@ def main():
     ap.add_argument("-n", type=int, default=3)
     ap.add_argument("--no-commit", action="store_true", help="测试：不转生效、不提交，报告写到本轮目录")
     ap.add_argument("--full", action="store_true", help="正跑全量，不按指纹差异选题")
+    ap.add_argument("--side", choices=["rule"], help="规则侧验收（rule-eval）：跳过触发题、真跑题，按部分跑处理")
     Run(ap.parse_args()).go()
 
 
