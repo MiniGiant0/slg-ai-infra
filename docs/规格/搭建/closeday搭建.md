@@ -68,10 +68,10 @@
 
 | ID | 操作 | 来自场景 |
 |---|---|---|
-| O1 | 预检：NAS 可写、`claude -p` 与 `codex exec` 能调通、两仓有无未提交改动；结果逐项记入报告 | 5、6、7 |
+| O1 | 预检：NAS 可写、`claude -p` 与 `codex exec` 能调通、两仓有无未提交改动；结果逐项记入报告。记下 eval 环境：Claude 作答与判卷的型号和推理强度、Codex 型号与推理强度、两边 CLI 的主次版本（补丁版不计）；Claude 型号取私有仓 `personal/eval/配置.json`，各脚本经 `tokens.py` 传参 | 5、6、7 |
 | O2 | 定统计范围：起点取上次完成的 closeday；没有就取前一个自然日 | 1、2、3、17 |
 | O3 | 快照：两仓含规则条目（`data-id`）的页的导出 md、这些源 HTML、题文件和 `global/skills` 下的技能文件复制到本轮目录，后续只读快照 | 1、7 |
-| O4 | 正跑：`behavior.py` 按「仓 × 出题方」共 4 次，汇总写各仓 `eval/结果/` | 1、4、5、9、15、16 |
+| O4 | 正跑：先选题，再由 `behavior.py` 按「仓 × 出题方」共 4 次跑选中的题，汇总写各仓 `eval/结果/`。选题：草稿、没有可沿用「过」的题（新增、题或依据指纹变了、上次不过或出错）都跑；其余按配置 `sample_rate` 抽样兜底（依据指纹只含所挂规则及其依赖，改别的规则不会标为受影响）；eval 环境与上次完成的 closeday 不同、或带 `--full` 时全量。没选中的题沿用上次「过」，报告标「沿用」。Claude 判卷不带 Claude Code 系统提示与工具，只判文字 | 1、4、5、9、15、16 |
 | O4b | 触发题（⑫ 技能 eval）：草稿与改过的触发题交 `skilltrigger.py`，作答方为出题方的另一家，脚本判「加载」「开跑」；汇总格式同行为题，判定、转生效、待验证转已验证照用 | — |
 | O4c | 真跑题（⑫ 技能 eval）：草稿与改过的真跑题交 `skillrun.py`，作答方为出题方的另一家，在临时夹具里多轮作答，脚本项与裁判合判；夹具碰了真实仓，本步记「出错」、成绩作废；`--no-commit` 时结果写本轮目录 | — |
 | O5 | 反跑：统计范围内有提交的题文件里的题，按反跑目标分组各跑一次：题写了 `reverse` 按它，行为题未写按所挂规则 ID，触发题不反跑。规则目标走 `--drop`；步号目标（`step:技能:步号`）行为题复制快照技能删掉该步再作答，真跑题走 `skillrun.py --drop-step`；真跑题只支持步号目标 | 1、10、12 |
@@ -82,7 +82,7 @@
 | O9 | 覆盖表：每条规则挂几道题、最近通过率；未覆盖条目与悬空题按 `rulecheck.py` 口径 | 13 |
 | O10 | 工作汇报：统计范围内两仓提交清单；各方案页修改规则表未到「已验证」的行 | 1、2、4、14 |
 | O11 | 续跑：本轮目录记下已完成的子步骤，再说 closeday 时跳过已完成的部分 | 8、17 |
-| O12 | 出报告：HTML 给人看，JSON 存数据；写完才把本轮记为「完成」 | 全部 |
+| O12 | 出报告：HTML 给人看，JSON 存数据；写完才把本轮记为「完成」。各脚本把每次模型调用的 token 记进汇总（`tokens.py`），报告出 token 一节 | 全部 |
 
 ### 步骤
 
@@ -105,6 +105,7 @@
 4. 覆盖表：`规则 ID｜挂几道题｜最近通过率｜变化`，未覆盖条目和悬空题排在最前。
 5. 机制题：过与不过。
 6. 前一天的工作：两仓提交清单；修改规则表未到「已验证」的行，按页列出。
+7. Token 使用：总 token、调用次数，Claude、Codex 各一行（占比、折算金额；Claude 金额为 CLI 按 API 价折算，不等于订阅额度，Codex 不计价）；按分钟面积图，底色分段为步骤组；处理总量、缓存读、未缓存输入、缓存写、输出合计；按类型横条；按步骤、型号、角色（作答、判卷、真跑、触发、预检）的明细。
 
 ### 文件清单
 
@@ -114,9 +115,10 @@
 | SAI | `global/skills/closeday/SKILL.md` | 增（生成物） | Claude、Codex 读的技能文件 |
 | SAI | `global/engine/eval/closeday.py` | 增 | 主体脚本，O1～O12 |
 | SAI | `global/engine/eval/behavior.py` | 改 | 把本次汇总文件路径交给调用方，供 closeday 读取；Codex 作答型号改读私有仓配置，汇总里记下实际型号；题里写了 `input.skill` 的，把快照里该技能的 SKILL.md 全文拼在作答上下文最前 |
+| SAI | `global/engine/eval/tokens.py` | 增 | Claude 作答、判卷型号参数与 token 记账；behavior、skillrun、skilltrigger、closeday 共用 |
 | SAI | `global/engine/eval/rulecheck.py` | 改 | 把「规则与题的对应」拆成函数，供覆盖表复用，不另写一套口径 |
 | SAI-private | `personal/closeday/<日期>.html`、`.json` | 增（每天） | 报告与数据 |
-| SAI-private | `personal/eval/配置.json` | 改 | 加 Codex 作答型号 |
+| SAI-private | `personal/eval/配置.json` | 改 | 加 Codex 作答型号；Claude 作答、判卷型号与推理强度；抽样比例 `sample_rate` |
 | 两仓 | `eval/题/*.json` | 改（每天） | 草稿转生效 |
 | SAI | 本页及其导出 md | 改 | 推进步骤 |
 

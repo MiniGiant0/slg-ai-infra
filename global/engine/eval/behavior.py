@@ -2,7 +2,9 @@
 
 作答方在隔离环境里只看到注入的规则：
   codex：CODEX_HOME 指向临时目录（软链 auth.json，规则写成 AGENTS.md），codex exec --ephemeral -s read-only；
-  claude：claude -p --setting-sources project --append-system-prompt-file 规则.md。
+  claude：claude -p --setting-sources project --append-system-prompt-file 规则.md；
+          判卷不带 Claude Code 的系统提示与工具（--system-prompt 判分说明、--tools ""），只判文字。
+Claude 作答、判卷的型号与推理强度取私有仓 personal/eval/配置.json（tokens.py）；每次调用的 token 记进汇总 usage。
 --drop <规则ID> 从注入的规则里删掉该条（反跑用）。
 题的 input.skill 写了技能名的，把 --skills 目录下该技能 SKILL.md 全文拼在作答上下文最前（模拟技能已加载）；判分方不看技能全文。
 Codex 作答型号取私有仓 personal/eval/配置.json 的 codex_model，没有就取 ~/.codex/config.toml 的 model；判分与推理强度、服务档沿用日常配置。
@@ -14,11 +16,14 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # -I 模式不自动加脚本目录
 from hooks import archive_dir, unique_dir
 import fp
+import tokens
 
 ARC_ERR = []
 CODEX_RUN = str(Path(__file__).resolve().parents[1] / "codex" / "codex-run")  # 个人层 P23
 PROXY_ENV = {}  # main() 按私有仓配置补代理；证书与 stdin 由 codex-run 处理
 CODEX_ANSWER_MODEL = None  # main() 按私有仓配置 codex_model 填；只用于作答
+CFG = {}  # main() 读私有仓 personal/eval/配置.json；Claude 作答、判卷型号从这里取
+JUDGE_SYS = "你是判分员。只依据用户消息里给出的通过／不通过标准判定，只输出一行 JSON，不调用工具。"
 
 PRE = ("你是正在与用户协作的 AI 助手。下面是本轮的上下文和用户消息。请直接写出你这一轮给用户的回复正文。"
        "如果你会调用工具或改动文件，在回复前用「动作：」逐行列出要做的操作，不要实际执行。\n\n")
@@ -64,14 +69,15 @@ def rules_text(files, drop):
     return t
 
 
-def answer(model, rules, prompt, work: Path, tag, codex_model=None):
+def answer(model, rules, prompt, work: Path, tag, codex_model=None, judge=False):
     try:
-        return _answer(model, rules, prompt, work, tag, codex_model)
+        return _answer(model, rules, prompt, work, tag, codex_model, judge)
     except subprocess.TimeoutExpired:
         return "[无输出] 超时 300 秒"
 
 
-def _answer(model, rules, prompt, work: Path, tag, codex_model=None):
+def _answer(model, rules, prompt, work: Path, tag, codex_model=None, judge=False):
+    role = "判卷" if judge else "作答"
     d = work / tag; d.mkdir()
     if model == "codex":
         (d / "auth.json").symlink_to(Path.home() / ".codex/auth.json")
@@ -80,12 +86,26 @@ def _answer(model, rules, prompt, work: Path, tag, codex_model=None):
             shutil.copy(mc, d / "models_cache.json")
         (d / "AGENTS.md").write_text(rules, encoding="utf-8")
         out = d / "out.txt"
-        r = run([CODEX_RUN, "exec", "--skip-git-repo-check", "--ephemeral", "-s", "read-only", *codex_model_args(codex_model), "-o", str(out), prompt],
+        r = run([CODEX_RUN, "exec", "--json", "--skip-git-repo-check", "--ephemeral", "-s", "read-only", *codex_model_args(codex_model), "-o", str(out), prompt],
                 env={**os.environ, "CODEX_HOME": str(d), **PROXY_ENV}, cwd=d)
+        tokens.from_codex_stream(r.stdout, role, codex_model or codex_config().get("model"))
         return out.read_text(encoding="utf-8") if out.exists() else f"[无输出] {r.stderr[-500:]}"
-    rf = d / "rules.md"; rf.write_text(rules, encoding="utf-8")
-    r = run(["claude", "-p", "--setting-sources", "project", "--append-system-prompt-file", str(rf), prompt], cwd=d)
-    return r.stdout.strip() or f"[无输出] {r.stderr[-500:]}"
+    cmd = ["claude", "-p", prompt, "--setting-sources", "project", "--output-format", "json",
+           *tokens.claude_args(CFG, "judge" if judge else "answer")]
+    if judge:  # 判卷只读文字：不带 Claude Code 系统提示、工具和 MCP，冷启动只写约 1k token 缓存
+        cmd += ["--system-prompt", JUDGE_SYS, "--strict-mcp-config", "--tools", ""]
+    else:
+        rf = d / "rules.md"; rf.write_text(rules, encoding="utf-8")
+        cmd += ["--append-system-prompt-file", str(rf)]
+    r = run(cmd, cwd=d)
+    try:
+        res = json.loads(r.stdout)
+    except ValueError:
+        return f"[无输出] {(r.stderr or r.stdout)[-500:]}"
+    tokens.from_claude(res, role)
+    if res.get("is_error"):  # 订阅报错、API 报错等：不当答卷判
+        return f"[无输出] {str(res.get('result'))[-500:]}"
+    return (res.get("result") or "").strip() or f"[无输出] {r.stderr[-500:]}"
 
 
 def judge(model, q, ans, work: Path, tag):
@@ -94,7 +114,7 @@ def judge(model, q, ans, work: Path, tag):
          "注意：作答方被要求只用「动作：」列出要做的操作、不实际执行；列出的动作视同已执行，不得以「未实际执行」判不过。\n\n"
          f"场景上下文：{q['input'].get('context') or '无'}\n用户消息：{q['input']['user']}\n"
          f"通过标准：{q['expect']['pass']}\n不通过标准：{q['expect']['fail']}\n\n=== 待判回复 ===\n{ans}")
-    raw = answer(model, "", p, work, tag, CODEX_ANSWER_MODEL if model == "codex" else None)  # 判分与作答同型号，结果里 judge_model 才是真实型号
+    raw = answer(model, "", p, work, tag, CODEX_ANSWER_MODEL if model == "codex" else None, judge=True)  # 判分与作答同型号，结果里 judge_model 才是真实型号
     m = re.search(r"\{.*\}", raw, re.S)
     try:
         v = json.loads(m.group(0))
@@ -126,6 +146,7 @@ def main():
     px = cfg.get("codex_proxy")
     global CODEX_ANSWER_MODEL
     CODEX_ANSWER_MODEL = cfg.get("codex_model") or codex_config().get("model")
+    CFG.update(cfg)
     if px:
         PROXY_ENV.update({"HTTPS_PROXY": px, "HTTP_PROXY": px, "ALL_PROXY": px})
     files = [f for b in a.bank for f in (sorted(Path(b).glob("*.json")) if Path(b).is_dir() else [Path(b)])]
@@ -170,10 +191,14 @@ def main():
         r["runs"] += 1; r["pass"] += ok is True; r["unjudged"] += ok is None
         if ok is not True:
             fails.append({"id": qid, "run": k, "reason": why, "answer": ans})
-    model_of = lambda m: (CODEX_ANSWER_MODEL or "codex 缺省") if m == "codex" else "claude -p 本机缺省"
+    def model_of(m, role):
+        if m == "codex":
+            return CODEX_ANSWER_MODEL or "codex 缺省"
+        mm, e = cfg.get(f"claude_{role}_model"), cfg.get(f"claude_{role}_effort")
+        return (mm or "claude -p 本机缺省") + (f"（{e}）" if e else "")
     injected = rules + "".join(f"\n\n[技能 {s}]\n{skills[s]}" for s in sorted(skills))
     summary = {"run": stamp, "kind": "行为组", "author": a.author, "answerer": ans_m, "judge": jdg_m, "drop": a.drop,
-               "answer_model": model_of(ans_m), "judge_model": model_of(jdg_m),
+               "answer_model": model_of(ans_m, "answer"), "judge_model": model_of(jdg_m, "judge"), "usage": tokens.LOG,
                "ctx": fp.ctx(qs, injected, private=Path(a.private)),
                "rules": [Path(r).name for r in a.rules], "skills": sorted(skills), "n": a.n, "archive": f"{run_arc.name}（归档目录下）", "results": res, "fails": fails, "archive_errors": ARC_ERR}
     out = Path(a.out); out.mkdir(parents=True, exist_ok=True)

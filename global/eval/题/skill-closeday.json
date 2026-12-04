@@ -36,6 +36,11 @@
     "date": "2026-12-04",
     "change": "复核未改",
     "why": "⑫ 切片 3d：closeday 接真跑题、反跑按反跑目标分组（含删步）、删步未挂的归因判定，fp 加 reverse_of；题考的行为与技能步骤不变"
+   },
+   {
+    "date": "2026-12-04",
+    "change": "复核未改",
+    "why": "㉚ closeday 降本：Claude 作答／判卷指定型号、正跑按指纹差异选题、token 记账与报告；题考的触发与开跑行为不变"
    }
   ],
   "basis": {
@@ -44,7 +49,7 @@
     "F3": "ec4cad21105f"
    },
    "skill": {
-    "closeday": "1823aced4c53"
+    "closeday": "e6e2778ba4b4"
    },
    "hook": {}
   }
@@ -86,6 +91,11 @@
     "date": "2026-12-04",
     "change": "复核未改",
     "why": "⑫ 切片 3d：closeday 接真跑题、反跑按反跑目标分组（含删步）、删步未挂的归因判定，fp 加 reverse_of；题考的行为与技能步骤不变"
+   },
+   {
+    "date": "2026-12-04",
+    "change": "复核未改",
+    "why": "㉚ closeday 降本：Claude 作答／判卷指定型号、正跑按指纹差异选题、token 记账与报告；题考的触发与开跑行为不变"
    }
   ],
   "basis": {
@@ -94,7 +104,7 @@
     "F3": "ec4cad21105f"
    },
    "skill": {
-    "closeday": "1823aced4c53"
+    "closeday": "e6e2778ba4b4"
    },
    "hook": {}
   }

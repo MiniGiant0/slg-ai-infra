@@ -24,7 +24,9 @@
 import argparse, datetime, json, os, re, shutil, signal, subprocess, sys, tempfile, time
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from behavior import CODEX_RUN, codex_config, codex_model_args
+from behavior import CODEX_RUN, codex_config, codex_model_args, JUDGE_SYS
+import tokens
+CFG = {}  # main() 读私有仓 personal/eval/配置.json：Claude 作答、判卷型号（tokens.py）
 from hooks import archive_dir, unique_dir
 
 HERE = Path(__file__).resolve()
@@ -270,6 +272,7 @@ def codex_turn(root, home, prompt, thread, model, timeout):
             pass
         out, err = p.communicate()
         err += f"\n[超时 {timeout} 秒]"
+    tokens.from_codex_stream(out, "真跑", model or codex_config().get("model"))
     msgs, cmds = [], []
     for line in out.splitlines():
         try:
@@ -298,7 +301,7 @@ def claude_settings(root: Path):
 def claude_turn(root, prompt, session, timeout):
     cmd = ["claude", "-p", "--output-format", "stream-json", "--verbose", "--permission-mode", "dontAsk",
            "--tools", "Read,Edit,Write,Bash", "--setting-sources", "", "--settings", str(root / "claude-settings.json"),
-           "--strict-mcp-config"] + (["--resume", session] if session else [])
+           "--strict-mcp-config", *tokens.claude_args(CFG, "answer")] + (["--resume", session] if session else [])
     p = subprocess.Popen(cmd, cwd=root, env=env_for(root), stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                          stderr=subprocess.PIPE, text=True, start_new_session=True)
     try:
@@ -310,6 +313,7 @@ def claude_turn(root, prompt, session, timeout):
             pass
         out, err = p.communicate()
         err += f"\n[超时 {timeout} 秒]"
+    tokens.from_claude_stream(out, "真跑")
     msgs, cmds, pending = [], [], {}
     for line in out.splitlines():
         try:
@@ -350,13 +354,20 @@ def judge(model, q, texts, mres, transcript, evidence, root):
          f"各轮命令（压缩，超长截断）：\n{json.dumps(cmds, ensure_ascii=False)[:20000]}\n\n"
          f"证据（脚本采集）：\n{json.dumps(evidence, ensure_ascii=False)[:20000]}")
     if model == "claude":
-        r = subprocess.run(["claude", "-p", "--setting-sources", "", "--strict-mcp-config", "--tools", ""], cwd=root, input=p,
+        r = subprocess.run(["claude", "-p", "--setting-sources", "", "--output-format", "json", *tokens.claude_args(CFG, "judge"),
+                            "--system-prompt", JUDGE_SYS, "--strict-mcp-config", "--tools", ""], cwd=root, input=p,
                            capture_output=True, text=True, timeout=600)  # 题目走 stdin：--tools 是变长参数，会吞掉后面的位置参数
-        raw = r.stdout
+        try:
+            res = json.loads(r.stdout)
+            tokens.from_claude(res, "判卷")
+            raw = "" if res.get("is_error") else (res.get("result") or "")
+        except ValueError:
+            raw = r.stdout
     else:
         out = root / "judge.txt"
-        subprocess.run([CODEX_RUN, "exec", "--skip-git-repo-check", "--ephemeral", "-s", "read-only", "-o", str(out), p],
-                       cwd=root, capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=600)
+        r = subprocess.run([CODEX_RUN, "exec", "--json", "--skip-git-repo-check", "--ephemeral", "-s", "read-only", "-o", str(out), p],
+                           cwd=root, capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=600)
+        tokens.from_codex_stream(r.stdout, "判卷", codex_config().get("model"))
         raw = out.read_text(encoding="utf-8") if out.exists() else ""
     m = re.search(r"\{.*\}", raw, re.S)
     try:
@@ -453,6 +464,7 @@ def main():
     except (OSError, ValueError):
         cfg = {}
     model = cfg.get("codex_model") or codex_config().get("model")
+    CFG.update(cfg)
     files = [f for b in a.bank for f in (sorted(Path(b).glob("*.json")) if Path(b).is_dir() else [Path(b)])]
     qs = [q for f in files for q in json.loads(f.read_text(encoding="utf-8")) if q.get("type") == "真跑" and q["id"] in a.only]
     drop = None
@@ -517,7 +529,10 @@ def main():
     out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
     f = out / f"{run_arc.name[len('skillrun-'):]}-真跑组{'-反跑' if drop else ''}.json"
     # 汇总与 behavior.py 同一格式（results 的 pass／runs／unjudged、fails、archive、archive_errors），closeday 判定直接用
-    f.write_text(json.dumps({"kind": "真跑组", "mode": f"反跑 step:{a.drop_step}" if drop else "正跑", "n": a.n, "answer_model": model,
+    claude_m = (cfg.get("claude_answer_model") or "claude -p 本机缺省") + (f"（{cfg['claude_answer_effort']}）" if cfg.get("claude_answer_effort") else "")
+    whos = {a.answerer or ("codex" if q["author"] == "Claude" else "claude") for q in qs}
+    f.write_text(json.dumps({"kind": "真跑组", "mode": f"反跑 step:{a.drop_step}" if drop else "正跑", "n": a.n,
+                             "answer_model": "、".join(sorted(model if w == "codex" else claude_m for w in whos)) or model, "usage": tokens.LOG,
                              "results": res, "fails": fails, "real_repo_touched": escaped + bad, "archive_errors": arc_err,
                              "archive": f"{run_arc.name}（归档目录下）"}, ensure_ascii=False, indent=1), encoding="utf-8")
     print("原始", run_arc)

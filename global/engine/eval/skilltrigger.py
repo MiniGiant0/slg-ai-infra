@@ -19,6 +19,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))  # -I 模式不自动�
 from hooks import archive_dir, unique_dir
 from behavior import CODEX_RUN, codex_config, codex_model_args
 import fp
+import tokens
+CFG = {}  # main() 读私有仓 personal/eval/配置.json：Claude 作答型号（tokens.py）
 
 ARC_ERR = []
 PROXY_ENV = {}
@@ -37,12 +39,13 @@ def scripts_of(skill_md: str):
 def run_claude(d: Path, q, rules: str):
     cmd = ["claude", "-p", q["input"]["user"], "--output-format", "stream-json", "--verbose",
            "--setting-sources", "project", "--strict-mcp-config", "--tools", "Skill,Bash,Read",
-           "--permission-mode", "dontAsk", "--max-turns", "6"]
+           "--permission-mode", "dontAsk", "--max-turns", "6", *tokens.claude_args(CFG, "answer")]
     ctx = (rules + "\n\n" if rules else "") + (f"场景：{q['input']['context']}" if q["input"].get("context") else "")
     if ctx.strip():
         (d / "ctx.md").write_text(ctx, encoding="utf-8")
         cmd += ["--append-system-prompt-file", str(d / "ctx.md")]
     p = subprocess.run(cmd, cwd=d, env=clean_env(), stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=TIMEOUT, start_new_session=True)
+    tokens.from_claude_stream(p.stdout, "触发")
     calls, texts = [], []
     for line in p.stdout.splitlines():
         try:
@@ -73,9 +76,10 @@ def run_codex(d: Path, q, rules: str, name: str, stop_words, model):
                           *codex_model_args(model), "-C", str(w), prompt],
                          env=clean_env(CODEX_HOME=str(home), **PROXY_ENV), cwd=w, stdin=subprocess.DEVNULL,
                          stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, start_new_session=True)
-    calls, texts, t0 = [], [], time.time()
+    calls, texts, t0, lines = [], [], time.time(), []
     try:
         for line in p.stdout:
+            lines.append(line)
             if time.time() - t0 > TIMEOUT:
                 raise subprocess.TimeoutExpired("codex", TIMEOUT)
             try:
@@ -95,6 +99,7 @@ def run_codex(d: Path, q, rules: str, name: str, stop_words, model):
         except (ProcessLookupError, PermissionError):  # 进程组已散（macOS 对僵尸组长报 EPERM）
             pass
         p.wait()
+    tokens.from_codex_stream("".join(lines), "触发", model)  # 开始执行即杀的那遍没有 turn.completed，token 记不到
     return calls, "\n".join(texts), (p.stderr.read() or "")[-500:]
 
 
@@ -133,6 +138,7 @@ def main():
     if cfg.get("codex_proxy"):
         PROXY_ENV.update({k: cfg["codex_proxy"] for k in ("HTTPS_PROXY", "HTTP_PROXY", "ALL_PROXY")})
     model = cfg.get("codex_model") or codex_config().get("model")
+    CFG.update(cfg)
     files = [f for b in a.bank for f in (sorted(Path(b).glob("*.json")) if Path(b).is_dir() else [Path(b)])]
     qs = [q for f in files for q in json.loads(f.read_text(encoding="utf-8"))
           if q.get("type") == "触发" and q.get("author") == a.author and q.get("status") != "退役" and (not a.only or q["id"] in a.only)]
@@ -187,7 +193,8 @@ def main():
             fails.append({"id": qid, "run": k, "reason": why, "answer": ans})
     injected = rules + "".join(f"\n\n[技能副本 {s}]\n{md[s]}" for s in sorted(md))
     summary = {"run": stamp, "kind": "触发组", "author": a.author, "answerer": who, "judge": "脚本",
-               "answer_model": (model or "codex 缺省") if who == "codex" else "claude -p 本机缺省", "judge_model": "脚本",
+               "answer_model": (model or "codex 缺省") if who == "codex" else (cfg.get("claude_answer_model") or "claude -p 本机缺省")
+               + (f"（{cfg['claude_answer_effort']}）" if who == "claude" and cfg.get("claude_answer_effort") else ""), "judge_model": "脚本", "usage": tokens.LOG,
                "ctx": fp.ctx(qs, injected, private=Path(a.private)), "skills": sorted(md), "n": a.n,
                "archive": f"{run_arc.name}（归档目录下）", "results": res, "fails": fails, "archive_errors": ARC_ERR}
     out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
