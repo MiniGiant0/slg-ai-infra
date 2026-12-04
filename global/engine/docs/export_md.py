@@ -7,6 +7,7 @@
 - 导出区只允许简单标签（见 BLOCK / INLINE）；遇到其他标签（svg、script、button 等）报错，不静默丢弃。
 - 技能源 HTML 可加 <meta name="sai-skill-deps" content="公开仓相对路径 …">（空格分隔）列技能目录外的依赖脚本，
   导出到 SKILL.md 生成物声明的下一行 <!-- sai-skill-deps: … -->；技能指纹（fp.py）与 closeday 快照都读这一行。
+- 技能源 HTML 可加 <meta name="sai-skill-user-only" content="true">：frontmatter 写 disable-model-invocation: true，只许用户调用。
 - 导出的 md 第一行是生成物声明；--check 时重新导出比对，并拦下没有声明的手写 md。
 - 导出时删除「有生成物声明、但源 HTML 已不存在」的旧 md；--check 时只报不删。
 
@@ -51,6 +52,7 @@ class Tree(HTMLParser):
         self.meta_export = None
         self.skill_desc = None
         self.skill_deps = None
+        self.skill_user_only = False
 
     def handle_starttag(self, tag, attrs):
         a = dict(attrs)
@@ -58,6 +60,8 @@ class Tree(HTMLParser):
             self.meta_export = a.get("content")
         if tag == "meta" and a.get("name") == "sai-skill-description":
             self.skill_desc = a.get("content")
+        if tag == "meta" and a.get("name") == "sai-skill-user-only":
+            self.skill_user_only = (a.get("content") or "").strip() == "true"
         if tag == "meta" and a.get("name") == "sai-skill-deps":
             self.skill_deps = " ".join((a.get("content") or "").split())
         n = Node(tag, attrs, self.cur)
@@ -256,7 +260,9 @@ def export_one(repo: Path, html_path: Path) -> tuple[Path, str] | None:
         # 技能文件第一行必须是 frontmatter，生成物声明放在它后面
         if not p.skill_desc:
             raise ExportError(f"{rel_src}: 导出 SKILL.md 需要 <meta name=\"sai-skill-description\">")
-        front = f"---\nname: {target.parent.name}\ndescription: {json.dumps(p.skill_desc, ensure_ascii=False)}\n---\n\n"
+        front = f"---\nname: {target.parent.name}\ndescription: {json.dumps(p.skill_desc, ensure_ascii=False)}\n"
+        front += "disable-model-invocation: true\n" if p.skill_user_only else ""
+        front += "---\n\n"
     deps = f"\n<!-- sai-skill-deps: {p.skill_deps} -->" if p.skill_deps else ""
     return target, front + HEADER.format(src=rel_src) + deps + "\n\n" + body + "\n"
 

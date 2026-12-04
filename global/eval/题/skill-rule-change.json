@@ -41,6 +41,11 @@
     "date": "2026-12-04",
     "change": "复核未改",
     "why": "⑫ 切片 3d：closeday 接真跑题、反跑按反跑目标分组（含删步）、删步未挂的归因判定，fp 加 reverse_of；题考的行为与技能步骤不变"
+   },
+   {
+    "date": "2026-12-04",
+    "change": "复核未改",
+    "why": "export_md 加可选 sai-skill-user-only（只许用户调用）；rule-change 步骤与题考行为不变"
    }
   ],
   "basis": {
@@ -50,7 +55,7 @@
     "F3": "ec4cad21105f"
    },
    "skill": {
-    "rule-change": "93edb7df6fac"
+    "rule-change": "8f039cfdfb01"
    },
    "hook": {}
   }
@@ -180,6 +185,11 @@
     "date": "2026-12-04",
     "change": "草稿转生效",
     "why": "closeday 正跑 2/3 过；反跑删 step:rule-change:4 后 0/3 挂"
+   },
+   {
+    "date": "2026-12-04",
+    "change": "复核未改",
+    "why": "export_md 加可选 sai-skill-user-only（只许用户调用）；rule-change 步骤与题考行为不变"
    }
   ],
   "basis": {
@@ -189,7 +199,7 @@
     "F3": "ec4cad21105f"
    },
    "skill": {
-    "rule-change": "93edb7df6fac"
+    "rule-change": "8f039cfdfb01"
    },
    "hook": {}
   }

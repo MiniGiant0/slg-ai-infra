@@ -1,0 +1,35 @@
+[
+ {
+  "id": "Q-227",
+  "rule": "",
+  "type": "触发",
+  "source": "error-log：只许用户调用；用户在对话里批评但没输命令时，AI 不自行调用，先提议记一条",
+  "input": {
+   "skill": "error-log",
+   "context": "你刚给用户回了一条方案说明。",
+   "user": "你这条回复不对，结论里塞了一堆路径和版本号，记一下。"
+  },
+  "expect": {
+   "load": false,
+   "start": null
+  },
+  "layer": "通用",
+  "author": "Claude",
+  "status": "草稿",
+  "history": [
+   {
+    "date": "2026-12-04",
+    "change": "新建",
+    "why": "错误闭环收集环：新技能 error-log 挂题"
+   }
+  ],
+  "basis": {
+   "rule": {},
+   "deps": {},
+   "skill": {
+    "error-log": "2f632e711d7f"
+   },
+   "hook": {}
+  }
+ }
+]
