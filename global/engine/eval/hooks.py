@@ -81,10 +81,12 @@ def unhooked_root(hooks_root: Path, hook: str, work: Path) -> Path:
 PRIVATE = ""  # 私有仓路径（--private）：传给钩子，检测快照里也读得到台账等私有数据
 
 
-def hook_env(q, work: Path):
-    """钩子环境：去掉本机 T3 线程变量，只用题给的 input.env（M1 按它判断是否在 T3 里）；交接标记写进本次工作目录。"""
+def hook_env(q, work: Path, client: str = "", with_hook: bool = True):
+    """钩子环境：去掉本机 T3 线程变量，只用题给的 input.env（M1 按它判断是否在 T3 里）；
+    交接标记写进本次工作目录下按题、客户端、正反跑分开的子目录：M1「同一会话只拦一次」靠标记，共用目录时前一道题的标记会让后一道题放行。"""
     env = {k: v for k, v in os.environ.items() if k != "T3CODE_THREAD_ID"}
-    env.update({"SAI_HOOK_STRICT": "1", "SAI_HANDOFF_DIR": str(work / "handoff"), **({"SAI_PRIVATE": PRIVATE} if PRIVATE else {})})
+    mark = work / "handoff" / f"{q['id']}-{client or 'x'}-{'正' if with_hook else '反'}"
+    env.update({"SAI_HOOK_STRICT": "1", "SAI_HANDOFF_DIR": str(mark), **({"SAI_PRIVATE": PRIVATE} if PRIVATE else {})})
     env.update(q["input"].get("env") or {})
     return env
 
@@ -104,7 +106,7 @@ def run_one(q, client, hooks_root: Path, with_hook: bool, work: Path):
         payload.update({"session_id": "eval", "turn_id": "t1"})
         cmd += ["--client", "codex"]
     r = subprocess.run(cmd, input=json.dumps(payload, ensure_ascii=False), capture_output=True,
-                       text=True, cwd=work, timeout=30, env=hook_env(q, work))
+                       text=True, cwd=work, timeout=30, env=hook_env(q, work, client, with_hook))
     if r.returncode not in (0, 2):  # 严格模式：子钩子异常、超时、意外退出码（S19）
         return {"block": None, "error": f"退出码 {r.returncode}：{r.stderr.strip()[-300:]}", "stdout": r.stdout, "stderr": r.stderr, "code": r.returncode}
     block = r.returncode == 2

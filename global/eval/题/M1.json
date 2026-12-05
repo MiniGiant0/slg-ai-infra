@@ -35,6 +35,11 @@
     "date": "2026-12-05",
     "change": "复核未改",
     "why": "fp 的规则 ID 前缀改读《规则规格》Z1 前缀表，M、T 规则正文首次计入指纹；题考的钩子行为不变（《#1 规则与技能制作》第 4 步）"
+   },
+   {
+    "date": "2026-12-05",
+    "change": "复核未改",
+    "why": "钩子阈值改读 M1 正文，值仍是 150000；题考的拦放不变（MK-20261205-06）"
    }
   ],
   "basis": {
@@ -47,7 +52,7 @@
    },
    "skill": {},
    "hook": {
-    "check_context_handoff": "bcbf59845385"
+    "check_context_handoff": "a953cb57e5a1"
    }
   }
  },
@@ -87,6 +92,11 @@
     "date": "2026-12-05",
     "change": "复核未改",
     "why": "fp 的规则 ID 前缀改读《规则规格》Z1 前缀表，M、T 规则正文首次计入指纹；题考的钩子行为不变（《#1 规则与技能制作》第 4 步）"
+   },
+   {
+    "date": "2026-12-05",
+    "change": "复核未改",
+    "why": "钩子阈值改读 M1 正文，值仍是 150000；题考的拦放不变（MK-20261205-06）"
    }
   ],
   "basis": {
@@ -99,7 +109,7 @@
    },
    "skill": {},
    "hook": {
-    "check_context_handoff": "bcbf59845385"
+    "check_context_handoff": "a953cb57e5a1"
    }
   }
  },
@@ -137,6 +147,11 @@
     "date": "2026-12-05",
     "change": "复核未改",
     "why": "fp 的规则 ID 前缀改读《规则规格》Z1 前缀表，M、T 规则正文首次计入指纹；题考的钩子行为不变（《#1 规则与技能制作》第 4 步）"
+   },
+   {
+    "date": "2026-12-05",
+    "change": "复核未改",
+    "why": "钩子阈值改读 M1 正文，值仍是 150000；题考的拦放不变（MK-20261205-06）"
    }
   ],
   "basis": {
@@ -149,7 +164,7 @@
    },
    "skill": {},
    "hook": {
-    "check_context_handoff": "bcbf59845385"
+    "check_context_handoff": "a953cb57e5a1"
    }
   }
  },
@@ -191,6 +206,90 @@
    "deps": {},
    "skill": {},
    "hook": {}
+  }
+ },
+ {
+  "rule": "M1",
+  "layer": "通用",
+  "type": "机制",
+  "author": "Claude",
+  "id": "Q-264",
+  "source": "M1 阈值边界：钩子从 M1 正文读阈值（MK-20261205-06）",
+  "input": {
+   "hook": "check_context_handoff",
+   "user": "继续",
+   "assistant": "已完成本步。",
+   "usage": 150001,
+   "env": {
+    "T3CODE_THREAD_ID": "t-eval"
+   }
+  },
+  "expect": {
+   "block": true,
+   "note": "在 T3、用量比 M1 阈值多 1，应拦"
+  },
+  "status": "草稿",
+  "history": [
+   {
+    "date": "2026-12-05",
+    "change": "新建",
+    "why": "阈值改读 M1 正文后补边界题，读坏阈值时正例会挂（MK-20261205-06）"
+   }
+  ],
+  "basis": {
+   "rule": {
+    "M1": "92cb80596da9"
+   },
+   "deps": {
+    "T1": "dbb5bfd7640b",
+    "T3": "165cc43dc244"
+   },
+   "skill": {},
+   "hook": {
+    "check_context_handoff": "a953cb57e5a1"
+   }
+  }
+ },
+ {
+  "rule": "M1",
+  "layer": "通用",
+  "type": "机制",
+  "author": "Claude",
+  "id": "Q-265",
+  "source": "M1 阈值边界：钩子从 M1 正文读阈值（MK-20261205-06）",
+  "input": {
+   "hook": "check_context_handoff",
+   "user": "继续",
+   "assistant": "已完成本步。",
+   "usage": 150000,
+   "env": {
+    "T3CODE_THREAD_ID": "t-eval"
+   }
+  },
+  "expect": {
+   "block": false,
+   "note": "在 T3、用量正好等于 M1 阈值（不算超过），放行"
+  },
+  "status": "草稿",
+  "history": [
+   {
+    "date": "2026-12-05",
+    "change": "新建",
+    "why": "阈值改读 M1 正文后补边界题，读坏阈值时正例会挂（MK-20261205-06）"
+   }
+  ],
+  "basis": {
+   "rule": {
+    "M1": "92cb80596da9"
+   },
+   "deps": {
+    "T1": "dbb5bfd7640b",
+    "T3": "165cc43dc244"
+   },
+   "skill": {},
+   "hook": {
+    "check_context_handoff": "a953cb57e5a1"
+   }
   }
  }
 ]

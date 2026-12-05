@@ -1,0 +1,177 @@
+{
+ "id": "MK-20261205-06",
+ "repo": "SAI",
+ "request": "rule-change 会话接续钩子 check_context_handoff 的阈值改读《知识与记忆》M1 正文（现在 M1 与钩子代码各写一份 150000），并补阈值边界机制题。来源方案页：docs/设计/任务方案页/2026-12-05/01-规则与技能制作.html（第 6 步验证：执行器）。扩单：机制题运行器的交接标记目录按题隔离（新边界题暴露）。",
+ "choice": "现在改",
+ "status": "已落地",
+ "classify": [
+  {
+   "obj": "check_context_handoff",
+   "kind": "执行器",
+   "act": "改",
+   "layer": "通用",
+   "path": "global/engine/hooks/check_context_handoff.py"
+  },
+  {
+   "obj": "hooks.py",
+   "kind": "执行器",
+   "act": "改",
+   "layer": "通用",
+   "path": "global/engine/eval/hooks.py"
+  }
+ ],
+ "analysis": [
+  {
+   "obj": "check_context_handoff",
+   "text": "定位：钩子 global/engine/hooks/check_context_handoff.py（登记在 user-hooks.json，不改登记），关联条文 M1（docs/设计/宪章/知识与记忆.html），机制题 Q-244～246。分析：阈值 150000 在 M1 正文和代码 LIMIT 各写一份，改一处另一处会漂；改成钩子从 M1 条目正文读「超过 N token」。读不到时不拦并在 stderr 报（钩子出错拦住每轮回复的代价更大），由边界机制题守住：读坏了 150001 那题会挂。M1 条文不改。"
+  },
+  {
+   "obj": "hooks.py",
+   "text": "机制题运行器把交接标记目录设成整次运行共用的 work/handoff；M1 钩子「同一会话只拦一次」靠标记，前一道题写的标记会让后一道同键的题放行（新写的边界题 Q-264 在 codex 侧由此误判）。改成每题每客户端各用一个标记目录。不改判定。"
+  }
+ ],
+ "executors": [
+  {
+   "obj": "check_context_handoff",
+   "path": "global/engine/hooks/check_context_handoff.py",
+   "act": "改",
+   "note": "关联 M1；阈值改读 M1 正文"
+  },
+  {
+   "obj": "hooks.py",
+   "path": "global/engine/eval/hooks.py",
+   "act": "改",
+   "note": "关联 M1、Z3；机制题之间标记隔离"
+  }
+ ],
+ "questions": [
+  {
+   "obj": "check_context_handoff",
+   "qid": "Q-264",
+   "act": "新写",
+   "type": "机制",
+   "runnable": true
+  },
+  {
+   "obj": "check_context_handoff",
+   "qid": "Q-265",
+   "act": "新写",
+   "type": "机制",
+   "runnable": true
+  },
+  {
+   "obj": "check_context_handoff",
+   "qid": "Q-244",
+   "act": "挂已有",
+   "type": "机制",
+   "runnable": true
+  },
+  {
+   "obj": "check_context_handoff",
+   "qid": "Q-245",
+   "act": "挂已有",
+   "type": "机制",
+   "runnable": true
+  },
+  {
+   "obj": "check_context_handoff",
+   "qid": "Q-246",
+   "act": "挂已有",
+   "type": "机制",
+   "runnable": true
+  },
+  {
+   "obj": "hooks.py",
+   "qid": "Q-264",
+   "act": "挂已有",
+   "type": "机制",
+   "runnable": true
+  },
+  {
+   "obj": "hooks.py",
+   "qid": "Q-263",
+   "act": "挂已有",
+   "type": "真跑",
+   "runnable": false
+  }
+ ],
+ "files": [
+  {
+   "path": "global/engine/hooks/check_context_handoff.py",
+   "act": "改",
+   "head": "8507da1e8ad91d3f7fbd9ec18d295c32a52a8127",
+   "start": "8507da1e8ad91d3f7fbd9ec18d295c32a52a8127",
+   "done": "8ef76da8ca1454ead23d3df11c54d6736c9c097e"
+  },
+  {
+   "path": "global/eval/题/M1.json",
+   "act": "改",
+   "head": "807ef2cd1b81aadfa1018bffe059d361e8dd3437",
+   "start": "807ef2cd1b81aadfa1018bffe059d361e8dd3437",
+   "done": "ad884dfdd5fc081e34b228ab6d2ba38565117af8"
+  },
+  {
+   "path": "docs/设计/任务方案页/2026-12-05/01-规则与技能制作.html",
+   "act": "改",
+   "head": "68f24ccc63ce9aab50e4192375fef6889f022073",
+   "start": "68f24ccc63ce9aab50e4192375fef6889f022073",
+   "done": "68f24ccc63ce9aab50e4192375fef6889f022073"
+  },
+  {
+   "path": "docs/规格/任务方案页/2026-12-05/01-规则与技能制作.md",
+   "act": "改",
+   "head": "4a8e341db7bf78ef201355965548e1a66e7fd920",
+   "start": "4a8e341db7bf78ef201355965548e1a66e7fd920",
+   "done": "4a8e341db7bf78ef201355965548e1a66e7fd920"
+  },
+  {
+   "path": "global/engine/eval/hooks.py",
+   "act": "改",
+   "head": "b40fabcfd6261129941012025cd66e7af4c65d0c",
+   "start": "b40fabcfd6261129941012025cd66e7af4c65d0c",
+   "done": "c39dbe050a6fb42e1e2bd979c97dca99749997fb"
+  },
+  {
+   "path": "global/eval/题/skill-make-land.json",
+   "act": "改",
+   "head": "31b18c9c2e2810e0f12babe374711b31dd1ce6d7",
+   "start": "31b18c9c2e2810e0f12babe374711b31dd1ce6d7",
+   "done": "069a3f20266e54c340d00deb26ad8921b1cb77de"
+  }
+ ],
+ "approval": {
+  "kind": "用户回复",
+  "ref": "用户授权第 3～6 步推进到结尾、不再确认（2026-12-05 会话）；刷新题发现 Q-263 受影响，扩单重批",
+  "date": "2026-12-05",
+  "digest": "1b466ce976e7bcdb"
+ },
+ "landed": {
+  "date": "2026-12-05",
+  "files": [
+   {
+    "path": "global/engine/hooks/check_context_handoff.py",
+    "blob": "8ef76da8ca1454ead23d3df11c54d6736c9c097e"
+   },
+   {
+    "path": "global/eval/题/M1.json",
+    "blob": "ad884dfdd5fc081e34b228ab6d2ba38565117af8"
+   },
+   {
+    "path": "docs/设计/任务方案页/2026-12-05/01-规则与技能制作.html",
+    "blob": "68f24ccc63ce9aab50e4192375fef6889f022073"
+   },
+   {
+    "path": "docs/规格/任务方案页/2026-12-05/01-规则与技能制作.md",
+    "blob": "4a8e341db7bf78ef201355965548e1a66e7fd920"
+   },
+   {
+    "path": "global/engine/eval/hooks.py",
+    "blob": "c39dbe050a6fb42e1e2bd979c97dca99749997fb"
+   },
+   {
+    "path": "global/eval/题/skill-make-land.json",
+    "blob": "069a3f20266e54c340d00deb26ad8921b1cb77de"
+   }
+  ]
+ }
+}
