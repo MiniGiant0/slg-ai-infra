@@ -8,10 +8,12 @@
   approve 单 --kind 种类 --ref 依据                         重核暂存区，算 digest，写 approval，status 已批准
   verify  单                                              改源前核工作区：有 done 的须等于 done，没有的须等于 start；不等即冲突
   mark    单                                              改源、刷新题后记各文件本次写入的 blob 到 done（写入对象库）
+  reopen  单                                              提交检测不过、修复不出批准范围时：取消本单文件的暂存，清 landed，status 回已批准
   land    单                                              须已批准；按工作区记各文件 blob 进 landed，status 已落地
   revert  单                                              当前内容等于 done 或 landed 记的本次写入值才恢复到 start（null 即删）并取消暂存；
                                                           全部恢复则 status 作废，有没恢复的则 status 阻塞、退出码 1
   gate    --repo 仓                                       提交检查：本次索引里改到受管文件的，须有同次暂存、已落地且一致的制作单
+  selftest                                                提交检查的夹具自测（《规则规格》Z3）：闸门与步骤协议的正例拦、反例放；rulecheck 每次都跑
 """
 import argparse, datetime, hashlib, html, json, os, re, subprocess, sys
 from pathlib import Path
@@ -47,15 +49,31 @@ def enum_of(values: str):
 
 
 # ---------- git ----------
+GIT_VARS = ("GIT_INDEX_FILE", "GIT_DIR", "GIT_WORK_TREE")
+
+
+def env_for(repo: Path):
+    """git 钩子里的 GIT_INDEX_FILE 等只属于正在提交的仓（部分提交时是临时索引）；对别的仓（自测临时仓、另一仓）调 git 时去掉。"""
+    env = dict(os.environ)
+    idx = env.get("GIT_INDEX_FILE")
+    if idx:
+        clean = {k: v for k, v in env.items() if k not in GIT_VARS}
+        gd = subprocess.run(["git", "-C", str(repo), "rev-parse", "--absolute-git-dir"], capture_output=True, text=True, env=clean).stdout.strip()
+        ip = Path(idx) if Path(idx).is_absolute() else Path.cwd() / idx
+        if not gd or not ip.resolve().is_relative_to(Path(gd).resolve()):
+            return clean
+    return env
+
+
 def git(repo: Path, *a, check=True, raw=False):
-    r = subprocess.run(["git", "-C", str(repo), *a], capture_output=True)
+    r = subprocess.run(["git", "-C", str(repo), *a], capture_output=True, env=env_for(repo))
     if check and r.returncode:
         sys.exit(f"git {' '.join(a)} 失败：{r.stderr.decode(errors='replace').strip()}")
     return r.stdout if raw else r.stdout.decode().strip()
 
 
 def rev(repo: Path, spec: str):
-    r = subprocess.run(["git", "-C", str(repo), "rev-parse", "-q", "--verify", spec], capture_output=True, text=True)
+    r = subprocess.run(["git", "-C", str(repo), "rev-parse", "-q", "--verify", spec], capture_output=True, text=True, env=env_for(repo))
     return r.stdout.strip() or None
 
 
@@ -71,7 +89,9 @@ def repo_of(name: str) -> Path:
 
 
 def repo_name(repo: Path) -> str:
-    return "SAI" if repo.resolve() == PUBLIC else "SAI-private"
+    """按仓的层根认：有 personal/ 的是私有仓，其余按公开仓（含夹具、自测临时仓）。"""
+    repo = repo.resolve()
+    return "SAI-private" if repo == PRIVATE or (repo / "personal").is_dir() else "SAI"
 
 
 # ---------- 校验 ----------
@@ -105,6 +125,7 @@ def digest(d) -> str:
 
 
 def check(d, public: Path = PUBLIC) -> list[str]:
+    """按《技能规格》J2 字段表校验一张制作单；public 指读哪份规格（提交检查读暂存区快照）。"""
     errs = []
     status = d.get("status")
     rank = ORDER.index(status) if status in ORDER else 0
@@ -257,6 +278,21 @@ def cmd_mark(a):
     return 0
 
 
+def cmd_reopen(a):
+    p = Path(a.file); d = load(p); repo = repo_of(d["repo"])
+    if d.get("status") not in ("已落地", "已批准"):
+        print(f"停：status 是 {d.get('status')}，只有已批准、已落地的单能退回"); return 1
+    for f in d.get("files") or []:
+        if "head" in f and rev(repo, f":{f['path']}") != f["head"]:
+            git(repo, "reset", "-q", "--", f["path"], check=False)
+    sheet = p.resolve().relative_to(repo) if p.resolve().is_relative_to(repo) else None
+    if sheet:
+        git(repo, "reset", "-q", "--", str(sheet), check=False)
+    d.pop("landed", None); d["status"] = "已批准"
+    save(p, d); print(f"已退回已批准：{d['id']}；回 make-land 第 3 步改，再写凭据")
+    return 0
+
+
 def cmd_land(a):
     p = Path(a.file); d = load(p); repo = repo_of(d["repo"])
     if d.get("status") != "已批准":
@@ -313,7 +349,7 @@ def cmd_revert(a):
 
 # ---------- 落地闸门 ----------
 def show(repo: Path, spec: str):
-    r = subprocess.run(["git", "-C", str(repo), "show", spec], capture_output=True)
+    r = subprocess.run(["git", "-C", str(repo), "show", spec], capture_output=True, env=env_for(repo))
     return r.stdout.decode("utf-8", "replace") if r.returncode == 0 else None
 
 
@@ -356,23 +392,22 @@ def governed(path: str, old, new) -> str | None:
     return None
 
 
-def cmd_gate(a):
-    repo = Path(a.repo).resolve()
+def gate_errors(repo: Path, public: Path = PUBLIC) -> list[str]:
+    """落地闸门（《规则规格》Z5）：本次索引里改到受管文件的，须有同次暂存、已落地且一致的制作单。"""
+    repo = repo.resolve()
     raw = git(repo, "diff", "--cached", "--name-status", "--no-renames", "-z", "HEAD", check=False, raw=True)
     tok = raw.decode("utf-8").split("\0")
     changes = {tok[i + 1]: tok[i][0] for i in range(0, len(tok) - 1, 2) if tok[i]}
     mk_dir = MAKE_DIR[repo_name(repo)]
-    sheets = []
+    sheets, errs = [], []
     for path, st in changes.items():
         if path.startswith(mk_dir + "/") and path.endswith(".json") and st != "D":
             try:
                 sheets.append((path, json.loads(show(repo, f":{path}"))))
             except (ValueError, TypeError):
-                print(f"闸门：制作单 {path} 不是合法 JSON"); return 1
-    errs = []
+                errs.append(f"制作单 {path} 不是合法 JSON")
     for path, d in sheets:
-        for e in check(d):
-            errs.append(f"制作单 {path}：{e}")
+        errs += [f"制作单 {path}：{e}" for e in check(d, public)]
     act = {"A": "增", "D": "删", "M": "改", "T": "改"}
     for path, st in sorted(changes.items()):
         old = show(repo, f"HEAD:{path}") if st != "A" else None
@@ -391,9 +426,92 @@ def cmd_gate(a):
                 ok = True; break
         if not ok:
             errs.append(f"{kind} {path}（{act.get(st, st)}）没有同次暂存、已落地且 blob 一致的制作单（《规则规格》Z5；走 rule-change → make-land）")
+    return errs
+
+
+def cmd_gate(a):
+    errs = gate_errors(Path(a.repo))
     for e in errs:
         print("闸门：" + e)
     return 1 if errs else 0
+
+
+SELF_SHEET = {"repo": "SAI", "request": "自测", "choice": "现在改", "status": "待批准",
+              "classify": [{"obj": "F9", "kind": "条文", "act": "改", "layer": "通用", "path": "docs/设计/宪章/测.html"}],
+              "analysis": [{"obj": "F9", "text": "自测"}],
+              "items": [{"obj": "F9", "rule": "F9", "page": "docs/设计/宪章/测.html", "act": "改", "old": "旧", "new": "新"}],
+              "files": [{"path": "docs/设计/宪章/测.html", "act": "改"}]}
+
+
+def selftest(public: Path = PUBLIC) -> list[str]:
+    """在临时仓里跑闸门与步骤协议的正反例；返回不符合预期的项。"""
+    import shutil, tempfile
+    sys.path.insert(0, str(HERE.parents[1] / "eval"))
+    import rulecheck as rc
+    fails = []
+    with tempfile.TemporaryDirectory(prefix="make-selftest-") as td:
+        repo = Path(td) / "SAI"
+        (repo / "docs/设计/宪章").mkdir(parents=True)
+        (repo / "global/eval/题").mkdir(parents=True)
+        page = repo / "docs/设计/宪章/测.html"
+        page.write_text('<style data-theme>a</style><article data-export><p data-id="F9">旧</p></article>\n', encoding="utf-8")
+        qf = repo / "global/eval/题/F9.json"
+        qf.write_text(json.dumps([{"id": "Q-1", "rule": "F9", "input": {"user": "x"}, "status": "草稿", "history": []}]), encoding="utf-8")
+        clean = {k: v for k, v in os.environ.items() if k not in GIT_VARS}
+        g = lambda *a: subprocess.run(["git", "-C", str(repo), *a], capture_output=True, check=True, env=clean)
+        g("init", "-q"); g("add", "-A"); g("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "base")
+
+        def expect(label, want_block):
+            errs = gate_errors(repo, public)
+            if bool(errs) != want_block:
+                fails.append(f"闸门 {label}：应{'拦' if want_block else '放'}，实际{'拦：' + errs[0] if errs else '放'}")
+            g("reset", "-q")
+            g("checkout", "-q", "--", ".")
+            g("clean", "-qfd")
+
+        page.write_text(page.read_text(encoding="utf-8").replace("<style data-theme>a</style>", "<style data-theme>b</style>"), encoding="utf-8")
+        g("add", "-A"); expect("只改主题块", False)
+        q = json.loads(qf.read_text(encoding="utf-8")); q[0]["status"] = "生效"; q[0]["history"].append({"date": "2026-01-01", "change": "c", "why": "w"})
+        qf.write_text(json.dumps(q), encoding="utf-8"); g("add", "-A"); expect("题只改 status、history", False)
+        q[0]["input"]["user"] = "y"; qf.write_text(json.dumps(q), encoding="utf-8"); g("add", "-A"); expect("题改内容无制作单", True)
+        page.write_text(page.read_text(encoding="utf-8").replace("旧", "新"), encoding="utf-8"); g("add", "-A"); expect("规则页改正文无制作单", True)
+
+        d = dict(SELF_SHEET, id="MK-20000101-01")
+        d["files"] = [dict(f, head=rev(repo, f"HEAD:{f['path']}"), start=rev(repo, f"HEAD:{f['path']}")) for f in d["files"]]
+        d["approval"] = {"kind": "用户回复", "ref": "回复1", "date": "2000-01-01", "digest": digest(d)}
+        page.write_text(page.read_text(encoding="utf-8").replace("旧", "新"), encoding="utf-8")
+        blob = git(repo, "hash-object", "-w", "--", "docs/设计/宪章/测.html")
+        d["landed"] = {"date": "2000-01-01", "files": [{"path": "docs/设计/宪章/测.html", "blob": blob}]}
+        d["status"] = "已落地"
+        sheet = repo / "global/制作/MK-20000101-01.json"
+
+        def put(x):
+            sheet.parent.mkdir(parents=True, exist_ok=True)
+            sheet.write_text(json.dumps(x, ensure_ascii=False), encoding="utf-8")
+            page.write_text(page.read_text(encoding="utf-8").replace("旧", "新"), encoding="utf-8")
+            g("add", "-A")
+        put(d); expect("有一致的已落地制作单", False)
+        put(d); page.write_text(page.read_text(encoding="utf-8") + "x", encoding="utf-8"); g("add", "-A"); expect("落地后又改了文件", True)
+        x = json.loads(json.dumps(d)); x["items"][0]["new"] = "别的"; put(x); expect("批准后改了范围（digest 不符）", True)
+        x = json.loads(json.dumps(d)); x["status"] = "已批准"; put(x); expect("制作单未落地", True)
+
+    md = "## 步骤\n\n1. **甲**\n  - 输入：〔外部〕用户\n  - 操作：做\n  - 输出：清单〔格式 J2〕\n  - 验证：看\n  - 时限：无\n2. **乙**\n  - 输入：{inp}\n  - 操作：做\n  - 输出：结果\n  - 验证：看\n  - 时限：{lim}\n"
+    for label, inp, lim, want in (("输入对得上", "〔步1 清单〕", "无", False), ("输入指向不存在的产物", "〔步1 文件表〕", "无", True),
+                                  ("缺时限栏", "〔步1 清单〕", "", True), ("引用下游步", "〔步2 结果〕", "无", True)):
+        st = rc.parse_steps(md.format(inp=inp, lim=lim))
+        errs = rc.protocol_errors("自测", st, {"自测": st}, {"J2"})
+        if bool(errs) != want:
+            fails.append(f"步骤协议 {label}：应{'拦' if want else '放'}，实际{'拦：' + errs[0] if errs else '放'}")
+    return fails
+
+
+def cmd_selftest(a):
+    fails = selftest()
+    for f in fails:
+        print("自测不符：" + f)
+    if not fails:
+        print("提交检查自测：全部符合")
+    return 1 if fails else 0
 
 
 def main():
@@ -401,13 +519,14 @@ def main():
     sub = ap.add_subparsers(dest="cmd", required=True)
     s = sub.add_parser("new"); s.add_argument("--repo", required=True, choices=list(MAKE_DIR)); s.add_argument("--request", required=True)
     s.add_argument("--choice", default="现在改", choices=["现在改", "先记"]); s.add_argument("--id")
-    for c in ("check", "base", "verify", "mark", "land", "revert"):
+    for c in ("check", "base", "verify", "mark", "reopen", "land", "revert"):
         sub.add_parser(c).add_argument("file")
     s = sub.add_parser("approve"); s.add_argument("file"); s.add_argument("--kind", required=True, choices=["用户回复", "整改定版", "交叉裁决"]); s.add_argument("--ref", required=True)
     sub.add_parser("gate").add_argument("--repo", required=True)
+    sub.add_parser("selftest")
     a = ap.parse_args()
-    return {"new": cmd_new, "check": cmd_check, "base": cmd_base, "approve": cmd_approve, "verify": cmd_verify, "mark": cmd_mark, "land": cmd_land,
-            "revert": cmd_revert, "gate": cmd_gate}[a.cmd](a) or 0
+    return {"new": cmd_new, "check": cmd_check, "base": cmd_base, "approve": cmd_approve, "verify": cmd_verify, "mark": cmd_mark, "reopen": cmd_reopen, "land": cmd_land,
+            "revert": cmd_revert, "gate": cmd_gate, "selftest": cmd_selftest}[a.cmd](a) or 0
 
 
 if __name__ == "__main__":

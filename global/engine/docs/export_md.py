@@ -8,6 +8,7 @@
 - 技能源 HTML 可加 <meta name="sai-skill-deps" content="公开仓相对路径 …">（空格分隔）列技能目录外的依赖脚本，
   导出到 SKILL.md 生成物声明的下一行 <!-- sai-skill-deps: … -->；技能指纹（fp.py）与 closeday 快照都读这一行。
 - 技能源 HTML 可加 <meta name="sai-skill-user-only" content="true">：frontmatter 写 disable-model-invocation: true，只许用户调用。
+- 技能源 HTML 带 <meta name="sai-skill-retired">：SKILL.md 写一行 <!-- sai-skill-retired -->，安装器据此不装并清掉旧软链。
 - 导出的 md 第一行是生成物声明；--check 时重新导出比对，并拦下没有声明的手写 md。
 - 导出时删除「有生成物声明、但源 HTML 已不存在」的旧 md；--check 时只报不删。
 
@@ -53,6 +54,7 @@ class Tree(HTMLParser):
         self.skill_desc = None
         self.skill_deps = None
         self.skill_user_only = False
+        self.skill_retired = False
 
     def handle_starttag(self, tag, attrs):
         a = dict(attrs)
@@ -62,6 +64,8 @@ class Tree(HTMLParser):
             self.skill_desc = a.get("content")
         if tag == "meta" and a.get("name") == "sai-skill-user-only":
             self.skill_user_only = (a.get("content") or "").strip() == "true"
+        if tag == "meta" and a.get("name") == "sai-skill-retired":
+            self.skill_retired = True
         if tag == "meta" and a.get("name") == "sai-skill-deps":
             self.skill_deps = " ".join((a.get("content") or "").split())
         n = Node(tag, attrs, self.cur)
@@ -264,6 +268,7 @@ def export_one(repo: Path, html_path: Path) -> tuple[Path, str] | None:
         front += "disable-model-invocation: true\n" if p.skill_user_only else ""
         front += "---\n\n"
     deps = f"\n<!-- sai-skill-deps: {p.skill_deps} -->" if p.skill_deps else ""
+    deps += "\n<!-- sai-skill-retired -->" if p.skill_retired else ""  # 安装器据此不装、清旧软链（《技能规格》J3）
     return target, front + HEADER.format(src=rel_src) + deps + "\n\n" + body + "\n"
 
 

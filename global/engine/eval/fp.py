@@ -11,7 +11,7 @@
   规则条目  data-id 元素的完整正文：去注释、去标签、解码实体、空白折叠；改样式、锚点、注释不变
   依赖      条目正文引用的其他规则 ID，取传递闭包（防环），各记条目指纹；带 input.skill 的题另加该技能 SKILL.md
             正文引用的规则 ID 及其闭包（S26）
-  技能      global/skills/<名>/ 下全部文件，加 SKILL.md 里 sai-skill-deps 声明的目录外依赖（公开仓相对路径），
+  技能      各层技能根（skill_roots）下 <名>/ 的全部文件，加 SKILL.md 里 sai-skill-deps 声明的目录外依赖（公开仓相对路径），
             相对路径＋内容按路径排序合并（S33）
   钩子      hooks/run.py、被测钩子脚本、登记配置 user-hooks.json、钩子目录里未登记为钩子的共用模块，合并
   题        题 JSON 去掉 basis、status、history 后规范化（qfp）
@@ -111,15 +111,34 @@ def files_fp(paths, base: Path):
 DEPS = re.compile(r"^<!-- sai-skill-deps: (.*?) -->$", re.M)
 
 
+def paired_private(public: Path) -> Path:
+    """与 public 配对的私有仓：快照里是同级「私有仓」，真实仓是 SAI-private。"""
+    snap = public.parent / "私有仓"
+    return snap if public.name == "公开仓" and snap.is_dir() else public.parent / "SAI-private"
+
+
+def skill_roots(public=PUBLIC, private=None):
+    """各层技能根（《技能规格》J3）：通用 global/skills，个人 personal/skills，项目 projects/<名>/skills。"""
+    private = private or paired_private(public)
+    return [public / "global/skills", private / "personal/skills", *sorted((private / "projects").glob("*/skills"))]
+
+
+def skill_dir(name, public=PUBLIC, private=None) -> Path:
+    for r in skill_roots(public, private):
+        if (r / name / "SKILL.md").is_file():
+            return r / name
+    return public / "global/skills" / name
+
+
 def skill_deps(name, public=PUBLIC):
     """SKILL.md 里声明的目录外依赖（公开仓相对路径）；源头是技能源 HTML 的 sai-skill-deps，导出时写进 SKILL.md。"""
-    f = public / "global/skills" / name / "SKILL.md"
+    f = skill_dir(name, public) / "SKILL.md"
     m = DEPS.search(f.read_text(encoding="utf-8")) if f.is_file() else None
     return m.group(1).split() if m else []
 
 
 def skill_fp(name, public=PUBLIC):
-    root = public / "global/skills" / name
+    root = skill_dir(name, public)
     fs = [p for p in root.rglob("*") if p.is_file() and "__pycache__" not in p.parts]
     if not fs:
         return None
@@ -132,7 +151,7 @@ def skill_fp(name, public=PUBLIC):
 
 def skill_rule_refs(name, rules):
     """技能 SKILL.md 正文引用的规则 ID（只取两仓已定义的）。"""
-    f = rules.public / "global/skills" / name / "SKILL.md"
+    f = skill_dir(name, rules.public) / "SKILL.md"
     t = f.read_text(encoding="utf-8") if f.is_file() else ""
     return sorted({x for x in ID.findall(t) if x in rules.body})
 

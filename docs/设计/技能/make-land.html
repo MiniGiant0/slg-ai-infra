@@ -164,7 +164,8 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 <thead><tr><th>阶段</th><th>情形</th><th>出口</th></tr></thead>
 <tbody>
 <tr><td>未改源</td><td>取消、改目标、判型错</td><td>status 改作废；改目标或判型错的回 rule-change 第 2 步重新建单，旧批准作废，已批准范围不因此扩大。</td></tr>
-<tr><td>已改未提交</td><td>检测不过、取消</td><td><code>python3 -I $SAI/global/engine/make/make.py revert 单</code>：当前内容等于本次写入值（done 或 landed）才恢复到 start，不是的停下报告、不覆盖；全部恢复的 status 作废，有没恢复的 status 阻塞并写明。没提交过的作废制作单删掉。</td></tr>
+<tr><td>已改未提交</td><td>检测不过，修复不出批准范围</td><td><code>python3 -I $SAI/global/engine/make/make.py reopen 单</code> 取消本单暂存、清凭据、退回已批准，回第 3 步改，再走第 4～7 步；要动 files 以外的文件就回第 1 步扩单重批。</td></tr>
+<tr><td>已改未提交</td><td>检测不过修不好、取消</td><td><code>python3 -I $SAI/global/engine/make/make.py revert 单</code>：当前内容等于本次写入值（done 或 landed）才恢复到 start，不是的停下报告、不覆盖；全部恢复的 status 作废，有没恢复的 status 阻塞并写明。没提交过的作废制作单删掉。</td></tr>
 <tr><td>已改未提交</td><td>冲突：改源前工作区不等于 start</td><td>不改；回前段重新定位、分析，重新出单批准。</td></tr>
 <tr><td>已提交</td><td>跨仓一仓已提交另一仓失败；提交后要取消</td><td>已提交的不回退冒充取消；报告写明哪仓已提交；另一仓制作单 status 改阻塞，blocked 写补做或反向制作的入口。</td></tr>
 <tr><td>任意</td><td>前置工具未建；修复会改变规则意思</td><td>status 改阻塞，按 F2 登记待改与恢复条件；会改变意思的修复回第 1 步重新批准。</td></tr>

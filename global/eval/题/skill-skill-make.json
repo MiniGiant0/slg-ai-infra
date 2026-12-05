@@ -77,6 +77,16 @@
     "date": "2026-12-05",
     "change": "复核未改",
     "why": "make.py 修正（依赖指纹变）；skill-make 步骤不变（《#1 规则与技能制作》第 4 步按 Codex 交叉审修正）"
+   },
+   {
+    "date": "2026-12-05",
+    "change": "复核未改",
+    "why": "依赖的 make.py 改动；skill-make 步骤不变（MK-20261205-01）"
+   },
+   {
+    "date": "2026-12-05",
+    "change": "复核未改",
+    "why": "依赖 make.py 改动；skill-make 步骤不变（MK-20261205-01 扩单）"
    }
   ],
   "basis": {
@@ -88,7 +98,7 @@
     "Z5": "2a2ecbca231d"
    },
    "skill": {
-    "skill-make": "2b58574cc887"
+    "skill-make": "711a24ed6f4f"
    },
    "hook": {}
   }

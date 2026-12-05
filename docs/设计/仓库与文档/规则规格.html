@@ -105,7 +105,7 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 
 <section data-id="Z3">
 <h2>Z3 挂题</h2>
-<p>新条文至少挂一道题。执行器的改动要有机制题，正例拦、反例放。题放在规则所在层的 <code>eval/题/</code>，题的字段见《通用层搭建》题字段表。</p>
+<p>新条文至少挂一道题。执行器的改动要有当场能跑的正例拦、反例放：钩子写机制题；提交检查（rulecheck、<code>make.py</code>）写进 <code>make.py selftest</code> 的夹具用例，rulecheck 每次都跑。题放在规则所在层的 <code>eval/题/</code>，题的字段见《通用层搭建》题字段表。</p>
 </section>
 
 <section data-id="Z4">

@@ -76,7 +76,8 @@ description: "共用落地：只由 rule-change、rule-retrofit、error-process 
 | 阶段 | 情形 | 出口 |
 |---|---|---|
 | 未改源 | 取消、改目标、判型错 | status 改作废；改目标或判型错的回 rule-change 第 2 步重新建单，旧批准作废，已批准范围不因此扩大。 |
-| 已改未提交 | 检测不过、取消 | `python3 -I $SAI/global/engine/make/make.py revert 单`：当前内容等于本次写入值（done 或 landed）才恢复到 start，不是的停下报告、不覆盖；全部恢复的 status 作废，有没恢复的 status 阻塞并写明。没提交过的作废制作单删掉。 |
+| 已改未提交 | 检测不过，修复不出批准范围 | `python3 -I $SAI/global/engine/make/make.py reopen 单` 取消本单暂存、清凭据、退回已批准，回第 3 步改，再走第 4～7 步；要动 files 以外的文件就回第 1 步扩单重批。 |
+| 已改未提交 | 检测不过修不好、取消 | `python3 -I $SAI/global/engine/make/make.py revert 单`：当前内容等于本次写入值（done 或 landed）才恢复到 start，不是的停下报告、不覆盖；全部恢复的 status 作废，有没恢复的 status 阻塞并写明。没提交过的作废制作单删掉。 |
 | 已改未提交 | 冲突：改源前工作区不等于 start | 不改；回前段重新定位、分析，重新出单批准。 |
 | 已提交 | 跨仓一仓已提交另一仓失败；提交后要取消 | 已提交的不回退冒充取消；报告写明哪仓已提交；另一仓制作单 status 改阻塞，blocked 写补做或反向制作的入口。 |
 | 任意 | 前置工具未建；修复会改变规则意思 | status 改阻塞，按 F2 登记待改与恢复条件；会改变意思的修复回第 1 步重新批准。 |

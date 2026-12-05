@@ -93,6 +93,16 @@
     "date": "2026-12-05",
     "change": "复核未改",
     "why": "make-land 改源前用 make.py verify、改后 mark，登记状态按挂题类型定；夹具片段 old/new 改成 F4 真实原文与新文；题考的出单、批准、落地、提交不变（《#1 规则与技能制作》第 4 步按 Codex 交叉审修正）"
+   },
+   {
+    "date": "2026-12-05",
+    "change": "复核未改",
+    "why": "依赖的 make.py、fp、rulecheck 改动（闸门、自测、各层技能根）；make-land 步骤不变（MK-20261205-01）"
+   },
+   {
+    "date": "2026-12-05",
+    "change": "复核未改",
+    "why": "make-land 失败出口加 reopen 分支（检测不过、范围内修复）；make.py 按仓清理 git 环境、加 reopen；题考的正常落地路径不变（MK-20261205-01 扩单）"
    }
   ],
   "reverse": [
@@ -107,7 +117,7 @@
     "Z5": "2a2ecbca231d"
    },
    "skill": {
-    "make-land": "0ba10a26ef2a"
+    "make-land": "c160adf60637"
    },
    "hook": {}
   }

@@ -15,10 +15,14 @@
   拦 12 现役题挂在退役规则上（S5）
   拦 13 生效题内容（去掉 basis、status、history）与 HEAD 不同却仍是「生效」（S14）
   拦 10 题的 basis 与当前指纹一致（fp.py）：规则、所引规则、技能、钩子改了，挂着的题要先复核、再 stamp；没有 basis 也拦
-  拦 14 本次提交新增的技能（global/skills/<名>/SKILL.md）至少挂一道非退役题（input.skill 为该名）；已有技能没挂题只列
+  拦 14 本次提交新增的技能（各层 skills/<名>/SKILL.md，《技能规格》J3）至少挂一道非退役题（input.skill 为该名）；已有技能没挂题只列
   拦 15 SKILL.md 代码片段里 $SAI／$PRIV／$E 开头的路径存在；同一片段调 .py 脚本时，--参数须在该脚本源码里（其他写法不查）；
         sai-skill-deps 声明的依赖须是公开仓里存在的文件、且不在技能目录内
   拦 16 现役题的 input.skill 指向退役技能（技能源 HTML 带 <meta name="sai-skill-retired">）或不存在的技能
+  拦 17 落地闸门（《规则规格》Z5，make.py gate_errors）：只查 --repo 这一仓的本次提交索引；--worktree 时不查
+  拦 18 步骤协议（《技能规格》J1）：源 HTML 带 data-step 的技能，每步五栏齐全、输入〔步N 名〕〔技能 步N 名〕指向的上游输出存在、
+        跨技能引用的输出带〔格式 X〕且 X 是现存规则 ID；本次新增的技能必须带 data-step；老技能没带只列
+  拦 19 提交检查自测（make.py selftest，《规则规格》Z3）：闸门与步骤协议的夹具正反例全部符合
   列  9 常驻预算：本机启动常驻读入的全局偏好 ≤ 8KB、宪章必读页（通用宪章、红线授权分工）合计 ≤ 4KB，超了只报不拦
 导出一致由 export_md.py --check 负责，这里不重复。
 --refs：只跑第 4 项（rule-change 第 5 步「查链」用），有问题退出码 1。
@@ -30,6 +34,8 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))  # -I 模式不自动加脚本目录
 import fp  # noqa: E402
+sys.path.insert(0, str(HERE.parent / "make"))
+import make  # noqa: E402
 PUBLIC = HERE.parents[2]
 ID = rf"[{fp.PFX}][0-9]+"  # 前缀只在《规则规格》Z1 定义
 DEF = re.compile(rf'data-id="({ID})"')
@@ -83,18 +89,86 @@ def is_dangling(q, defined, retired):
 
 
 REV = re.compile(rf"rule:{ID}|step:[A-Za-z][\w-]*:[0-9]+(?:\.[0-9]+)*")
-SKILL_META = re.compile(r'<meta name="sai-export" content="global/skills/([^/"]+)/SKILL\.md">')
+SKILL_META = re.compile(r'<meta name="sai-export" content="(?:global|personal|projects/[^/"]+)/skills/([^/"]+)/SKILL\.md">')
 
 
-def skills(pub: Path):
-    """技能名 → 是否退役（源 HTML 带 sai-skill-retired）；以 global/skills 下有 SKILL.md 的目录为准。"""
-    out = {p.parent.name: False for p in (pub / "global/skills").glob("*/SKILL.md")}
-    for h in (pub / "docs").rglob("*.html"):
-        t = h.read_text(encoding="utf-8")
-        m = SKILL_META.search(t)
-        if m and 'name="sai-skill-retired"' in t:
-            out[m.group(1)] = True
+def skill_sources(pub: Path, priv: Path):
+    """技能名 → 源 HTML 文本（两仓 docs 下声明导出到各层 skills/ 的页）。"""
+    out = {}
+    for root in (pub / "docs", priv / "personal/docs", *sorted((priv / "projects").glob("*/docs"))):
+        for h in sorted(root.rglob("*.html")):
+            t = h.read_text(encoding="utf-8")
+            m = SKILL_META.search(t)
+            if m:
+                out[m.group(1)] = t
     return out
+
+
+def skills(pub: Path, priv: Path):
+    """技能名 → 是否退役（源 HTML 带 sai-skill-retired）；以各层 skills/ 下有 SKILL.md 的目录为准（《技能规格》J3）。"""
+    out = {p.parent.name: False for r in fp.skill_roots(pub, priv) for p in r.glob("*/SKILL.md")}
+    for n, t in skill_sources(pub, priv).items():
+        if 'name="sai-skill-retired"' in t:
+            out[n] = True
+    return out
+
+
+STEP_HEAD = re.compile(r"^(\d+)\. \*\*(.+?)\*\*\s*$")
+COLS = ("输入", "操作", "输出", "验证", "时限")
+REF_IN = re.compile(r"〔(?:([A-Za-z][\w-]*) )?步(\d+) ([^〔〕]+)〕")
+FMT = re.compile(r"〔格式 ([A-Z][0-9]+)〕")
+
+
+def parse_steps(md: str):
+    """SKILL.md「## 步骤」节 → {步号: {"name", 栏名: 文本}}；只认 J1 写法（一级编号项加粗步名，其下 - 输入：… 五项）。"""
+    lines, out, cur, on = md.split("\n"), {}, None, False
+    for l in lines:
+        if l.startswith("## "):
+            on = l.strip() == "## 步骤"; continue
+        if not on:
+            continue
+        m = STEP_HEAD.match(l)
+        if m:
+            cur = out.setdefault(int(m.group(1)), {"name": m.group(2)}); continue
+        m = re.match(r"^  - (输入|操作|输出|验证|时限)：(.*)$", l)
+        if m and cur is not None:
+            cur[m.group(1)] = m.group(2).strip()
+    return out
+
+
+def outputs(text: str):
+    """输出栏 → {产物名: 格式 ID 或 None}：按「；」分项，名取〔、：、（之前，「、」并列的各算一个。"""
+    res = {}
+    for part in filter(None, (x.strip().rstrip("。") for x in text.split("；"))):
+        f = FMT.search(part)
+        name = re.split(r"[〔：（(]", part, maxsplit=1)[0].strip()
+        for n in filter(None, (x.strip() for x in name.split("、"))):
+            res[n] = f.group(1) if f else None
+    return res
+
+
+def protocol_errors(name: str, steps: dict, parsed: dict, defined: set):
+    errs = []
+    for n, st in sorted(steps.items()):
+        for c in COLS:
+            if not st.get(c):
+                errs.append(f"第 {n} 步缺「{c}」栏")
+        for m in REF_IN.finditer(st.get("输入", "")):
+            sk, k, prod = m.group(1) or name, int(m.group(2)), m.group(3).strip()
+            src = parsed.get(sk)
+            if src is None:
+                errs.append(f"第 {n} 步输入〔{m.group(0)[1:-1]}〕：技能 {sk} 不存在或没按 J1 写步骤"); continue
+            if sk == name and k >= n:
+                errs.append(f"第 {n} 步输入引用了本步或下游的第 {k} 步"); continue
+            outs = outputs(src.get(k, {}).get("输出", ""))
+            if prod not in outs:
+                errs.append(f"第 {n} 步输入〔{m.group(0)[1:-1]}〕：{sk} 第 {k} 步输出里没有「{prod}」（有：{'、'.join(outs) or '无'}）")
+            elif sk != name and not outs[prod]:
+                errs.append(f"第 {n} 步输入〔{m.group(0)[1:-1]}〕：跨技能交接的产物要在 {sk} 第 {k} 步输出写〔格式 X〕")
+        for prod, f in outputs(st.get("输出", "")).items():
+            if f and f not in defined:
+                errs.append(f"第 {n} 步输出「{prod}」引用的格式 {f} 不是现存规则 ID")
+    return errs
 
 
 def skill_ref_errors(md: str, pub: Path, priv: Path):
@@ -262,9 +336,15 @@ def fmt_errors(q):
                 if not (isinstance(fx.get("timeout"), int) and fx["timeout"] > 0):
                     e.append("真跑题 fixture.timeout 须为正整数（秒）")
     h = q.get("history")
-    if not isinstance(h, list) or not h or not all(isinstance(x, dict) and all(s(x.get(k)) for k in ("date", "change", "why")) for x in h):
-        e.append("history 须为非空列表，每条含非空 date、change、why")
+    keys = [r[0] for r in REVIEW] or ["date", "change", "why"]
+    if not isinstance(h, list) or not h or not all(isinstance(x, dict) and all(s(x.get(k)) for k in keys) for x in h):
+        e.append(f"history 须为非空列表，每条含非空 {'、'.join(keys)}（《技能规格》J2 复核记录）")
+    elif any(not re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(x.get("date"))) for x in h):
+        e.append("history 的 date 须为 YYYY-MM-DD（《技能规格》J2 复核记录）")
     return e
+
+
+REVIEW = []  # main() 从《技能规格》J2 的 data-schema="复核记录" 表读入
 
 
 def main():
@@ -294,6 +374,7 @@ def main():
     base = pub.parent
 
     defined, retired, texts = load_rules(pub, priv)
+    REVIEW[:] = make.schema_table("复核记录", pub)
     if a.refs:
         issues = ref_issues(texts, defined, retired, base)
         for n in issues:
@@ -351,7 +432,7 @@ def main():
         if i not in hung:
             block.append(f"2 新规则没挂题：{i}（{name}）")
 
-    sk = skills(pub)
+    sk = skills(pub, priv)
     sk_hung = {s for f, q in qs if q.get("status") != "退役" for s in fp.skills_of(q)}
     for f, q in qs:
         if q.get("status") == "退役":
@@ -361,19 +442,19 @@ def main():
                 block.append(f"16 题挂不存在的技能：{f.name} {q.get('id')} input.skill={s}")
             elif sk[s]:
                 block.append(f"16 现役题挂退役技能：{f.name} {q.get('id')} input.skill={s}；题随之退役或改挂")
-    new_sk = {Path(n).parent.name for n in filter(None, (git(repo, "diff", "--cached", "--name-only", "-z", "--diff-filter=A", "--", "global/skills/*/SKILL.md") or "").split("\0"))}
+    new_sk = {Path(n).parent.name for n in filter(None, (git(repo, "diff", "--cached", "--name-only", "-z", "--diff-filter=A", "--", "*skills/*/SKILL.md") or "").split("\0"))}
     for s in sorted(n for n in sk if not sk[n] and n not in sk_hung):
         if s in new_sk:
             block.append(f"14 新技能没挂题：{s}")
         else:
             note.append(f"14 技能未覆盖（没挂题）：{s}")
     for s in sorted(sk):
-        for e in skill_ref_errors((pub / "global/skills" / s / "SKILL.md").read_text(encoding="utf-8"), pub, priv):
+        for e in skill_ref_errors((fp.skill_dir(s, pub, priv) / "SKILL.md").read_text(encoding="utf-8"), pub, priv):
             block.append(f"15 技能 {s} 的 SKILL.md：{e}")
         for d in fp.skill_deps(s, pub):
             if not (pub / d).is_file():
                 block.append(f"15 技能 {s} 的 sai-skill-deps：{d} 不存在")
-            elif (pub / d).resolve().is_relative_to((pub / "global/skills" / s).resolve()):
+            elif (pub / d).resolve().is_relative_to(fp.skill_dir(s, pub, priv).resolve()):
                 block.append(f"15 技能 {s} 的 sai-skill-deps：{d} 在技能目录内，不用声明")
 
     bare = uncovered(defined, hung)
@@ -399,6 +480,22 @@ def main():
             block.append(f"8 钩子目录有、登记无：{s}")
     except (OSError, ValueError, KeyError) as e:
         block.append(f"8 钩子登记表读不了：{e}")
+
+    srcs = skill_sources(pub, priv)
+    opted = {n for n, t in srcs.items() if "<li data-step" in t and not sk.get(n)}
+    parsed = {n: parse_steps((fp.skill_dir(n, pub, priv) / "SKILL.md").read_text(encoding="utf-8")) for n in opted
+              if (fp.skill_dir(n, pub, priv) / "SKILL.md").is_file()}
+    for n in sorted(parsed):
+        for e in protocol_errors(n, parsed[n], parsed, defined):
+            block.append(f"18 技能 {n} 步骤协议：{e}")
+    for n in sorted(x for x in sk if not sk[x] and x not in opted):
+        (block if n in new_sk else note).append(f"18 技能 {n} 没按《技能规格》J1 写步骤协议（源 HTML 无 data-step）" + ("" if n in new_sk else "，存量整改归 ㊶"))
+
+    for e in make.selftest(pub):
+        block.append("19 提交检查自测不符：" + e)
+    if not a.worktree:
+        for e in make.gate_errors(Path(a.repo), pub):
+            block.append("17 落地闸门：" + e)
 
     budget = {"全局偏好": ([priv / "personal/docs/规格/偏好/全局偏好.md"], 8 * 1024),
               "宪章必读页": ([pub / "docs/规格/宪章/通用宪章.md", pub / "docs/规格/宪章/红线授权分工.md"], 4 * 1024)}

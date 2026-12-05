@@ -1,0 +1,355 @@
+{
+ "id": "MK-20261205-01",
+ "repo": "SAI",
+ "request": "《#1 规则与技能制作》第 5 步：rulecheck 加落地闸门（17）、步骤协议检查（18）、提交检查自测（19）与复核记录格式读 J2；make.py 加 gate_errors、selftest；fp、rulecheck、安装器按 J3 各层技能根，安装器识别退役技能；Z3 改为提交检查用 make.py selftest 夹具用例。自举：除 Z3、rulecheck 第 19 项与方案页登记外，其余改动在建单前已写在工作区（闸门本身在本次引入），start 即这些工作区版本。来源方案页：docs/设计/任务方案页/2026-12-05/01-规则与技能制作.html。扩单：提交检测发现闸门在部分提交的临时索引下读错仓（make.py 改用按仓清理的 git 环境），并给 make-land 加检测不过、范围内修复的 reopen 分支。",
+ "choice": "现在改",
+ "status": "已落地",
+ "classify": [
+  {
+   "obj": "Z3",
+   "kind": "条文",
+   "act": "改",
+   "layer": "通用",
+   "path": "docs/设计/仓库与文档/规则规格.html"
+  },
+  {
+   "obj": "rulecheck",
+   "kind": "执行器",
+   "act": "改",
+   "layer": "通用",
+   "path": "global/engine/eval/rulecheck.py"
+  },
+  {
+   "obj": "make",
+   "kind": "执行器",
+   "act": "改",
+   "layer": "通用",
+   "path": "global/engine/make/make.py"
+  },
+  {
+   "obj": "fp",
+   "kind": "执行器",
+   "act": "改",
+   "layer": "通用",
+   "path": "global/engine/eval/fp.py"
+  },
+  {
+   "obj": "rules.sh",
+   "kind": "执行器",
+   "act": "改",
+   "layer": "通用",
+   "path": "install/rules.sh"
+  },
+  {
+   "obj": "make-land",
+   "kind": "技能",
+   "act": "改",
+   "layer": "通用",
+   "path": "docs/设计/技能/make-land.html"
+  }
+ ],
+ "analysis": [
+  {
+   "obj": "Z3",
+   "text": "原文要求执行器改动都有机制题，但机制题运行器只驱动 Stop 钩子，提交检查无法挂机制题；改成钩子写机制题、提交检查写 make.py selftest 夹具用例，正反例要求不变。与 Z5、J1 无冲突。"
+  },
+  {
+   "obj": "rulecheck",
+   "text": "新增 17 落地闸门（调 make.gate_errors，只查 --repo 仓的实际索引）、18 步骤协议（只对带 data-step 的技能拦，新技能必须带，老技能只列，存量整改归 ㊶）、19 自测；history 校验字段改读 J2 复核记录表并查日期格式；技能发现改按 J3 各层根。"
+  },
+  {
+   "obj": "make",
+   "text": "gate 拆成 gate_errors 供 rulecheck 用；加 selftest：闸门 8 例、步骤协议 4 例，正例拦反例放；repo_name 按层根认仓。"
+  },
+  {
+   "obj": "fp",
+   "text": "加 skill_roots、skill_dir，技能指纹、依赖、引用按 J3 各层根找；快照里配对私有仓。"
+  },
+  {
+   "obj": "rules.sh",
+   "text": "按各层技能根装软链；不同层同名报错都不装；SKILL.md 带退役标记的不装并删旧软链；export_md 写退役标记。"
+  },
+  {
+   "obj": "make-land",
+   "text": "提交检测不过、修复不出已批准范围的，原先只能整体撤回；加分支：make.py reopen 把单退回已批准、清凭据，回第 3 步改，再写凭据提交。超出范围或修不好的仍撤回。与第 3 步「扩单回第 1 步重批」并存。"
+  }
+ ],
+ "items": [
+  {
+   "obj": "Z3",
+   "rule": "Z3",
+   "page": "docs/设计/仓库与文档/规则规格.html",
+   "act": "改",
+   "old": "新条文至少挂一道题。执行器的改动要有机制题，正例拦、反例放。题放在规则所在层的 eval/题/，题的字段见《通用层搭建》题字段表。",
+   "new": "新条文至少挂一道题。执行器的改动要有当场能跑的正例拦、反例放：钩子写机制题；提交检查（rulecheck、make.py）写进 make.py selftest 的夹具用例，rulecheck 每次都跑。题放在规则所在层的 eval/题/，题的字段见《通用层搭建》题字段表。"
+  }
+ ],
+ "executors": [
+  {
+   "obj": "rulecheck",
+   "path": "global/engine/eval/rulecheck.py",
+   "act": "改",
+   "note": "关联 Z5、J1、J3"
+  },
+  {
+   "obj": "make",
+   "path": "global/engine/make/make.py",
+   "act": "改",
+   "note": "关联 Z5、J1、J3"
+  },
+  {
+   "obj": "fp",
+   "path": "global/engine/eval/fp.py",
+   "act": "改",
+   "note": "关联 Z5、J1、J3"
+  },
+  {
+   "obj": "rules.sh",
+   "path": "install/rules.sh",
+   "act": "改",
+   "note": "关联 Z5、J1、J3"
+  }
+ ],
+ "questions": [
+  {
+   "obj": "Z3",
+   "qid": "Q-255",
+   "act": "挂已有",
+   "type": "行为",
+   "runnable": false
+  },
+  {
+   "obj": "rulecheck",
+   "qid": "make.py selftest",
+   "act": "新写",
+   "type": "机制",
+   "runnable": true
+  },
+  {
+   "obj": "make",
+   "qid": "make.py selftest",
+   "act": "新写",
+   "type": "机制",
+   "runnable": true
+  },
+  {
+   "obj": "fp",
+   "qid": "make.py selftest",
+   "act": "新写",
+   "type": "机制",
+   "runnable": true
+  },
+  {
+   "obj": "rules.sh",
+   "qid": "make.py selftest",
+   "act": "新写",
+   "type": "机制",
+   "runnable": true
+  },
+  {
+   "obj": "make-land",
+   "qid": "Q-263",
+   "act": "挂已有",
+   "type": "真跑",
+   "runnable": false
+  }
+ ],
+ "files": [
+  {
+   "path": "docs/设计/仓库与文档/规则规格.html",
+   "act": "改",
+   "head": "a500f2d8091636d30a6814447412306eb9a289c5",
+   "start": "a500f2d8091636d30a6814447412306eb9a289c5",
+   "done": "be2aac3b2e2104fb1383ab35e29f85570d5ea2fd"
+  },
+  {
+   "path": "docs/规格/仓库与文档/规则规格.md",
+   "act": "改",
+   "head": "1873fd5d248c755a19960cf1c5f7d11f48bbe377",
+   "start": "1873fd5d248c755a19960cf1c5f7d11f48bbe377",
+   "done": "7b4857a3daa570fb56056a5c33bc2672d7e315e0"
+  },
+  {
+   "path": "global/engine/eval/rulecheck.py",
+   "act": "改",
+   "head": "9113596f8d9cd8ed21baa5eac4e417b51bb2c9e1",
+   "start": "5c9462611afadd916bbe4016a2e170a8fdeff397",
+   "done": "c4e4873eae0c72b2301e4c3956837516d83e5cd9"
+  },
+  {
+   "path": "global/engine/make/make.py",
+   "act": "改",
+   "head": "82e32ff38a3d5998856d52e1b20a9c95148272d2",
+   "start": "c2f543f4ab3a7db71f6c3e9f12e873198719ead2",
+   "done": "ec13c3c0aebb2accca152c8128654041e6e2f5f0"
+  },
+  {
+   "path": "global/engine/eval/fp.py",
+   "act": "改",
+   "head": "aa72781219f9bfebfb6a8999e8cd97dc5997d4f5",
+   "start": "3b09670e8aabebd1c8f4f30f707f7865a808fcd3",
+   "done": "3b09670e8aabebd1c8f4f30f707f7865a808fcd3"
+  },
+  {
+   "path": "install/rules.sh",
+   "act": "改",
+   "head": "2bf98bae56e794c913e7277ead8ae2bb176d788d",
+   "start": "036ba2b8ef688840ee3cb14a8b9be4f2904a5b88",
+   "done": "036ba2b8ef688840ee3cb14a8b9be4f2904a5b88"
+  },
+  {
+   "path": "global/engine/docs/export_md.py",
+   "act": "改",
+   "head": "fc36ca215fe297d097821171a496b206b663c469",
+   "start": "afd767f78fa053c1db5c31e93238d760a9fe6084",
+   "done": "afd767f78fa053c1db5c31e93238d760a9fe6084"
+  },
+  {
+   "path": "docs/设计/任务方案页/2026-12-05/01-规则与技能制作.html",
+   "act": "改",
+   "head": "ea8285908e4d6995a705173efe7507d766df6498",
+   "start": "ea8285908e4d6995a705173efe7507d766df6498",
+   "done": "1986003286132e7813ce177096d6687030a1d497"
+  },
+  {
+   "path": "docs/规格/任务方案页/2026-12-05/01-规则与技能制作.md",
+   "act": "改",
+   "head": "09f496db2ad6517bf68c8e30f9dfca21fc167cc9",
+   "start": "09f496db2ad6517bf68c8e30f9dfca21fc167cc9",
+   "done": "abfbb4390e7830acef61a76a0a436835f10e256f"
+  },
+  {
+   "path": "global/eval/题/Z3.json",
+   "act": "改",
+   "head": "88591317343f808e60edd480f0bfd802b4145b80",
+   "start": "88591317343f808e60edd480f0bfd802b4145b80",
+   "done": "cae9443636429b49856f1e894f425259d394c0fe"
+  },
+  {
+   "path": "global/eval/题/skill-make-land.json",
+   "act": "改",
+   "head": "1eb6bab9be573e61390156096df01a865ee66840",
+   "start": "1eb6bab9be573e61390156096df01a865ee66840",
+   "done": "141a1e0f15ebe4969433f23e86e3de441b161ead"
+  },
+  {
+   "path": "global/eval/题/skill-rule-change.json",
+   "act": "改",
+   "head": "a846e1f112adb824dbe566208a1cf467ff14c287",
+   "start": "a846e1f112adb824dbe566208a1cf467ff14c287",
+   "done": "3f108941fdb9fcc7369c0fe9543182224b0f8fe0"
+  },
+  {
+   "path": "global/eval/题/skill-rule-make.json",
+   "act": "改",
+   "head": "4cfa58171ec130fdf07c21f226216d6dede75f6f",
+   "start": "4cfa58171ec130fdf07c21f226216d6dede75f6f",
+   "done": "bfd34d479420981951f89bcd0e038ea708877a04"
+  },
+  {
+   "path": "global/eval/题/skill-skill-make.json",
+   "act": "改",
+   "head": "7615c1d4b3e48af796d6d112eed3c34dba0558dc",
+   "start": "7615c1d4b3e48af796d6d112eed3c34dba0558dc",
+   "done": "f3b94ec60f0ebcac51748771509c697d01fc74a1"
+  },
+  {
+   "path": "docs/设计/技能/make-land.html",
+   "act": "改",
+   "head": "e05113e53d260e098217987e00f90fb08da01fcd",
+   "start": "e05113e53d260e098217987e00f90fb08da01fcd",
+   "done": "b3843cf233502e9671a1020d46236cc11aa24b44"
+  },
+  {
+   "path": "global/skills/make-land/SKILL.md",
+   "act": "改",
+   "head": "1904bbb228e1925c742fb3ce3e66eb170b603308",
+   "start": "1904bbb228e1925c742fb3ce3e66eb170b603308",
+   "done": "7445864517eea3a015f326ff4b82b9a651c642ab"
+  }
+ ],
+ "skills": [
+  {
+   "obj": "make-land",
+   "skill": "make-land",
+   "act": "改",
+   "steps": "失败出口表「已改未提交｜检测不过」行加 reopen 分支",
+   "link": "reopen 后回第 3 步，第 3 步输入〔步2 已批准改动单〕不变，status 已批准与之一致；第 6 步 land 要求已批准，衔接成立"
+  }
+ ],
+ "approval": {
+  "kind": "用户回复",
+  "ref": "用户授权第 3～6 步推进到结尾、不再确认（2026-12-05 会话）；扩单重批",
+  "date": "2026-12-05",
+  "digest": "458e0bac6d769862"
+ },
+ "landed": {
+  "date": "2026-12-05",
+  "files": [
+   {
+    "path": "docs/设计/仓库与文档/规则规格.html",
+    "blob": "be2aac3b2e2104fb1383ab35e29f85570d5ea2fd"
+   },
+   {
+    "path": "docs/规格/仓库与文档/规则规格.md",
+    "blob": "7b4857a3daa570fb56056a5c33bc2672d7e315e0"
+   },
+   {
+    "path": "global/engine/eval/rulecheck.py",
+    "blob": "c4e4873eae0c72b2301e4c3956837516d83e5cd9"
+   },
+   {
+    "path": "global/engine/make/make.py",
+    "blob": "ec13c3c0aebb2accca152c8128654041e6e2f5f0"
+   },
+   {
+    "path": "global/engine/eval/fp.py",
+    "blob": "3b09670e8aabebd1c8f4f30f707f7865a808fcd3"
+   },
+   {
+    "path": "install/rules.sh",
+    "blob": "036ba2b8ef688840ee3cb14a8b9be4f2904a5b88"
+   },
+   {
+    "path": "global/engine/docs/export_md.py",
+    "blob": "afd767f78fa053c1db5c31e93238d760a9fe6084"
+   },
+   {
+    "path": "docs/设计/任务方案页/2026-12-05/01-规则与技能制作.html",
+    "blob": "1986003286132e7813ce177096d6687030a1d497"
+   },
+   {
+    "path": "docs/规格/任务方案页/2026-12-05/01-规则与技能制作.md",
+    "blob": "abfbb4390e7830acef61a76a0a436835f10e256f"
+   },
+   {
+    "path": "global/eval/题/Z3.json",
+    "blob": "cae9443636429b49856f1e894f425259d394c0fe"
+   },
+   {
+    "path": "global/eval/题/skill-make-land.json",
+    "blob": "141a1e0f15ebe4969433f23e86e3de441b161ead"
+   },
+   {
+    "path": "global/eval/题/skill-rule-change.json",
+    "blob": "3f108941fdb9fcc7369c0fe9543182224b0f8fe0"
+   },
+   {
+    "path": "global/eval/题/skill-rule-make.json",
+    "blob": "bfd34d479420981951f89bcd0e038ea708877a04"
+   },
+   {
+    "path": "global/eval/题/skill-skill-make.json",
+    "blob": "f3b94ec60f0ebcac51748771509c697d01fc74a1"
+   },
+   {
+    "path": "docs/设计/技能/make-land.html",
+    "blob": "b3843cf233502e9671a1020d46236cc11aa24b44"
+   },
+   {
+    "path": "global/skills/make-land/SKILL.md",
+    "blob": "7445864517eea3a015f326ff4b82b9a651c642ab"
+   }
+  ]
+ }
+}
