@@ -145,6 +145,7 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 <tr><td>files[].act</td><td>str</td><td>增｜删｜改</td><td>待批准</td><td>rule-make／skill-make 写片段；make-land 合成出单</td></tr>
 <tr><td>files[].head</td><td>blob</td><td>批准时 HEAD 版；扩单时已有项保留首次值</td><td>待批准</td><td>make.py base</td></tr>
 <tr><td>files[].start</td><td>blob</td><td>批准时工作区版；与 head 不等的须是 request 里说明的用户直改；批准时暂存区须等于 head</td><td>待批准</td><td>make.py base</td></tr>
+<tr><td>files[].done</td><td>blob</td><td>改源、刷新题后本次写入的版本；扩单时核它，撤回时据它判断是不是本次写的</td><td>—</td><td>make.py mark</td></tr>
 <tr><td>approval</td><td>obj</td><td>批准记录</td><td>已批准</td><td>make-land 批准</td></tr>
 <tr><td>approval.kind</td><td>str</td><td>用户回复｜整改定版｜交叉裁决</td><td>已批准</td><td>make-land 批准</td></tr>
 <tr><td>approval.ref</td><td>str</td><td>回复原文，或定版、裁决记录路径</td><td>已批准</td><td>make-land 批准</td></tr>

@@ -4,10 +4,13 @@
 子命令：
   new     --repo 仓 --request 文本 [--choice 现在改|先记]   建单，打印路径
   check   单                                              按 status 校验，有错退出码 1
-  base    单                                              给 files 补 head、start（已有值不动；start 写入对象库供撤回）
-  approve 单 --kind 种类 --ref 依据                         算 digest，写 approval，status 已批准
-  land    单                                              按工作区记各文件 blob 进 landed，status 已落地
-  revert  单                                              把 files 恢复到 start（null 即删），取消暂存；status 作废
+  base    单                                              给 files 补 head、start（已有值不动；暂存区须等于 HEAD；start 写入对象库供撤回）
+  approve 单 --kind 种类 --ref 依据                         重核暂存区，算 digest，写 approval，status 已批准
+  verify  单                                              改源前核工作区：有 done 的须等于 done，没有的须等于 start；不等即冲突
+  mark    单                                              改源、刷新题后记各文件本次写入的 blob 到 done（写入对象库）
+  land    单                                              须已批准；按工作区记各文件 blob 进 landed，status 已落地
+  revert  单                                              当前内容等于 done 或 landed 记的本次写入值才恢复到 start（null 即删）并取消暂存；
+                                                          全部恢复则 status 作废，有没恢复的则 status 阻塞、退出码 1
   gate    --repo 仓                                       提交检查：本次索引里改到受管文件的，须有同次暂存、已落地且一致的制作单
 """
 import argparse, datetime, hashlib, html, json, os, re, subprocess, sys
@@ -79,10 +82,10 @@ def walk(d, path):
     for p in parts:
         nxt = []
         for ok, v in out:
-            if not ok:
+            if not ok and p != "[]":
                 nxt.append((False, None)); continue
             if p == "[]":
-                if isinstance(v, list):
+                if ok and isinstance(v, list):
                     nxt.extend((True, x) for x in v)
             elif isinstance(v, dict):
                 nxt.append((p in v, v.get(p)))
@@ -115,7 +118,7 @@ def check(d, public: Path = PUBLIC) -> list[str]:
                     errs.append(f"缺 {path}")
                 continue
             if typ == "blob":
-                if v is not None and not (isinstance(v, str) and re.fullmatch(r"[0-9a-f]{40,64}", v)):
+                if v is not None and not (isinstance(v, str) and re.fullmatch(r"[0-9a-f]{40}|[0-9a-f]{64}", v)):
                     errs.append(f"{path} 不是 blob 或 null：{v!r}")
                 continue
             if not isinstance(v, TYPES[typ]):
@@ -136,9 +139,12 @@ def check(d, public: Path = PUBLIC) -> list[str]:
                 errs.append(f"{k} 的 obj {x.get('obj')!r} 不在 classify")
     if rank >= 1 and status in ORDER:
         seen = {x.get("obj") for x in d.get("analysis") or [] if isinstance(x, dict)}
+        changed = {x.get("obj") for k in ("items", "skills", "executors", "questions") for x in d.get(k) or [] if isinstance(x, dict)}
         for o in objs:
             if o not in seen:
                 errs.append(f"classify 的 {o} 没有 analysis")
+            if o not in changed:
+                errs.append(f"classify 的 {o} 不在任何改动表（items、skills、executors、questions）")
     paths = [f.get("path") for f in d.get("files") or [] if isinstance(f, dict)]
     if len(paths) != len(set(paths)):
         errs.append("files 的 path 有重复")
@@ -194,10 +200,10 @@ def cmd_base(a):
     bad = []
     for f in d.get("files") or []:
         if "head" not in f:
-            f["head"] = rev(repo, f"HEAD:{f['path']}")
-            idx = rev(repo, f":{f['path']}")
-            if idx != f["head"]:
-                bad.append(f"{f['path']}：暂存区与 HEAD 不同，可能有别人暂存的改动")
+            head = rev(repo, f"HEAD:{f['path']}")
+            if rev(repo, f":{f['path']}") != head:
+                bad.append(f"{f['path']}：暂存区与 HEAD 不同，可能有别人暂存的改动"); continue
+            f["head"] = head
         if "start" not in f:
             f["start"] = work_blob(repo, f["path"], write=True)
             if f["start"] != f["head"]:
@@ -208,8 +214,19 @@ def cmd_base(a):
     return 1 if bad else 0
 
 
+def index_drift(repo: Path, d):
+    """批准、写凭据前重核：files 里已取基线的文件，暂存区仍须等于 head（本次还没暂存任何东西）。"""
+    return [f"{f['path']}：暂存区与批准时 HEAD 不同" for f in d.get("files") or []
+            if "head" in f and rev(repo, f":{f['path']}") != f["head"]]
+
+
 def cmd_approve(a):
     p = Path(a.file); d = load(p)
+    drift = index_drift(repo_of(d["repo"]), d)
+    if drift:
+        for e in drift:
+            print("停：" + e)
+        return 1
     d["approval"] = {"kind": a.kind, "ref": a.ref, "date": today(), "digest": digest(d)}
     d["status"] = "已批准"
     errs = check(d)
@@ -221,8 +238,29 @@ def cmd_approve(a):
     return 0
 
 
+def cmd_verify(a):
+    d = load(Path(a.file)); repo = repo_of(d["repo"]); bad = []
+    for f in d.get("files") or []:
+        want = f["done"] if "done" in f else f.get("start")
+        if "start" in f and work_blob(repo, f["path"]) != want:
+            bad.append(f"{f['path']}：工作区不等于{'本次上轮写入值' if 'done' in f else '开工时'}，有别人在改或批准依据已过期")
+    for b in bad:
+        print("冲突：" + b)
+    return 1 if bad else 0
+
+
+def cmd_mark(a):
+    p = Path(a.file); d = load(p); repo = repo_of(d["repo"])
+    for f in d.get("files") or []:
+        f["done"] = work_blob(repo, f["path"], write=True)
+    save(p, d); print(f"已记本次写入：{d['id']}")
+    return 0
+
+
 def cmd_land(a):
     p = Path(a.file); d = load(p); repo = repo_of(d["repo"])
+    if d.get("status") != "已批准":
+        print(f"停：status 是 {d.get('status')}，只有已批准的单能写凭据"); return 1
     d["landed"] = {"date": today(), "files": [{"path": f["path"], "blob": work_blob(repo, f["path"], write=True)} for f in d["files"]]}
     d["status"] = "已落地"
     errs = check(d)
@@ -240,26 +278,37 @@ def cmd_land(a):
 
 def cmd_revert(a):
     p = Path(a.file); d = load(p); repo = repo_of(d["repo"])
+    landed = {x["path"]: x["blob"] for x in (d.get("landed") or {}).get("files") or []}
+    left = []
     for f in d.get("files") or []:
         if "start" not in f:
             continue
         cur = work_blob(repo, f["path"])
-        if cur == f["start"]:
-            continue
-        written = next((x["blob"] for x in (d.get("landed") or {}).get("files") or [] if x["path"] == f["path"]), cur)
-        if cur != written:
-            print(f"停：{f['path']} 当前内容既不是开工时也不是本次写入的，可能有别人在改，不覆盖"); continue
-        git(repo, "reset", "-q", "--", f["path"], check=False)
-        target = repo / f["path"]
-        if f["start"] is None:
-            target.unlink(missing_ok=True)
-        else:
-            target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_bytes(git(repo, "cat-file", "blob", f["start"], raw=True))
-        print(f"已恢复：{f['path']}")
-    d["status"] = "作废"
+        if cur != f["start"]:
+            written = {f.get("done", "-"), landed.get(f["path"], "-")} - {"-"}
+            if cur not in written:
+                left.append(f"{f['path']}：当前内容不是本次写入的（没有 done／landed 记录，或有别人在改），不覆盖"); continue
+            target = repo / f["path"]
+            if f["start"] is None:
+                target.unlink(missing_ok=True)
+            else:
+                if git(repo, "cat-file", "-t", f["start"], check=False) != "blob":
+                    left.append(f"{f['path']}：start 不是库里的 blob，没法恢复"); continue
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes(git(repo, "cat-file", "blob", f["start"], raw=True))
+            print(f"已恢复：{f['path']}")
+        if "head" in f and rev(repo, f":{f['path']}") != f["head"]:
+            git(repo, "reset", "-q", "--", f["path"], check=False)
+            if rev(repo, f":{f['path']}") != f["head"]:
+                left.append(f"{f['path']}：取消暂存后暂存区仍不等于 head")
+    if left:
+        d["status"] = "阻塞"; d["blocked"] = "撤回未完成：" + "；".join(left)
+        for e in left:
+            print("停：" + e)
+    else:
+        d["status"] = "作废"
     save(p, d)
-    return 0
+    return 1 if left else 0
 
 
 # ---------- 落地闸门 ----------
@@ -309,13 +358,9 @@ def governed(path: str, old, new) -> str | None:
 
 def cmd_gate(a):
     repo = Path(a.repo).resolve()
-    rows = git(repo, "diff", "--cached", "--name-status", "--no-renames", "HEAD", check=False)
-    if rows is None:
-        return 0
-    changes = {}
-    for line in filter(None, rows.split("\n")):
-        st, path = line.split("\t", 1)
-        changes[path] = st[0]
+    raw = git(repo, "diff", "--cached", "--name-status", "--no-renames", "-z", "HEAD", check=False, raw=True)
+    tok = raw.decode("utf-8").split("\0")
+    changes = {tok[i + 1]: tok[i][0] for i in range(0, len(tok) - 1, 2) if tok[i]}
     mk_dir = MAKE_DIR[repo_name(repo)]
     sheets = []
     for path, st in changes.items():
@@ -356,12 +401,12 @@ def main():
     sub = ap.add_subparsers(dest="cmd", required=True)
     s = sub.add_parser("new"); s.add_argument("--repo", required=True, choices=list(MAKE_DIR)); s.add_argument("--request", required=True)
     s.add_argument("--choice", default="现在改", choices=["现在改", "先记"]); s.add_argument("--id")
-    for c in ("check", "base", "land", "revert"):
+    for c in ("check", "base", "verify", "mark", "land", "revert"):
         sub.add_parser(c).add_argument("file")
     s = sub.add_parser("approve"); s.add_argument("file"); s.add_argument("--kind", required=True, choices=["用户回复", "整改定版", "交叉裁决"]); s.add_argument("--ref", required=True)
     sub.add_parser("gate").add_argument("--repo", required=True)
     a = ap.parse_args()
-    return {"new": cmd_new, "check": cmd_check, "base": cmd_base, "approve": cmd_approve, "land": cmd_land,
+    return {"new": cmd_new, "check": cmd_check, "base": cmd_base, "approve": cmd_approve, "verify": cmd_verify, "mark": cmd_mark, "land": cmd_land,
             "revert": cmd_revert, "gate": cmd_gate}[a.cmd](a) or 0
 
 

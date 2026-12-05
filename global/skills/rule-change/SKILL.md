@@ -45,7 +45,7 @@ description: "改规则或技能：用户说「rule-change ＋要改的规则或
   - 验证：classify 每行在 analysis 里都有一条。
   - 时限：按前段。
 5. **交落地**
-  - 输入：〔步2 判型单〕；有条文类行时〔rule-make 步4 规则片段〕；有技能行时〔skill-make 步4 技能片段〕。
+  - 输入：〔步2 判型单〕；有条文、执行器、换载体、补题任一类行时〔rule-make 步4 规则片段〕；有技能行时〔skill-make 步4 技能片段〕。
   - 操作：读 `$SAI/global/skills/make-land/SKILL.md`，从第 1 步起照做。
   - 输出：提交号、交接项（由 make-land 第 7、8 步交出）。
   - 验证：make-land 收尾对照无多无少，或已单列。

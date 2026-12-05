@@ -34,19 +34,19 @@ description: "共用落地：只由 rule-change、rule-retrofit、error-process 
   - 时限：1 分钟。
 3. **改源**
   - 输入：〔步2 已批准改动单〕。
-  - 操作：先逐个核工作区 `git hash-object 文件` 等于 start，不等走失败出口「冲突」。只改 files 列的文件：规则页只改源 HTML，退役条目加 `data-retired` 不删；技能改源 HTML；执行器改代码与配置；用户直改了导出物的，把改动回写源 HTML。导出：`python3 -I $SAI/global/engine/docs/export_md.py --repo 仓`。查链：`python3 -I $SAI/global/engine/eval/rulecheck.py --repo $SAI --worktree --refs` 与 `sh $SAI/install/rules.sh --check`；软链问题跑 `sh $SAI/install/rules.sh` 修；引用失效的只做机械修复（改指接替条、从列举里删退役 ID），会改变规则意思的不改，走失败出口。要改 files 以外的文件时，加进 files 回第 1 步重新批准，已有文件的 head、start 不变。
+  - 操作：先跑 `python3 -I $SAI/global/engine/make/make.py verify 单`（有 done 的核 done，没有的核 start），报冲突的走失败出口「冲突」。只改 files 列的文件：规则页只改源 HTML，退役条目加 `data-retired` 不删；技能改源 HTML；执行器改代码与配置；用户直改了导出物的，把改动回写源 HTML。导出：`python3 -I $SAI/global/engine/docs/export_md.py --repo 仓`。查链：`python3 -I $SAI/global/engine/eval/rulecheck.py --repo $SAI --worktree --refs` 与 `sh $SAI/install/rules.sh --check`；软链问题跑 `sh $SAI/install/rules.sh` 修；引用失效的只做机械修复（改指接替条、从列举里删退役 ID），会改变规则意思的不改，走失败出口。要改 files 以外的文件时，加进 files 回第 1 步重新批准，已有文件的 head、start 不变。改完跑 `python3 -I $SAI/global/engine/make/make.py mark 单` 记本次写入。
   - 输出：改后工作区；查链结果。
   - 验证：两项查链都过。
   - 时限：20 分钟。
 4. **刷新题**
   - 输入：〔步2 已批准改动单〕的 questions；〔步3 改后工作区〕。
-  - 操作：按 questions 新写（status 草稿）、改（回草稿）、退役题；`python3 -I $E/fp.py affected` 列受影响题，超出 questions 的回第 1 步扩单；逐题复核，每题 history 加一条复核记录：要改的改题，不用改的 change 写「复核未改」，why 写结论与制作 ID；`python3 -I $E/fp.py stamp --ids 题号…`；机制题 `python3 -I $E/hooks.py --bank 题库目录 --check`。行为题、触发题、真跑题不当场跑。
+  - 操作：按 questions 新写（status 草稿）、改（回草稿）、退役题；`python3 -I $E/fp.py affected` 列受影响题，超出 questions 的回第 1 步扩单；逐题复核，每题 history 加一条复核记录：要改的改题，不用改的 change 写「复核未改」，why 写结论与制作 ID；`python3 -I $E/fp.py stamp --ids 题号…`；机制题 `python3 -I $E/hooks.py --bank 题库目录 --check`。行为题、触发题、真跑题不当场跑。改完跑 `python3 -I $SAI/global/engine/make/make.py mark 单`。
   - 输出：复核记录〔格式 J2〕；机制题结果。
   - 验证：受影响题都有本次复核记录；`python3 -I $E/fp.py affected` 再跑为空。
   - 时限：20 分钟。
 5. **登记**
   - 输入：〔步2 已批准改动单〕；〔步4 机制题结果〕。
-  - 操作：按宪章 F2 在来源方案页修改规则表登记：已有「待改」行的改那一行，来源末尾追加制作 ID 与批准依据；没有的加新行，来源写需求原话或批准依据与制作 ID。状态：没挂行为题且机制题全过的写「已验证」；挂了行为题的写「待验证」，由 closeday 跑过后转；机制题不过的写「待验证」，收尾附输出，「改规则还是改题」交用户定。改完再导出。
+  - 操作：按宪章 F2 在来源方案页修改规则表登记：已有「待改」行的改那一行，来源末尾追加制作 ID 与批准依据；没有的加新行，来源写需求原话或批准依据与制作 ID。状态：只挂了机制题且全过的写「已验证」；挂了行为题、触发题或真跑题的写「待验证」，由 closeday 跑过后转；机制题不过的写「待验证」，收尾附输出，「改规则还是改题」交用户定。改完再导出，跑 `python3 -I $SAI/global/engine/make/make.py mark 单`。
   - 输出：表行。
   - 验证：每个改动的规则 ID 有一行。
   - 时限：5 分钟。
@@ -76,7 +76,7 @@ description: "共用落地：只由 rule-change、rule-retrofit、error-process 
 | 阶段 | 情形 | 出口 |
 |---|---|---|
 | 未改源 | 取消、改目标、判型错 | status 改作废；改目标或判型错的回 rule-change 第 2 步重新建单，旧批准作废，已批准范围不因此扩大。 |
-| 已改未提交 | 检测不过、取消 | `python3 -I $SAI/global/engine/make/make.py revert 单`：当前内容是本次写入的才恢复到 start，不是的停下报告、不覆盖；status 作废。没提交过的作废制作单删掉。 |
+| 已改未提交 | 检测不过、取消 | `python3 -I $SAI/global/engine/make/make.py revert 单`：当前内容等于本次写入值（done 或 landed）才恢复到 start，不是的停下报告、不覆盖；全部恢复的 status 作废，有没恢复的 status 阻塞并写明。没提交过的作废制作单删掉。 |
 | 已改未提交 | 冲突：改源前工作区不等于 start | 不改；回前段重新定位、分析，重新出单批准。 |
 | 已提交 | 跨仓一仓已提交另一仓失败；提交后要取消 | 已提交的不回退冒充取消；报告写明哪仓已提交；另一仓制作单 status 改阻塞，blocked 写补做或反向制作的入口。 |
 | 任意 | 前置工具未建；修复会改变规则意思 | status 改阻塞，按 F2 登记待改与恢复条件；会改变意思的修复回第 1 步重新批准。 |
