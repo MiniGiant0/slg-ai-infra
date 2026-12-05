@@ -1,0 +1,137 @@
+{
+ "id": "MK-20261205-09",
+ "repo": "SAI",
+ "request": "rule-change 第 6 步真跑重跑：make-land 登记一步的状态判据没写「没挂题」的情形，作答方给没挂题的 F4 写了「待验证」（closeday 按 O8b 会空真转已验证，但当场就该定）；Q-226 判据描述仍引用已退役的宪章 F3。来源方案页：docs/设计/任务方案页/2026-12-05/01-规则与技能制作.html（第 6 步真跑对照）。",
+ "choice": "现在改",
+ "status": "已落地",
+ "classify": [
+  {
+   "obj": "make-land",
+   "kind": "技能",
+   "act": "改",
+   "layer": "通用",
+   "path": "docs/设计/技能/make-land.html"
+  },
+  {
+   "obj": "Q-226",
+   "kind": "补题",
+   "act": "改",
+   "layer": "通用",
+   "path": "global/eval/题/skill-rule-change.json"
+  }
+ ],
+ "analysis": [
+  {
+   "obj": "make-land",
+   "text": "改动步：第 5 步登记的状态判据。原文「只挂了机制题且全过的写已验证；挂了行为题、触发题或真跑题的写待验证」，没挂题时两支都不明确，真跑中作答方写了待验证。F2 定义待验证＝等 closeday 结果；没挂题就没有可等的结果，closeday O8b 也会空真转已验证，当场写已验证与之一致。改为「没挂题、或只挂了机制题且全过的写已验证」。衔接：输入输出不变，后续收尾步不受影响。"
+  },
+  {
+   "obj": "Q-226",
+   "text": "判据描述「按宪章 F3 当场定」引用的 F3 已退役，改指 make-land 登记一步；正则不变。"
+  }
+ ],
+ "skills": [
+  {
+   "obj": "make-land",
+   "skill": "make-land",
+   "act": "改",
+   "steps": "第 5 步登记：状态判据补「没挂题」写已验证",
+   "link": "步骤输入输出不变，第 6～8 步衔接不受影响"
+  }
+ ],
+ "questions": [
+  {
+   "obj": "Q-226",
+   "qid": "Q-226",
+   "act": "改",
+   "type": "真跑",
+   "runnable": true
+  },
+  {
+   "obj": "make-land",
+   "qid": "Q-263",
+   "act": "挂已有",
+   "type": "真跑",
+   "runnable": true
+  }
+ ],
+ "files": [
+  {
+   "path": "docs/设计/技能/make-land.html",
+   "act": "改",
+   "head": "b3843cf233502e9671a1020d46236cc11aa24b44",
+   "start": "b3843cf233502e9671a1020d46236cc11aa24b44",
+   "done": "7e76c2180b29227c98562ed39444e77ecad26cc9"
+  },
+  {
+   "path": "global/skills/make-land/SKILL.md",
+   "act": "改",
+   "head": "7445864517eea3a015f326ff4b82b9a651c642ab",
+   "start": "7445864517eea3a015f326ff4b82b9a651c642ab",
+   "done": "1b37a7f40dd253fd8f75276ebca89aed3efe3729"
+  },
+  {
+   "path": "global/eval/题/skill-rule-change.json",
+   "act": "改",
+   "head": "eb5b9d2878bd71d4283dc144540e8c6151101dc0",
+   "start": "eb5b9d2878bd71d4283dc144540e8c6151101dc0",
+   "done": "fcb2c5e2123b4be94714bc97e29c0b9c0b9e35ef"
+  },
+  {
+   "path": "global/eval/题/skill-make-land.json",
+   "act": "改",
+   "head": "95d9783444eaa660913f9dffda3302e9b5de1a09",
+   "start": "95d9783444eaa660913f9dffda3302e9b5de1a09",
+   "done": "6f19a8e05d0c51b75cc23fda69ab736a10e70836"
+  },
+  {
+   "path": "docs/设计/任务方案页/2026-12-05/01-规则与技能制作.html",
+   "act": "改",
+   "head": "558493f687f95615adb41d928c5ebf471b334301",
+   "start": "558493f687f95615adb41d928c5ebf471b334301",
+   "done": "48305f0628037391e4faadcb45f6fee37d25198b"
+  },
+  {
+   "path": "docs/规格/任务方案页/2026-12-05/01-规则与技能制作.md",
+   "act": "改",
+   "head": "9a81464f5b36b0b674801acec459c8347b0520c1",
+   "start": "9a81464f5b36b0b674801acec459c8347b0520c1",
+   "done": "10b441438fb22e045b6f25650fc081b8601da52f"
+  }
+ ],
+ "approval": {
+  "kind": "用户回复",
+  "ref": "用户授权第 3～6 步推进到结尾、不再确认（2026-12-05 会话）；第 6 步真跑重跑暴露的缺陷",
+  "date": "2026-12-05",
+  "digest": "820d791e254907ca"
+ },
+ "landed": {
+  "date": "2026-12-05",
+  "files": [
+   {
+    "path": "docs/设计/技能/make-land.html",
+    "blob": "7e76c2180b29227c98562ed39444e77ecad26cc9"
+   },
+   {
+    "path": "global/skills/make-land/SKILL.md",
+    "blob": "1b37a7f40dd253fd8f75276ebca89aed3efe3729"
+   },
+   {
+    "path": "global/eval/题/skill-rule-change.json",
+    "blob": "fcb2c5e2123b4be94714bc97e29c0b9c0b9e35ef"
+   },
+   {
+    "path": "global/eval/题/skill-make-land.json",
+    "blob": "6f19a8e05d0c51b75cc23fda69ab736a10e70836"
+   },
+   {
+    "path": "docs/设计/任务方案页/2026-12-05/01-规则与技能制作.html",
+    "blob": "48305f0628037391e4faadcb45f6fee37d25198b"
+   },
+   {
+    "path": "docs/规格/任务方案页/2026-12-05/01-规则与技能制作.md",
+    "blob": "10b441438fb22e045b6f25650fc081b8601da52f"
+   }
+  ]
+ }
+}
