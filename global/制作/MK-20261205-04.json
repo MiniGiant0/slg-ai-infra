@@ -1,0 +1,199 @@
+{
+ "id": "MK-20261205-04",
+ "repo": "SAI",
+ "request": "fp、rulecheck 的项目层规则页范围收窄到 projects/<名>/docs/设计/（《规则规格》Z5 写的项目规则页位置）；MK-20261205-02 误把 projects/*/docs 全部（含旧系统快照页）当规则页读，--refs 查链报 3 处。来源方案页：docs/设计/任务方案页/2026-12-05/01-规则与技能制作.html。扩单：并入 Codex 对第 5 步第二轮未解决的第 17、21 条。",
+ "choice": "现在改",
+ "status": "已落地",
+ "classify": [
+  {
+   "obj": "fp",
+   "kind": "执行器",
+   "act": "改",
+   "layer": "通用",
+   "path": "global/engine/eval/fp.py"
+  },
+  {
+   "obj": "rulecheck",
+   "kind": "执行器",
+   "act": "改",
+   "layer": "通用",
+   "path": "global/engine/eval/rulecheck.py"
+  },
+  {
+   "obj": "make",
+   "kind": "执行器",
+   "act": "改",
+   "layer": "通用",
+   "path": "global/engine/make/make.py"
+  }
+ ],
+ "analysis": [
+  {
+   "obj": "fp",
+   "text": "项目层规则页只认 projects/<名>/docs/设计/，与 Z5 和公开仓、个人层的「设计」页口径一致；快照、交接等非规则页不进规则列表与引用检查。"
+  },
+  {
+   "obj": "rulecheck",
+   "text": "项目层规则页只认 projects/<名>/docs/设计/，与 Z5 和公开仓、个人层的「设计」页口径一致；快照、交接等非规则页不进规则列表与引用检查。另：步骤协议输入按「；」逐项校验，每项须有〔外部〕或〔步N 名〕来源，〔格式 X〕不算来源，未闭合的〔拦（Codex 第二轮第 17 条）。"
+  },
+  {
+   "obj": "make",
+   "text": "自测补个人层、项目层技能目录与技能源夹具，断言按「技能」类拦；补步骤协议输入来源逐项校验的正反例。"
+  }
+ ],
+ "executors": [
+  {
+   "obj": "fp",
+   "path": "global/engine/eval/fp.py",
+   "act": "改",
+   "note": "关联 Z5"
+  },
+  {
+   "obj": "rulecheck",
+   "path": "global/engine/eval/rulecheck.py",
+   "act": "改",
+   "note": "关联 Z5"
+  },
+  {
+   "obj": "make",
+   "path": "global/engine/make/make.py",
+   "act": "改",
+   "note": "关联 Z3、J1、J3"
+  }
+ ],
+ "questions": [
+  {
+   "obj": "fp",
+   "qid": "make.py selftest",
+   "act": "挂已有",
+   "type": "机制",
+   "runnable": true
+  },
+  {
+   "obj": "rulecheck",
+   "qid": "make.py selftest",
+   "act": "挂已有",
+   "type": "机制",
+   "runnable": true
+  },
+  {
+   "obj": "make",
+   "qid": "make.py selftest",
+   "act": "改",
+   "type": "机制",
+   "runnable": true
+  }
+ ],
+ "files": [
+  {
+   "path": "global/engine/eval/fp.py",
+   "act": "改",
+   "head": "fc2cb88c9344fc7c659297d2eb0be0e4b7f4e9d7",
+   "start": "fc2cb88c9344fc7c659297d2eb0be0e4b7f4e9d7",
+   "done": "03e15268a7717baa58b4794496f8592c5e1c1a91"
+  },
+  {
+   "path": "global/engine/eval/rulecheck.py",
+   "act": "改",
+   "head": "8ae8c8d88e2f298ac04b068634c49d9a19400402",
+   "start": "8ae8c8d88e2f298ac04b068634c49d9a19400402",
+   "done": "7b7d151d572fc3bcf959d2c77ec35333680516d6"
+  },
+  {
+   "path": "docs/设计/任务方案页/2026-12-05/01-规则与技能制作.html",
+   "act": "改",
+   "head": "8b79576737422e2d73fac00bfbf6fee96438b606",
+   "start": "8b79576737422e2d73fac00bfbf6fee96438b606",
+   "done": "3ce5a0627242af40a3909be3f2d3a19586322a28"
+  },
+  {
+   "path": "docs/规格/任务方案页/2026-12-05/01-规则与技能制作.md",
+   "act": "改",
+   "head": "e5f3d8efcb4e833a7e809f0af6168de67fdde9df",
+   "start": "e5f3d8efcb4e833a7e809f0af6168de67fdde9df",
+   "done": "6348921d0897ca715d27babb96e6571719f4d932"
+  },
+  {
+   "path": "global/eval/题/skill-make-land.json",
+   "act": "改",
+   "head": "63875f18efd694240e4336f3db657fdd04ce6e35",
+   "start": "63875f18efd694240e4336f3db657fdd04ce6e35",
+   "done": "31b18c9c2e2810e0f12babe374711b31dd1ce6d7"
+  },
+  {
+   "path": "global/eval/题/skill-rule-change.json",
+   "act": "改",
+   "head": "aedabff7581d2bc481d7a3e8f0ec5a34eb14ff74",
+   "start": "aedabff7581d2bc481d7a3e8f0ec5a34eb14ff74",
+   "done": "e76e03f1b9f10fb23a8581900fc2be5ca6795132"
+  },
+  {
+   "path": "global/eval/题/skill-rule-make.json",
+   "act": "改",
+   "head": "6125faa6be9488e0a42ccf6738e94247a21a6b08",
+   "start": "6125faa6be9488e0a42ccf6738e94247a21a6b08",
+   "done": "07bc3c51be6397990e93cf8721c99280a720bab3"
+  },
+  {
+   "path": "global/eval/题/skill-skill-make.json",
+   "act": "改",
+   "head": "0a759306514a6089090fb9c40b805a923c8df39b",
+   "start": "0a759306514a6089090fb9c40b805a923c8df39b",
+   "done": "451ce0335edcbb07029b6b3d61da6298b451d7ee"
+  },
+  {
+   "path": "global/engine/make/make.py",
+   "act": "改",
+   "head": "1f94f574e445c42a466029d59e6a8fab66d430b3",
+   "start": "1f94f574e445c42a466029d59e6a8fab66d430b3",
+   "done": "bb1c89cae624bee03c7ad450bd74d6776bc40c29"
+  }
+ ],
+ "approval": {
+  "kind": "用户回复",
+  "ref": "用户授权第 3～6 步推进到结尾、不再确认（2026-12-05 会话）；扩单重批",
+  "date": "2026-12-05",
+  "digest": "4cf591b9fa750bf2"
+ },
+ "landed": {
+  "date": "2026-12-05",
+  "files": [
+   {
+    "path": "global/engine/eval/fp.py",
+    "blob": "03e15268a7717baa58b4794496f8592c5e1c1a91"
+   },
+   {
+    "path": "global/engine/eval/rulecheck.py",
+    "blob": "7b7d151d572fc3bcf959d2c77ec35333680516d6"
+   },
+   {
+    "path": "docs/设计/任务方案页/2026-12-05/01-规则与技能制作.html",
+    "blob": "3ce5a0627242af40a3909be3f2d3a19586322a28"
+   },
+   {
+    "path": "docs/规格/任务方案页/2026-12-05/01-规则与技能制作.md",
+    "blob": "6348921d0897ca715d27babb96e6571719f4d932"
+   },
+   {
+    "path": "global/eval/题/skill-make-land.json",
+    "blob": "31b18c9c2e2810e0f12babe374711b31dd1ce6d7"
+   },
+   {
+    "path": "global/eval/题/skill-rule-change.json",
+    "blob": "e76e03f1b9f10fb23a8581900fc2be5ca6795132"
+   },
+   {
+    "path": "global/eval/题/skill-rule-make.json",
+    "blob": "07bc3c51be6397990e93cf8721c99280a720bab3"
+   },
+   {
+    "path": "global/eval/题/skill-skill-make.json",
+    "blob": "451ce0335edcbb07029b6b3d61da6298b451d7ee"
+   },
+   {
+    "path": "global/engine/make/make.py",
+    "blob": "bb1c89cae624bee03c7ad450bd74d6776bc40c29"
+   }
+  ]
+ }
+}

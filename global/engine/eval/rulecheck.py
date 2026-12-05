@@ -51,7 +51,7 @@ ENUM = {"layer": {"通用", "个人", "项目"}, "type": {"机制", "行为", "�
 def pages(public: Path, private: Path):
     yield from sorted((public / "docs").rglob("*.html"))
     yield from (p for p in sorted((private / "personal/docs").rglob("*.html")) if "交接" not in p.parts)
-    for d in sorted((private / "projects").glob("*/docs")):  # 项目层（《技能规格》J3、《分层规格》）
+    for d in sorted((private / "projects").glob("*/docs/设计")):  # 项目层规则页（《规则规格》Z5）
         yield from (p for p in sorted(d.rglob("*.html")) if "交接" not in p.parts)
 
 
@@ -193,10 +193,12 @@ def protocol_errors(name: str, steps: dict, parsed: dict, defined: set):
             if f and f not in defined:
                 errs.append(f"第 {n} 步输出「{prod}」引用的格式 {f} 不是现存规则 ID")
         inp = st.get("输入", "")
-        refs = BRACKET.findall(inp)
-        if inp and not refs:
-            errs.append(f"第 {n} 步输入没写来源（〔步N 名〕〔技能 步N 名〕或〔外部〕）")
-        for body in refs:
+        if inp.count("〔") != inp.count("〕"):
+            errs.append(f"第 {n} 步输入有没闭合的〔〕")
+        for item in filter(None, (x.strip().rstrip("。") for x in split_top(inp, "；"))):
+            if not [x for x in BRACKET.findall(item) if not x.startswith("格式 ")]:
+                errs.append(f"第 {n} 步输入「{item[:30]}」没写来源（〔步N 名〕〔技能 步N 名〕或〔外部〕；〔格式 X〕不算来源）")
+        for body in BRACKET.findall(inp):
             if body == "外部" or body.startswith("格式 "):
                 continue
             m = REF_BODY.match(body)

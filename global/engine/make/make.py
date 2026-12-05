@@ -556,6 +556,16 @@ def selftest(public: Path = PUBLIC) -> list[str]:
         g("add", "-A")
         if not gate_errors(repo, public):
             fails.append("闸门 私有仓规则页无制作单：应拦，实际放")
+        for label, rel, content in (("个人层技能目录", "personal/skills/甲/SKILL.md", "# 甲\n"),
+                                    ("项目层技能目录", "projects/乙/skills/丙/SKILL.md", "# 丙\n"),
+                                    ("个人层技能源", "personal/docs/设计/技能/甲.html",
+                                     '<meta name="sai-export" content="personal/skills/甲/SKILL.md"><article data-export><p>x</p></article>\n')):
+            f = repo / rel; f.parent.mkdir(parents=True, exist_ok=True); f.write_text(content, encoding="utf-8")
+            g("add", "--", rel)
+            errs = [e for e in gate_errors(repo, public) if rel in e]
+            if not (errs and errs[0].startswith("技能 ")):
+                fails.append(f"闸门 {label}无制作单：应按「技能」拦，实际：{errs[:1] or '放'}")
+            g("rm", "-q", "--cached", "--", rel); f.unlink()
         sheet = repo / "personal/制作/MK-20000101-02.json"; sheet.parent.mkdir(parents=True)
         sheet.write_text(json.dumps(d, ensure_ascii=False), encoding="utf-8"); g("add", "-A")
         errs = gate_errors(repo, public)
@@ -565,7 +575,10 @@ def selftest(public: Path = PUBLIC) -> list[str]:
     md = "## 步骤\n\n1. **甲**\n  - 输入：〔外部〕用户\n  - 操作：做\n  - 输出：清单〔格式 J2〕\n  - 验证：看\n  - 时限：无\n2. **乙**\n  - 输入：{inp}\n  - 操作：做\n  - 输出：结果\n  - 验证：看\n  - 时限：{lim}\n"
     for label, inp, lim, want in (("输入对得上", "〔步1 清单〕", "无", False), ("输入指向不存在的产物", "〔步1 文件表〕", "无", True),
                                   ("缺时限栏", "〔步1 清单〕", "", True), ("引用下游步", "〔步2 结果〕", "无", True),
-                                  ("输入没写来源", "用户给的清单", "无", True), ("来源写法不对", "〔第一步的清单〕", "无", True)):
+                                  ("输入没写来源", "用户给的清单", "无", True), ("来源写法不对", "〔第一步的清单〕", "无", True),
+                                  ("一项有来源一项没有", "〔外部〕用户；未注明来源的另一个文件", "无", True),
+                                  ("格式标记充当来源", "清单〔格式 J2〕", "无", True), ("未闭合的引用", "〔外部〕用户；〔步1 清单", "无", True),
+                                  ("条件输入", "有清单时：〔步1 清单〕", "无", False)):
         st, probs = rc.parse_steps(md.format(inp=inp, lim=lim))
         errs = probs + rc.protocol_errors("自测", st, {"自测": st}, {"J2"})
         if bool(errs) != want:

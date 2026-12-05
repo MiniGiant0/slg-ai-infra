@@ -108,6 +108,11 @@
     "date": "2026-12-05",
     "change": "复核未改",
     "why": "依赖的 make.py、fp、rulecheck 按 Codex 交叉审修正（闸门、自测、项目层、步骤协议检查）；make-land 步骤不变（MK-20261205-02）"
+   },
+   {
+    "date": "2026-12-05",
+    "change": "复核未改",
+    "why": "依赖的 fp、rulecheck、make.py 修正（项目层规则页范围、步骤协议输入逐项校验、自测补夹具）；技能步骤与题考行为不变（MK-20261205-04）"
    }
   ],
   "reverse": [
@@ -122,7 +127,7 @@
     "Z5": "2a2ecbca231d"
    },
    "skill": {
-    "make-land": "4e9d1199b494"
+    "make-land": "63d3eaf76f20"
    },
    "hook": {}
   }

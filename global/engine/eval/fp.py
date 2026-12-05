@@ -55,7 +55,7 @@ def private_root():
 def pages(public: Path, private: Path):
     yield from sorted((public / "docs").rglob("*.html"))
     yield from (p for p in sorted((private / "personal/docs").rglob("*.html")) if "交接" not in p.parts)
-    for d in sorted((private / "projects").glob("*/docs")):  # 项目层（《技能规格》J3、《分层规格》）
+    for d in sorted((private / "projects").glob("*/docs/设计")):  # 项目层规则页（《规则规格》Z5）
         yield from (p for p in sorted(d.rglob("*.html")) if "交接" not in p.parts)
 
 
