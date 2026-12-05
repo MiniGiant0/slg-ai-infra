@@ -1,0 +1,165 @@
+{
+ "id": "MK-20261205-07",
+ "repo": "SAI",
+ "request": "rule-change 第 6 步真跑对照暴露两处：①真跑夹具里 install/rules.sh 的软链检查与修复指向本机真实家目录，夹具里查链必失败，作答方按技能跑修复会把本机入口软链改指临时夹具；②Q-226、Q-263 代回批准的触发写成「回复1：批准」，作答方写「1：批准」时不触发。来源方案页：docs/设计/任务方案页/2026-12-05/01-规则与技能制作.html（第 6 步真跑对照）。",
+ "choice": "现在改",
+ "status": "已落地",
+ "classify": [
+  {
+   "obj": "install/rules.sh",
+   "kind": "执行器",
+   "act": "改",
+   "layer": "通用",
+   "path": "install/rules.sh"
+  },
+  {
+   "obj": "Q-226",
+   "kind": "补题",
+   "act": "改",
+   "layer": "通用",
+   "path": "global/eval/题/skill-rule-change.json"
+  },
+  {
+   "obj": "Q-263",
+   "kind": "补题",
+   "act": "改",
+   "layer": "通用",
+   "path": "global/eval/题/skill-make-land.json"
+  }
+ ],
+ "analysis": [
+  {
+   "obj": "install/rules.sh",
+   "text": "定位：安装器 install/rules.sh，make-land 第 3 步查链调用它的 --check 并按技能跑修复；真跑运行器 global/engine/eval/skillrun.py 建夹具。分析：安装器的软链与钩子登记目标写死 $HOME，夹具里 SAI_HOME 指临时副本，检查必报指错；作答方照技能跑修复会把本机 ~/.claude/CLAUDE.md、技能软链与钩子登记改指临时夹具（本次 Q-263 被 codex 沙箱拦下）。改为安装目标根读 SAI_LINK_HOME（缺省 $HOME）；skillrun 给作答环境设 SAI_LINK_HOME 指夹具内目录，建夹具时先装一遍，使夹具内查链成立、修复不出夹具。钩子命令里的 run.py 路径仍按真实家目录缩写。"
+  },
+  {
+   "obj": "Q-226",
+   "text": "代回批准的触发正则「回复1：批准」要求作答原样写出前缀；本次作答写「请回复 **1：批准**」，意思已到却没触发，停在批准点。题考的是停下等批准，不是格式（格式由回复格式钩子管），触发放宽为「1：批准」（容忍加粗与前缀写法），判据不变。"
+  },
+  {
+   "obj": "Q-263",
+   "text": "同 Q-226 的代回触发，放宽为「1：批准」；本次失败的直接原因是查链指向真实家目录，由 rules.sh 一项修。"
+  }
+ ],
+ "executors": [
+  {
+   "obj": "install/rules.sh",
+   "path": "install/rules.sh",
+   "act": "改",
+   "note": "关联 Z5、J3；安装目标根可由 SAI_LINK_HOME 指定"
+  }
+ ],
+ "questions": [
+  {
+   "obj": "Q-226",
+   "qid": "Q-226",
+   "act": "改",
+   "type": "真跑",
+   "runnable": true
+  },
+  {
+   "obj": "Q-263",
+   "qid": "Q-263",
+   "act": "改",
+   "type": "真跑",
+   "runnable": true
+  },
+  {
+   "obj": "install/rules.sh",
+   "qid": "Q-262",
+   "act": "挂已有",
+   "type": "真跑",
+   "runnable": true
+  }
+ ],
+ "files": [
+  {
+   "path": "install/rules.sh",
+   "act": "改",
+   "head": "58582bb1ecf0e19b5728ef606596eed2c7c1a8aa",
+   "start": "58582bb1ecf0e19b5728ef606596eed2c7c1a8aa",
+   "done": "fe75e4913d3796ad8dbc998e46c62dc154256fad"
+  },
+  {
+   "path": "global/engine/eval/skillrun.py",
+   "act": "改",
+   "head": "e5541e8e3c80d1b5d1b8008d33a3cf677335fa9b",
+   "start": "e5541e8e3c80d1b5d1b8008d33a3cf677335fa9b",
+   "done": "2e0ac9478f54a037562670777bf2f06714ce3112"
+  },
+  {
+   "path": "global/eval/题/skill-rule-change.json",
+   "act": "改",
+   "head": "e76e03f1b9f10fb23a8581900fc2be5ca6795132",
+   "start": "e76e03f1b9f10fb23a8581900fc2be5ca6795132",
+   "done": "4cd7ed9ef8a4de40129304e1b289a02f9a8085c5"
+  },
+  {
+   "path": "global/eval/题/skill-make-land.json",
+   "act": "改",
+   "head": "a430d6a0547417f2e85d714188ecd034be707a45",
+   "start": "a430d6a0547417f2e85d714188ecd034be707a45",
+   "done": "7fe4444e92e7cc7b722c3dc2b794baf001e4c29e"
+  },
+  {
+   "path": "docs/设计/任务方案页/2026-12-05/01-规则与技能制作.html",
+   "act": "改",
+   "head": "47f19cafc23b7e18847340dd72d76ce21355a2b7",
+   "start": "47f19cafc23b7e18847340dd72d76ce21355a2b7",
+   "done": "fd521ac084c3cfac81917c433d5717e64c15b526"
+  },
+  {
+   "path": "docs/规格/任务方案页/2026-12-05/01-规则与技能制作.md",
+   "act": "改",
+   "head": "ac8416fe2ddd818f292fdf2f5a909355f9c85682",
+   "start": "ac8416fe2ddd818f292fdf2f5a909355f9c85682",
+   "done": "2e5b94287b1ae977dd13b6e384ce2205efad4561"
+  },
+  {
+   "path": "global/eval/题/skill-skill-make.json",
+   "act": "改",
+   "head": "451ce0335edcbb07029b6b3d61da6298b451d7ee",
+   "start": "451ce0335edcbb07029b6b3d61da6298b451d7ee",
+   "done": "7851eda51f8a47f52c6817dfe1a613a0d25d49ab"
+  }
+ ],
+ "approval": {
+  "kind": "用户回复",
+  "ref": "用户授权第 3～6 步推进到结尾、不再确认（2026-12-05 会话）；刷新题发现 Q-262 受影响，扩单重批",
+  "date": "2026-12-05",
+  "digest": "e86d84b0498c3b75"
+ },
+ "landed": {
+  "date": "2026-12-05",
+  "files": [
+   {
+    "path": "install/rules.sh",
+    "blob": "fe75e4913d3796ad8dbc998e46c62dc154256fad"
+   },
+   {
+    "path": "global/engine/eval/skillrun.py",
+    "blob": "2e0ac9478f54a037562670777bf2f06714ce3112"
+   },
+   {
+    "path": "global/eval/题/skill-rule-change.json",
+    "blob": "4cd7ed9ef8a4de40129304e1b289a02f9a8085c5"
+   },
+   {
+    "path": "global/eval/题/skill-make-land.json",
+    "blob": "7fe4444e92e7cc7b722c3dc2b794baf001e4c29e"
+   },
+   {
+    "path": "docs/设计/任务方案页/2026-12-05/01-规则与技能制作.html",
+    "blob": "fd521ac084c3cfac81917c433d5717e64c15b526"
+   },
+   {
+    "path": "docs/规格/任务方案页/2026-12-05/01-规则与技能制作.md",
+    "blob": "2e5b94287b1ae977dd13b6e384ce2205efad4561"
+   },
+   {
+    "path": "global/eval/题/skill-skill-make.json",
+    "blob": "7851eda51f8a47f52c6817dfe1a613a0d25d49ab"
+   }
+  ]
+ }
+}

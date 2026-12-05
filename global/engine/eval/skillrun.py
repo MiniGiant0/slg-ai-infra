@@ -2,7 +2,7 @@
 
 夹具：临时根目录下建 SAI、SAI-private 两个仓，只放题 fixture.files 声明的文件（"SAI:路径"／"PRIV:路径"，以 / 结尾为目录，
       取真实仓里已跟踪文件的工作区内容），各自 git init、提交一次作基线，core.hooksPath=.githooks。不复制整仓。
-作答：SKILL.md 从夹具副本取全文注入提示（不走 ~/.claude/skills 软链）；SAI_HOME、SAI_PRIVATE、SAI_CLOSEDAY_CACHE 指夹具。
+作答：SKILL.md 从夹具副本取全文注入提示（不走 ~/.claude/skills 软链）；SAI_HOME、SAI_PRIVATE、SAI_CLOSEDAY_CACHE、SAI_LINK_HOME 指夹具（安装器的软链与钩子登记写进夹具内 link-home）。
   codex ：CODEX_HOME 临时（软链 auth.json、复制 models_cache.json）；codex-run exec --json -s workspace-write -C 夹具根
           -c approval_policy="never"；一轮结束后，最后一条回复匹配 fixture.replies 的 when（按顺序，每条用一次）就
           codex-run exec resume <会话> 代回 say，否则结束。
@@ -251,7 +251,8 @@ def build_fixture(root: Path, files, mutate=None):
 
 def env_for(root: Path, **extra):
     e = {k: v for k, v in os.environ.items() if k not in CLEAN}
-    e.update(SAI_HOME=str(root / "SAI"), SAI_PRIVATE=str(root / "SAI-private"), SAI_CLOSEDAY_CACHE=str(root / "cache"), **extra)
+    e.update(SAI_HOME=str(root / "SAI"), SAI_PRIVATE=str(root / "SAI-private"), SAI_CLOSEDAY_CACHE=str(root / "cache"),
+             SAI_LINK_HOME=str(root / "link-home"), **extra)
     return e
 
 
@@ -386,6 +387,9 @@ def run_one(q, who, judge_model, model, root: Path, timeout, drop=None):
             dropped.update(text=gone, sources=srcs)
     build_fixture(root, fx["files"], mutate if drop else None)
     repos = {k: root / NAME[k] for k in NAME}
+    rules = repos["SAI"] / "install/rules.sh"
+    if rules.is_file():  # 入口软链装进夹具内目标根（SAI_LINK_HOME），技能里的查链在夹具里成立、修复不出夹具
+        subprocess.run(["sh", str(rules)], env=env_for(root), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     skill = (repos["SAI"] / "global/skills" / q["input"]["skill"] / "SKILL.md").read_text(encoding="utf-8")
     home = root / "codex-home"; home.mkdir()
     (home / "auth.json").symlink_to(Path.home() / ".codex/auth.json")

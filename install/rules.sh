@@ -2,6 +2,7 @@
 # 通用规则加载入口安装（macOS）：本机 Claude、Codex 的全局指令与用户级钩子都指向 SAI。可重复运行。
 # 用法：install/rules.sh          安装或修复
 #       install/rules.sh --check  只查入口软链（全局指令两条、技能两边），不改；有问题退出码 1，修法是不带参数重跑
+#   目标根缺省为 $HOME，可用环境变量 SAI_LINK_HOME 指定（下文 ~ 均指目标根）。
 #   私有仓缺省为公开仓同级的 SAI-private，可用环境变量 SAI_PRIVATE 指定。
 # 做三件事：
 #   1. 软链 ~/.claude/CLAUDE.md、~/.codex/AGENTS.md → 私有仓 personal/docs/规格/偏好/全局偏好.md
@@ -22,6 +23,7 @@ SAI="$(cd "$(dirname "$0")/.." && pwd)"
 PRIVATE="${SAI_PRIVATE:-$(dirname "$SAI")/SAI-private}"
 PREF="$PRIVATE/personal/docs/规格/偏好/全局偏好.md"
 TS="$(date +%Y%m%d-%H%M%S)"
+H="${SAI_LINK_HOME:-$HOME}"  # 软链与钩子登记的目标根；真跑夹具设它指夹具内目录，不碰本机家目录
 
 [ -f "$PREF" ] || { echo "找不到全局偏好：$PREF" >&2; exit 1; }
 
@@ -39,13 +41,13 @@ skill_dirs() {
 
 if [ "$1" = "--check" ]; then
   bad=0
-  for dst in "$HOME/.claude/CLAUDE.md" "$HOME/.codex/AGENTS.md"; do
+  for dst in "$H/.claude/CLAUDE.md" "$H/.codex/AGENTS.md"; do
     if [ ! -L "$dst" ] || [ "$(readlink "$dst")" != "$PREF" ]; then echo "入口软链不对：$dst（应指向 $PREF）"; bad=1; fi
   done
   skill_dirs | while read -r st src; do
     name="$(basename "$src")"
     if [ "$st" = dup ]; then echo "技能同名（不同层）：${src}"; echo x; fi
-    for dst in "$HOME/.claude/skills/$name" "$HOME/.codex/skills/$name"; do
+    for dst in "$H/.claude/skills/$name" "$H/.codex/skills/$name"; do
       same=0
       if [ -L "$dst" ] && [ "$(cd "$dst" 2>/dev/null && pwd -P)" = "$(cd "$src" && pwd -P)" ]; then same=1; fi
       if [ "$st" = dup ]; then
@@ -60,7 +62,7 @@ if [ "$1" = "--check" ]; then
   grep -v '^x$' "${TMPDIR:-/tmp}/rules-check-$$" || true
   grep -q '^x$' "${TMPDIR:-/tmp}/rules-check-$$" && bad=1
   rm -f "${TMPDIR:-/tmp}/rules-check-$$"
-  for dst in "$HOME"/.claude/skills/* "$HOME"/.codex/skills/*; do
+  for dst in "$H"/.claude/skills/* "$H"/.codex/skills/*; do
     if [ -L "$dst" ] && [ ! -e "$dst" ]; then echo "断开的软链：$dst → $(readlink "$dst")"; bad=1; fi
   done
   [ "$bad" = 0 ] && echo "入口软链检查：正常"
@@ -77,25 +79,25 @@ link() {  # link <源> <目标>
   echo "软链 $2 → $1"
 }
 
-link "$PREF" "$HOME/.claude/CLAUDE.md"
-link "$PREF" "$HOME/.codex/AGENTS.md"
+link "$PREF" "$H/.claude/CLAUDE.md"
+link "$PREF" "$H/.codex/AGENTS.md"
 
 DUPFLAG="${TMPDIR:-/tmp}/rules-dup-$$"; rm -f "$DUPFLAG"
 skill_dirs | while read -r st src; do
   name="$(basename "$src")"
   if [ "$st" = dup ] || [ "$st" = retired ]; then
-    for dst in "$HOME/.claude/skills/$name" "$HOME/.codex/skills/$name"; do
+    for dst in "$H/.claude/skills/$name" "$H/.codex/skills/$name"; do
       if [ -L "$dst" ] && [ "$(cd "$dst" 2>/dev/null && pwd -P)" = "$(cd "$src" && pwd -P)" ]; then rm "$dst"; echo "删技能软链（${st}） ${dst}"; fi
     done
   fi
   if [ "$st" = dup ]; then echo "跳过 ${src}：不同层有同名技能，请改名" >&2; : > "$DUPFLAG"; continue; fi
   if [ "$st" = retired ]; then
-    for dst in "$HOME/.claude/skills/$name" "$HOME/.codex/skills/$name"; do
+    for dst in "$H/.claude/skills/$name" "$H/.codex/skills/$name"; do
       :
     done
     continue
   fi
-  for dst in "$HOME/.claude/skills/$name" "$HOME/.codex/skills/$name"; do
+  for dst in "$H/.claude/skills/$name" "$H/.codex/skills/$name"; do
     if [ -L "$dst" ]; then
       if [ "$(cd "$dst" 2>/dev/null && pwd -P)" = "$(cd "$src" && pwd -P)" ]; then echo "不变 $dst"; continue; fi
       rm "$dst"
@@ -108,7 +110,7 @@ skill_dirs | while read -r st src; do
   done
 done
 
-for dst in "$HOME"/.claude/skills/* "$HOME"/.codex/skills/*; do
+for dst in "$H"/.claude/skills/* "$H"/.codex/skills/*; do
   if [ -L "$dst" ] && [ ! -e "$dst" ]; then
     case "$(readlink "$dst")" in
       "$SAI"/global/skills/*|"$PRIVATE"/personal/skills/*|"$PRIVATE"/projects/*/skills/*) rm "$dst"; echo "删断链 $dst" ;;
@@ -117,11 +119,12 @@ for dst in "$HOME"/.claude/skills/* "$HOME"/.codex/skills/*; do
   fi
 done
 
-SAI="$SAI" TS="$TS" python3 -I - <<'PY'
+SAI="$SAI" TS="$TS" H="$H" python3 -I - <<'PY'
 import json, os
 from pathlib import Path
 
 sai, ts, home = os.environ["SAI"], os.environ["TS"], str(Path.home())
+root = Path(os.environ["H"])
 run = os.path.join(sai, "global/engine/hooks/run.py")
 if run.startswith(home + "/"):
     run = "$HOME" + run[len(home):]
@@ -158,8 +161,8 @@ def install(path: Path, suffix: str):
     print(f"写入 {path}" + ("（Codex 里 /hooks 重新信任一次）" if suffix else ""))
 
 
-install(Path.home() / ".claude/settings.json", "")
-install(Path.home() / ".codex/hooks.json", " --client codex")
+install(root / ".claude/settings.json", "")
+install(root / ".codex/hooks.json", " --client codex")
 PY
 
 if [ -f "$DUPFLAG" ]; then rm -f "$DUPFLAG"; echo "有不同层同名的技能没装，改名后重跑" >&2; exit 1; fi
