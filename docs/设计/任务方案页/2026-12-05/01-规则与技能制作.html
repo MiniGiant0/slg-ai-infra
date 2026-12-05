@@ -164,6 +164,38 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 </tbody>
 </table>
 
+<h2>五、设计框架</h2>
+<h3>操作集（由第四节场景归纳）</h3>
+<table>
+<thead><tr><th>操作</th><th>来自场景</th><th>输出（交给下一步的东西）</th></tr></thead>
+<tbody>
+<tr><td>判型</td><td>10、11、24</td><td>判型单：每个要改的对象一行，类型（条文／技能／执行器／换载体／补题）、对象 ID</td></tr>
+<tr><td>判层</td><td>20、26</td><td>判型单每行补：层、仓、目录</td></tr>
+<tr><td>定位</td><td>1～3、6、7、9</td><td>每个对象的位置、引用、挂的题、未提交改动有无</td></tr>
+<tr><td>分析</td><td>2、6、7、19</td><td>条文：成立条件、反例、冲突；技能：场景、改动步与前后步的衔接；数值：影响清单</td></tr>
+<tr><td>出改动单、批准</td><td>全部、23</td><td>改动单（结构化数据，含批准时各文件内容指纹），用户批准回复</td></tr>
+<tr><td>改源、导出、查链</td><td>5、9、14、27</td><td>改了的文件、导出结果、查链结果</td></tr>
+<tr><td>刷新题</td><td>8、25</td><td>受影响题、每题复核记录（按 history 格式定义）、机制题结果</td></tr>
+<tr><td>检测</td><td>21</td><td>提交前检查退出码与拦截项</td></tr>
+<tr><td>登记</td><td>15、28</td><td>修改规则表行</td></tr>
+<tr><td>提交、写凭据</td><td>18、26</td><td>各仓提交号，凭据（改动单 ID 与内容指纹）</td></tr>
+<tr><td>收尾、交接</td><td>12、19</td><td>与改动单文件表对照结果；要存量整改的交接项</td></tr>
+<tr><td>失败出口</td><td>21～24、28</td><td>撤回本次、取消或改目标、冲突重审、回到判型、阻塞登记</td></tr>
+</tbody>
+</table>
+
+<h3>技能拆分</h3>
+<table>
+<thead><tr><th>技能</th><th>负责的操作</th><th>输入</th><th>输出</th></tr></thead>
+<tbody>
+<tr><td>制作入口</td><td>判型、判层，按类型调前段</td><td>用户的要求（路由交来）</td><td>判型单</td></tr>
+<tr><td>规则制作前段</td><td>条文与执行器的定位、分析、挂题设计</td><td>判型单里条文、执行器、补题、换载体各行</td><td>改动单片段</td></tr>
+<tr><td>技能制作前段</td><td>技能的定位、场景或衔接分析、挂题设计</td><td>判型单里技能各行</td><td>改动单片段</td></tr>
+<tr><td>共用落地</td><td>合成改动单、批准、改源、导出查链、刷新题、检测、登记、提交写凭据、收尾交接、失败出口</td><td>改动单片段；rule-retrofit 的整改项</td><td>提交号、凭据、交接项</td></tr>
+</tbody>
+</table>
+<p>四段之间传的判型单、改动单、凭据、复核记录，格式各只在技能规格定义一处，产出方和校验方都引用它，对应第三节第 1、7 项。rule-change 拆成规则制作前段加共用落地；rule-retrofit 改源时调共用落地。</p>
+
 <h2>修改规则表</h2>
 <p>按宪章 F2：本页推进中改动的规则，只记索引。</p>
 <table>
@@ -179,7 +211,7 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 <ol class="steps">
 <li class="st-done">定范围：做什么、不做什么交用户确认。<strong>完成</strong></li>
 <li class="st-done">穷举 10 个以上真实场景，Claude、Codex 审定（P17）。<strong>完成：28 条，Claude、Codex 审定无分歧</strong></li>
-<li class="st-doing">由场景推导设计：两份规格条文、判型判据、两条制作链与共用落地的步骤协议表、落地闸门凭据、rule-change 去留。<strong>待开始</strong></li>
+<li class="st-doing">由场景推导设计：两份规格条文、判型判据、两条制作链与共用落地的步骤协议表、落地闸门凭据、rule-change 去留。<strong>进行中：框架待用户确认</strong></li>
 <li class="st-todo">落地：用现行 rule-change 新增两份规格、建共用落地与两条制作链，挂题。<strong>待开始</strong></li>
 <li class="st-todo">rulecheck 加步骤协议衔接检查与落地闸门。<strong>待开始</strong></li>
 <li class="st-todo">验证：新链各走一遍真实改动：一条规则、一处技能、一处执行器（钩子代码或配置加机制题），含落地闸门对凭据的核对；真跑题对照。<strong>待开始</strong></li>
