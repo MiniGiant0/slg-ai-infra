@@ -4,6 +4,7 @@ description: "规则存量整改：用户说「rule-retrofit ＋规则 ID」或 
 ---
 
 <!-- 生成物：由 docs/设计/技能/rule-retrofit.html 导出，勿手改。改源 HTML 后运行 python3 -I global/engine/docs/export_md.py -->
+<!-- sai-skill-deps: global/engine/docs/retrofit.py global/engine/docs/export_md.py docs/规格/技能/rule-retrofit附件.md -->
 
 # rule-retrofit：规则存量整改
 

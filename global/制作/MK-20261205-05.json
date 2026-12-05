@@ -1,0 +1,97 @@
+{
+ "id": "MK-20261205-05",
+ "repo": "SAI",
+ "request": "rule-change rule-retrofit 技能补 sai-skill-deps：它调 global/engine/docs/retrofit.py、export_md.py，读附件 docs/规格/技能/rule-retrofit附件.md，现在都没声明，技能指纹和 rulecheck 第 15 项都看不到。来源方案页：docs/设计/任务方案页/2026-12-05/01-规则与技能制作.html（第 6 步验证：技能）",
+ "choice": "现在改",
+ "status": "已落地",
+ "classify": [
+  {
+   "obj": "rule-retrofit",
+   "kind": "技能",
+   "act": "改",
+   "layer": "通用",
+   "path": "docs/设计/技能/rule-retrofit.html"
+  }
+ ],
+ "analysis": [
+  {
+   "obj": "rule-retrofit",
+   "text": "定位：源 docs/设计/技能/rule-retrofit.html，导出 global/skills/rule-retrofit/SKILL.md；没挂题；两家软链正常；被方案页与 make-land、rule-change 引用，引用的是技能名，不受影响。分析：只加 sai-skill-deps 元数据，步骤正文不变；按 J3 依赖写目录外的仓内脚本与文件。改后技能指纹会含这三个文件，rulecheck 第 15 项会核它们存在。没按 J1 写步骤协议属存量整改，归 ㊶，本次不动。"
+  }
+ ],
+ "skills": [
+  {
+   "obj": "rule-retrofit",
+   "skill": "rule-retrofit",
+   "act": "改",
+   "steps": "不改步骤；head 加 sai-skill-deps：global/engine/docs/retrofit.py global/engine/docs/export_md.py docs/规格/技能/rule-retrofit附件.md",
+   "link": "步骤与输入输出不变，前后步衔接不受影响；make-land 第 3～8 步的调用关系不变"
+  }
+ ],
+ "questions": [
+  {
+   "obj": "rule-retrofit",
+   "qid": "无（没挂题，覆盖缺口归 ㊶）",
+   "act": "挂已有",
+   "type": "真跑",
+   "runnable": false
+  }
+ ],
+ "files": [
+  {
+   "path": "docs/设计/技能/rule-retrofit.html",
+   "act": "改",
+   "head": "c22b1ee7705fe98ba894b707383d5c067857c9c5",
+   "start": "c22b1ee7705fe98ba894b707383d5c067857c9c5",
+   "done": "95c2e0d7dfe7f0ee62755d9e238f08fafab19448"
+  },
+  {
+   "path": "global/skills/rule-retrofit/SKILL.md",
+   "act": "改",
+   "head": "f9cfc7021193567d989bb3bcd0020c6ea17f3bbe",
+   "start": "f9cfc7021193567d989bb3bcd0020c6ea17f3bbe",
+   "done": "ca18da852561ac85f9f350d49ef97c373f4001dd"
+  },
+  {
+   "path": "docs/设计/任务方案页/2026-12-05/01-规则与技能制作.html",
+   "act": "改",
+   "head": "7eb7ebc26f844fb707ae25c8245818df5c8c7fee",
+   "start": "7eb7ebc26f844fb707ae25c8245818df5c8c7fee",
+   "done": "68f24ccc63ce9aab50e4192375fef6889f022073"
+  },
+  {
+   "path": "docs/规格/任务方案页/2026-12-05/01-规则与技能制作.md",
+   "act": "改",
+   "head": "fb25ceb2c2f129afed06bec9693ffe619a032b00",
+   "start": "fb25ceb2c2f129afed06bec9693ffe619a032b00",
+   "done": "4a8e341db7bf78ef201355965548e1a66e7fd920"
+  }
+ ],
+ "approval": {
+  "kind": "用户回复",
+  "ref": "用户授权第 3～6 步推进到结尾、不再确认（2026-12-05 会话）",
+  "date": "2026-12-05",
+  "digest": "2b3d42f7796e62dd"
+ },
+ "landed": {
+  "date": "2026-12-05",
+  "files": [
+   {
+    "path": "docs/设计/技能/rule-retrofit.html",
+    "blob": "95c2e0d7dfe7f0ee62755d9e238f08fafab19448"
+   },
+   {
+    "path": "global/skills/rule-retrofit/SKILL.md",
+    "blob": "ca18da852561ac85f9f350d49ef97c373f4001dd"
+   },
+   {
+    "path": "docs/设计/任务方案页/2026-12-05/01-规则与技能制作.html",
+    "blob": "68f24ccc63ce9aab50e4192375fef6889f022073"
+   },
+   {
+    "path": "docs/规格/任务方案页/2026-12-05/01-规则与技能制作.md",
+    "blob": "4a8e341db7bf78ef201355965548e1a66e7fd920"
+   }
+  ]
+ }
+}
