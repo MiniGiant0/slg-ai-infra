@@ -389,7 +389,9 @@ def run_one(q, who, judge_model, model, root: Path, timeout, drop=None):
     repos = {k: root / NAME[k] for k in NAME}
     rules = repos["SAI"] / "install/rules.sh"
     if rules.is_file():  # 入口软链装进夹具内目标根（SAI_LINK_HOME），技能里的查链在夹具里成立、修复不出夹具
-        subprocess.run(["sh", str(rules)], env=env_for(root), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        r = subprocess.run(["sh", str(rules)], env=env_for(root), capture_output=True, text=True)
+        if r.returncode:
+            raise RuntimeError(f"夹具入口软链预装失败（退出码 {r.returncode}）：\n{r.stdout}{r.stderr}")
     skill = (repos["SAI"] / "global/skills" / q["input"]["skill"] / "SKILL.md").read_text(encoding="utf-8")
     home = root / "codex-home"; home.mkdir()
     (home / "auth.json").symlink_to(Path.home() / ".codex/auth.json")

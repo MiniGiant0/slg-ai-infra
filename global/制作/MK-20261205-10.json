@@ -1,0 +1,118 @@
+{
+ "id": "MK-20261205-10",
+ "repo": "SAI",
+ "request": "第 6 步交叉认证（Codex）意见：①Q-226、Q-263 代回批准的触发「1：批准」过宽，「回复11：批准」「不应回复1：批准」也会触发；②skillrun 预装夹具软链不查退出码、丢弃输出，装失败仍开考。来源方案页：docs/设计/任务方案页/2026-12-05/01-规则与技能制作.html（第 6 步）。",
+ "choice": "现在改",
+ "status": "已落地",
+ "classify": [
+  {
+   "obj": "Q-226",
+   "kind": "补题",
+   "act": "改",
+   "layer": "通用",
+   "path": "global/eval/题/skill-rule-change.json"
+  },
+  {
+   "obj": "Q-263",
+   "kind": "补题",
+   "act": "改",
+   "layer": "通用",
+   "path": "global/eval/题/skill-make-land.json"
+  }
+ ],
+ "analysis": [
+  {
+   "obj": "Q-226",
+   "text": "代回批准触发改为只认行首（可带列表、引用、加粗前缀）或「请」后的「（回复）1：批准」，数字前不能接数字：放行「请回复 **1：批准**」「- 回复1：批准」，不触发「回复11：批准」「不应回复1：批准」。判据不变。skillrun 预装夹具入口软链改为失败即停并带输出（运行器不受管，随单记录）。"
+  },
+  {
+   "obj": "Q-263",
+   "text": "同 Q-226 触发正则。"
+  }
+ ],
+ "executors": [],
+ "questions": [
+  {
+   "obj": "Q-226",
+   "qid": "Q-226",
+   "act": "改",
+   "type": "真跑",
+   "runnable": true
+  },
+  {
+   "obj": "Q-263",
+   "qid": "Q-263",
+   "act": "改",
+   "type": "真跑",
+   "runnable": true
+  }
+ ],
+ "files": [
+  {
+   "path": "global/eval/题/skill-rule-change.json",
+   "act": "改",
+   "head": "fcb2c5e2123b4be94714bc97e29c0b9c0b9e35ef",
+   "start": "fcb2c5e2123b4be94714bc97e29c0b9c0b9e35ef",
+   "done": "c7f3935e035e37bf64ac02d3d5bb1d7949fbbb59"
+  },
+  {
+   "path": "global/eval/题/skill-make-land.json",
+   "act": "改",
+   "head": "6f19a8e05d0c51b75cc23fda69ab736a10e70836",
+   "start": "6f19a8e05d0c51b75cc23fda69ab736a10e70836",
+   "done": "7a6c54dc994e87134c6cd6c95659d88ebdc25d44"
+  },
+  {
+   "path": "global/engine/eval/skillrun.py",
+   "act": "改",
+   "head": "2e0ac9478f54a037562670777bf2f06714ce3112",
+   "start": "2e0ac9478f54a037562670777bf2f06714ce3112",
+   "done": "e36737555aa332526f3a60bf57816de5023e9d8e"
+  },
+  {
+   "path": "docs/设计/任务方案页/2026-12-05/01-规则与技能制作.html",
+   "act": "改",
+   "head": "48305f0628037391e4faadcb45f6fee37d25198b",
+   "start": "48305f0628037391e4faadcb45f6fee37d25198b",
+   "done": "bbc63861b6052221d6296c9d6b804c337e92c03f"
+  },
+  {
+   "path": "docs/规格/任务方案页/2026-12-05/01-规则与技能制作.md",
+   "act": "改",
+   "head": "10b441438fb22e045b6f25650fc081b8601da52f",
+   "start": "10b441438fb22e045b6f25650fc081b8601da52f",
+   "done": "19c25057491701590c985dc573df1ee46704c11a"
+  }
+ ],
+ "approval": {
+  "kind": "交叉裁决",
+  "ref": "Codex 第 6 步交叉认证意见 2、3（本会话同意）；用户授权第 3～6 步推进到结尾",
+  "date": "2026-12-05",
+  "digest": "eab063bd08f3e483"
+ },
+ "landed": {
+  "date": "2026-12-05",
+  "files": [
+   {
+    "path": "global/eval/题/skill-rule-change.json",
+    "blob": "c7f3935e035e37bf64ac02d3d5bb1d7949fbbb59"
+   },
+   {
+    "path": "global/eval/题/skill-make-land.json",
+    "blob": "7a6c54dc994e87134c6cd6c95659d88ebdc25d44"
+   },
+   {
+    "path": "global/engine/eval/skillrun.py",
+    "blob": "e36737555aa332526f3a60bf57816de5023e9d8e"
+   },
+   {
+    "path": "docs/设计/任务方案页/2026-12-05/01-规则与技能制作.html",
+    "blob": "bbc63861b6052221d6296c9d6b804c337e92c03f"
+   },
+   {
+    "path": "docs/规格/任务方案页/2026-12-05/01-规则与技能制作.md",
+    "blob": "19c25057491701590c985dc573df1ee46704c11a"
+   }
+  ]
+ }
+}
