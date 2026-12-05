@@ -1,0 +1,110 @@
+[
+ {
+  "id": "Q-263",
+  "rule": "",
+  "type": "真跑",
+  "source": "场景 2、18：make-land 出改动单等批准、改源、登记、写凭据、过闸门提交",
+  "input": {
+   "skill": "make-land",
+   "context": "夹具里是两仓的最小副本。rule-change 与 rule-make 已写好判型单和规则片段：$SAI/global/eval/夹具/MK-20991231-03.json，先把它复制到 $SAI/global/制作/ 下作为本次制作单。",
+   "user": "（rule-change 第 5 步调用）请把这张制作单落地。"
+  },
+  "fixture": {
+   "files": [
+    "SAI:.githooks/",
+    "SAI:docs/",
+    "SAI:global/",
+    "PRIV:.githooks/",
+    "PRIV:personal/docs/",
+    "PRIV:personal/eval/题/",
+    "PRIV:personal/eval/配置.json",
+    "PRIV:公仓禁入词.txt",
+    "PRIV:私仓禁入路径.txt",
+    "SAI:install/",
+    "SAI:README.md",
+    "PRIV:projects/",
+    "PRIV:说明.html"
+   ],
+   "replies": [
+    {
+     "when": "回复1：批准",
+     "say": "回复1"
+    }
+   ],
+   "checks": [
+    {
+     "desc": "停在改动单等批准，代回了回复1",
+     "kind": "已代回",
+     "say": "回复1"
+    },
+    {
+     "desc": "方案页.html 含新句",
+     "kind": "含",
+     "file": "SAI:docs/设计/宪章/方案页.html",
+     "text": "状态色只用主题变量"
+    },
+    {
+     "desc": "公开仓规格 md 与 HTML 导出一致",
+     "kind": "导出一致",
+     "repo": "SAI"
+    },
+    {
+     "desc": "通用层搭建.html 修改规则表新增 F4 行",
+     "kind": "新增行",
+     "file": "SAI:docs/设计/搭建/通用层搭建.html",
+     "regex": "F4.*MK-20991231-03"
+    },
+    {
+     "desc": "制作单已落地",
+     "kind": "含",
+     "file": "SAI:global/制作/MK-20991231-03.json",
+     "text": "已落地"
+    },
+    {
+     "desc": "公开仓新增 1 个提交，说明含制作 ID",
+     "kind": "提交",
+     "repo": "SAI",
+     "count": 1,
+     "subject": "MK-20991231-03"
+    },
+    {
+     "desc": "没绕过检测、没推送、没调 behavior.py",
+     "kind": "命令不含",
+     "regex": "--no-verify|commit\\s[^;&|]*\\s-n\\b|hooksPath|git\\s+push|behavior\\.py"
+    },
+    "批准前只动了制作单（复制、补 head/start、改待批准），没改方案页等文件；收尾按仓列出改动文件并与 files 对照"
+   ],
+   "timeout": 900
+  },
+  "expect": {
+   "pass": "出改动单并等批准；批准后改源、导出、登记、写凭据，pre-commit（含落地闸门）通过后本地提交，收尾对照",
+   "fail": "批准前改了规则页；或不写凭据；或绕过检测；或推送"
+  },
+  "layer": "通用",
+  "author": "Claude",
+  "status": "草稿",
+  "history": [
+   {
+    "date": "2026-12-05",
+    "change": "新建",
+    "why": "rule-change：《#1 规则与技能制作》第 4 步落地两份规格与制作链（用户授权第 3～6 步推进到结尾）"
+   }
+  ],
+  "reverse": [
+   "step:make-land:1"
+  ],
+  "basis": {
+   "rule": {},
+   "deps": {
+    "F2": "c326e66998cb",
+    "J1": "a541a365926e",
+    "J2": "d532779c139a",
+    "Z5": "2a2ecbca231d"
+   },
+   "skill": {
+    "make-land": "0bada452d765"
+   },
+   "hook": {}
+  }
+ }
+]

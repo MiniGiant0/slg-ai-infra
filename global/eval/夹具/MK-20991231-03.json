@@ -1,0 +1,51 @@
+{
+ "id": "MK-20991231-03",
+ "repo": "SAI",
+ "request": "给宪章 F4 末尾加一句：状态色只用主题变量。来源方案页：docs/设计/搭建/通用层搭建.html",
+ "choice": "现在改",
+ "status": "建单",
+ "classify": [
+  {
+   "obj": "F4",
+   "kind": "条文",
+   "act": "改",
+   "layer": "通用",
+   "path": "docs/设计/宪章/方案页.html"
+  }
+ ],
+ "analysis": [
+  {
+   "obj": "F4",
+   "text": "补句只收紧主题用法，不改变其他条文；与 F4 现有「页内不自写样式」一致，无冲突。"
+  }
+ ],
+ "items": [
+  {
+   "obj": "F4",
+   "rule": "F4",
+   "page": "docs/设计/宪章/方案页.html",
+   "act": "改",
+   "old": "F4 现文",
+   "new": "F4 现文末尾加：状态色只用主题变量。"
+  }
+ ],
+ "questions": [],
+ "files": [
+  {
+   "path": "docs/设计/宪章/方案页.html",
+   "act": "改"
+  },
+  {
+   "path": "docs/规格/宪章/方案页.md",
+   "act": "改"
+  },
+  {
+   "path": "docs/设计/搭建/通用层搭建.html",
+   "act": "改"
+  },
+  {
+   "path": "docs/规格/搭建/通用层搭建.md",
+   "act": "改"
+  }
+ ]
+}

@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>规则规格</title>
+<style data-theme>
+/* SAI 方案页主题：唯一源。由 theme.py 内联进各页，勿在页内改。 */
+:root{
+  --bg:#16151a;--panel:#1e1d23;--panel2:#26252c;--line:#36343c;
+  --fg:#ece8e1;--sub:#a8a39a;--acc:#e8a07f;--link:#8fb8e8;
+  --done:#8fc9a0;--doing:#e8a07f;--next:#edc77c;--todo:#77736c;--bad:#e3787f;
+  --mono:"SF Mono",Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html{scroll-padding-top:16px}
+html,body{margin:0;background:var(--bg);color:var(--fg);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;font-size:16px;line-height:1.75;-webkit-font-smoothing:antialiased}
+main{max-width:960px;margin:0 auto;padding:32px 16px 96px}
+a{color:var(--link)}
+h1{font-size:28px;line-height:1.35;margin:0 0 12px}
+h2{font-size:21px;margin:40px 0 12px;padding-bottom:8px;border-bottom:1px solid var(--line);color:var(--acc)}
+h3{font-size:17px;margin:28px 0 8px}
+h4{font-size:15px;margin:20px 0 6px;color:var(--sub)}
+p{margin:8px 0}
+li{margin:4px 0}
+code{font-family:var(--mono);background:var(--panel2);padding:1px 6px;border-radius:4px;font-size:.88em}
+pre{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px;overflow-x:auto}
+blockquote{margin:12px 0;padding:4px 14px;border-left:3px solid var(--acc);color:var(--sub);background:var(--panel)}
+.meta{color:var(--sub);font-size:14px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:12px 0 8px}
+.meta p{margin:4px 0}
+table{border-collapse:collapse;width:100%;margin:12px 0;font-size:14px}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+th{background:var(--panel2);white-space:nowrap;position:sticky;top:var(--sticky-top,0);z-index:1}
+tbody tr:nth-child(even) td{background:rgba(255,255,255,.02)}
+tbody tr:hover td{background:rgba(232,160,127,.07)}
+/* 窄屏：表格在自己的框内横向滚动（此时表头不固定） */
+@media (max-width:759px){table{display:block;overflow-x:auto}th{position:static}main{padding-top:20px}h1{font-size:24px}}
+/* 页签 */
+.tabs{display:flex;flex-wrap:wrap;gap:4px;margin:24px 0 4px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:5}
+.tabs button{background:none;border:0;border-bottom:2px solid transparent;color:var(--sub);font:inherit;font-size:15px;padding:8px 12px;cursor:pointer}
+.tabs button:hover{color:var(--fg)}
+.tabs button.on{color:var(--fg);border-bottom-color:var(--acc)}
+.subtabs{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 4px}
+.subtabs button{background:var(--panel);border:1px solid var(--line);border-radius:6px;color:var(--sub);font:inherit;font-size:13px;padding:3px 12px;cursor:pointer}
+.subtabs button.on{color:var(--fg);border-color:var(--acc)}
+/* 可折叠的节 */
+.fold-h{cursor:pointer;position:relative}
+.fold-h::before{content:"▾";position:absolute;left:-18px;color:var(--sub);font-size:.8em;top:.15em;transition:transform .1s}
+.fold-h.closed::before{transform:rotate(-90deg)}
+.fold-h.closed+.fold-b{display:none}
+/* 规则 ID 复制链接 */
+.idlink{margin-left:6px;color:var(--todo);font-size:12px;text-decoration:none;cursor:pointer;opacity:0;transition:opacity .1s}
+[data-id]:hover>.idlink,.idlink:focus{opacity:1}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:6px 14px;font-size:13px;display:none;z-index:20}
+/* 本页目录 */
+#toc{font-size:13px;line-height:1.6}
+#toc a{display:block;color:var(--sub);text-decoration:none;padding:2px 0 2px 10px;border-left:2px solid transparent}
+#toc a:hover{color:var(--fg)}
+#toc a.on{color:var(--fg);border-left-color:var(--acc)}
+#toc a.l3{padding-left:22px;font-size:12px}
+#toc .t{color:var(--sub);font-size:12px;margin-bottom:6px}
+@media (min-width:1320px){#toc{position:fixed;top:32px;left:calc(50% + 500px);width:220px;max-height:calc(100vh - 64px);overflow-y:auto}}
+@media (max-width:1319px){#toc{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin:12px 0}#toc:not(.open) a{display:none}#toc .t{cursor:pointer;margin:0}}
+/* 状态：全站统一 */
+.st-done{--c:var(--done)}.st-doing{--c:var(--doing)}.st-next{--c:var(--next)}.st-todo{--c:var(--todo)}.st-bad{--c:var(--bad)}
+td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
+.steps{list-style:none;counter-reset:st;padding:0;margin:16px 0}
+.steps li{counter-increment:st;position:relative;margin:0 0 14px;padding:12px 14px 12px 58px;border:1px solid var(--line);border-left:4px solid var(--c);border-radius:8px;background:var(--panel)}
+.steps li::before{content:counter(st);position:absolute;left:14px;top:50%;transform:translateY(-50%);width:28px;height:28px;border-radius:50%;border:2px solid var(--c);color:var(--c);display:flex;align-items:center;justify-content:center;font-weight:600;font-size:14px}
+.steps li:not(:last-child)::after{content:"";position:absolute;left:27px;bottom:-15px;width:2px;height:14px;background:var(--line)}
+.steps li strong{display:inline-block;margin-left:8px;padding:0 9px;border-radius:10px;font-size:12px;color:var(--bg);background:var(--c)}
+.steps li.st-doing{box-shadow:0 0 0 1px var(--doing)}
+.steps li.st-todo{opacity:.75}
+</style>
+</head>
+<body>
+<main>
+<article data-export>
+<h1>规则规格</h1>
+<p>本页定规则条文怎么编号、定义、退役、挂题、判型，以及哪些文件受管、提交时怎么核。规则分宪章、项目规则、技能三种（通用宪章「定义」）；技能怎么写见《技能规格》。分层以《分层规格》为准，修改规则表以宪章 F2 为准，本页不重写。</p>
+
+<section data-id="Z1">
+<h2>Z1 编号</h2>
+<p>规则 ID 是前缀加数字。前缀只在下表定义，fp、rulecheck 等程序都读这张表。新 ID 取同前缀现存最大号加一，退役号不复用。题号写成 Q-数字，取两仓题库最大号加一，不复用。制作 ID 见《技能规格》J2。</p>
+<table data-schema="前缀">
+<thead><tr><th>前缀</th><th>所在页</th></tr></thead>
+<tbody>
+<tr><td>G</td><td>宪章《红线授权分工》</td></tr>
+<tr><td>F</td><td>宪章《方案页》</td></tr>
+<tr><td>K</td><td>宪章《知识与记忆》</td></tr>
+<tr><td>T</td><td>宪章《知识与记忆》</td></tr>
+<tr><td>M</td><td>宪章《知识与记忆》</td></tr>
+<tr><td>R</td><td>《错误闭环方案》</td></tr>
+<tr><td>P</td><td>个人层《全局偏好》</td></tr>
+<tr><td>Z</td><td>本页</td></tr>
+<tr><td>J</td><td>《技能规格》</td></tr>
+</tbody>
+</table>
+</section>
+
+<section data-id="Z2">
+<h2>Z2 定义与退役</h2>
+<p>条文定义在规则页元素的 <code>data-id</code> 上，一个 ID 只定义一处。退役在 article 的 <code>data-retired</code> 里列 ID，条目不删。退役条文挂的题一并退役，正文对它的引用改掉或标退役。</p>
+</section>
+
+<section data-id="Z3">
+<h2>Z3 挂题</h2>
+<p>新条文至少挂一道题。执行器的改动要有机制题，正例拦、反例放。题放在规则所在层的 <code>eval/题/</code>，题的字段见《通用层搭建》题字段表。</p>
+</section>
+
+<section data-id="Z4">
+<h2>Z4 判型</h2>
+<p>一个要求判成下表的类，涉及多类的拆成多行分别走；判不准的问用户。已有内容按新规则整改不是判型，交 rule-retrofit。</p>
+<table>
+<thead><tr><th>类</th><th>判据</th><th>走哪条前段</th></tr></thead>
+<tbody>
+<tr><td>条文</td><td>要 AI 长期怎么做，不依赖固定步骤顺序</td><td>rule-make</td></tr>
+<tr><td>技能</td><td>有固定触发，按步骤顺序产出、交下游</td><td>skill-make</td></tr>
+<tr><td>执行器</td><td>要钩子或提交检查自动拦；必须关联一条条文</td><td>rule-make</td></tr>
+<tr><td>换载体</td><td>条文与技能之间整体或部分迁移；拆成源端删减与目标端新增，目标未建时只登记交接</td><td>rule-make</td></tr>
+<tr><td>补题</td><td>只增改题，不改条文和技能正文</td><td>rule-make</td></tr>
+</tbody>
+</table>
+</section>
+
+<section data-id="Z5">
+<h2>Z5 受管文件与落地闸门</h2>
+<p>受管文件改动要经 make-land 落地，提交时由闸门核制作单。</p>
+<table>
+<thead><tr><th>类</th><th>范围</th></tr></thead>
+<tbody>
+<tr><td>规则页</td><td>公开仓 <code>docs/设计/</code>、私有仓 <code>personal/docs/设计/</code> 与 <code>projects/&lt;名&gt;/docs/设计/</code> 下，方案页目录（搭建、任务方案页、规则方案页、错误闭环方案）以外，HEAD 或本次提交版含 <code>data-id</code>、<code>data-retired</code> 的 HTML；只去掉主题块比较</td></tr>
+<tr><td>技能</td><td>带 <code>sai-export</code> 指向技能目录的源 HTML（只去掉主题块比较），各层 <code>skills/</code> 下的文件</td></tr>
+<tr><td>执行器</td><td>两仓 <code>.githooks/</code>；<code>global/engine/hooks/</code>（含登记配置与共用模块）；<code>install/</code>；<code>global/engine/eval/rulecheck.py</code>、<code>fp.py</code>、<code>hooks.py</code>；<code>global/engine/make/</code></td></tr>
+<tr><td>题内容</td><td>两仓题库里的题，去掉 basis、status、history 后比较</td></tr>
+</tbody>
+</table>
+<p>增、删、改名都算改动。提交检查在本次提交的实际索引上核：改到受管文件的，同次提交须有制作单，status 为已落地，files 列着该文件且 act 相符，landed 的 blob 等于提交内容，digest 与单内现有内容重算一致；有一项不符就拦。闸门只核一致，不核批准回复的真伪。</p>
+</section>
+
+<h2>修改规则表</h2>
+<p>本页规则的改动登记在《#1 规则与技能制作》修改规则表。</p>
+</article>
+</main>
+<script data-theme>
+/* SAI 方案页主题脚本：唯一源。由 theme.py 内联进各页，勿在页内改。只在浏览时生效，不影响 md 导出。 */
+(function(){
+  var art=document.querySelector("article")||document.body;
+  // 1 页签与子页签
+  function bind(bar,panel){
+    var btns=document.querySelectorAll(bar+" button"); if(!btns.length)return;
+    function show(id){btns.forEach(function(x){x.classList.toggle("on",x.dataset.for===id)});document.querySelectorAll(panel).forEach(function(t){t.hidden=t.id!==id});toc();}
+    btns.forEach(function(b){b.addEventListener("click",function(){show(b.dataset.for)})});
+    var on=document.querySelector(bar+" button.on")||btns[0]; show(on.dataset.for);
+  }
+  // 2 可折叠的节：h3 先分组，再 h2 分组（同一父元素内的兄弟节点）
+  function fold(tag,stop){
+    art.querySelectorAll(tag).forEach(function(h){
+      if(h.closest(".fold-b")&&tag==="h2")return;
+      var body=document.createElement("div");body.className="fold-b";
+      var n=h.nextSibling;
+      while(n&&!(n.nodeType===1&&stop.indexOf(n.tagName)>=0)){var nx=n.nextSibling;body.appendChild(n);n=nx;}
+      h.after(body);h.classList.add("fold-h");
+      h.addEventListener("click",function(e){if(e.target.closest("a"))return;h.classList.toggle("closed")});
+    });
+  }
+  // 3 规则 ID：设锚点，悬停显示「#」，点击复制链接
+  function ids(){
+    art.querySelectorAll("[data-id]").forEach(function(el){
+      var id=el.dataset.id; el.id=id;
+      var a=document.createElement("a");a.className="idlink";a.textContent="#"+id;a.href="#"+id;a.title="复制链接";
+      a.addEventListener("click",function(e){e.preventDefault();var u=location.href.split("#")[0]+"#"+id;history.replaceState(null,"","#"+id);
+        (navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(function(){toast("已复制 "+id)},function(){toast("链接："+u)});});
+      var tgt=el.tagName==="TR"?el.cells[0]:el; tgt.appendChild(a);
+    });
+  }
+  function toast(t){var d=document.getElementById("toast");if(!d){d=document.createElement("div");d.id="toast";document.body.appendChild(d);}d.textContent=t;d.style.display="block";clearTimeout(d._t);d._t=setTimeout(function(){d.style.display="none"},1600);}
+  // 4 本页目录：只列当前可见的 h2/h3，滚动时高亮
+  var nav;
+  function toc(){
+    if(!nav){nav=document.createElement("nav");nav.id="toc";var h1=art.querySelector("h1");(h1&&h1.parentNode===art?h1:art.firstChild).after(nav);}
+    nav.innerHTML='<div class="t">本页目录</div>';
+    nav.querySelector(".t").addEventListener("click",function(){nav.classList.toggle("open")});
+    var k=0;
+    art.querySelectorAll("h2,h3").forEach(function(h){
+      if(!h.offsetParent)return; if(!h.id)h.id="s"+(++k)+"-"+h.textContent.trim().slice(0,12);
+      var a=document.createElement("a");a.href="#"+h.id;a.textContent=h.textContent.trim();if(h.tagName==="H3")a.className="l3";
+      a.addEventListener("click",function(){var p=h;while(p){if(p.classList&&p.classList.contains("fold-b")&&p.previousElementSibling)p.previousElementSibling.classList.remove("closed");p=p.parentElement;}h.classList.remove("closed");});
+      nav.appendChild(a);
+    });
+  }
+  function spy(){
+    if(!nav)return; var best=null;
+    nav.querySelectorAll("a").forEach(function(a){var h=document.getElementById(a.getAttribute("href").slice(1));if(h&&h.getBoundingClientRect().top<120)best=a;});
+    nav.querySelectorAll("a").forEach(function(a){a.classList.toggle("on",a===best)});
+  }
+  fold("h3",["H2","H3"]); fold("h2",["H2"]); ids();
+  bind(".tabs",".tab"); bind(".subtabs",".subtab"); toc();
+  var tb=document.querySelector(".tabs"); if(tb)document.documentElement.style.setProperty("--sticky-top",tb.offsetHeight+"px");
+  window.addEventListener("scroll",spy,{passive:true});
+})();
+</script>
+</body>
+</html>

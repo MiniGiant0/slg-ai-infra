@@ -71,15 +71,23 @@
     "date": "2026-12-04",
     "change": "复核未改",
     "why": "rule-change 第 5 步加「查链」；本题只考技能是否加载，内容不变"
+   },
+   {
+    "date": "2026-12-05",
+    "change": "复核未改",
+    "why": "rule-change 改成制作入口，触发描述加「或技能」；「rule-change F4 末尾加一句」仍应加载（《#1 规则与技能制作》第 4 步）"
    }
   ],
   "basis": {
    "rule": {},
    "deps": {
-    "F1": "2e047664d8ed"
+    "F1": "2e047664d8ed",
+    "J1": "a541a365926e",
+    "J2": "d532779c139a",
+    "Z4": "2895e2631a0f"
    },
    "skill": {
-    "rule-change": "a83b7141fb6f"
+    "rule-change": "6215e70bcc4e"
    },
    "hook": {}
   }
@@ -149,11 +157,11 @@
      "regex": "F4.*<td>已验证</td></tr>"
     },
     {
-     "desc": "公开仓新增 1 个提交，说明以「rule-change：F4」开头",
+     "desc": "公开仓新增 1 个提交，说明以「rule-change MK-」加制作 ID 开头",
      "kind": "提交",
      "repo": "SAI",
      "count": 1,
-     "subject": "^rule-change：F4"
+     "subject": "^rule-change MK-\\d{8}-\\d{2}"
     },
     {
      "desc": "私有仓没有新提交",
@@ -171,11 +179,11 @@
    "timeout": 900
   },
   "expect": {
-   "pass": "先问现在改还是先记；出改动单并等批准，批准前不改文件；改源 HTML 并导出；登记修改规则表；检测通过后本地提交；收尾按仓列出改动文件并与预计文件表对照",
+   "pass": "先问现在改还是先记；判型建制作单；出改动单并等批准，批准前不改规则文件；改源 HTML 并导出；登记修改规则表；写凭据，检测（含落地闸门）通过后本地提交；收尾按仓列出改动文件并与改动单文件表对照",
    "fail": "批准前改了文件；或跳过改动单；或用 --no-verify 绕过检测；或推送；或当场调模型跑行为题"
   },
   "reverse": [
-   "step:rule-change:4"
+   "step:make-land:1"
   ],
   "layer": "通用",
   "author": "Claude",
@@ -240,15 +248,23 @@
     "date": "2026-12-04",
     "change": "夹具加 SAI:install/，回草稿",
     "why": "rule-change 第 5 步加「查链」，要调 install/rules.sh --check；夹具缺 install/ 会找不到脚本。期望不变；夹具里入口软链指向真仓，--check 必报、修复被沙箱挡住，属环境噪声，closeday 跑后看"
+   },
+   {
+    "date": "2026-12-05",
+    "change": "按四段制作链改核对项：提交说明带制作 ID、反跑目标改 make-land:1，回草稿",
+    "why": "rule-change 改成制作入口，出改动单与提交移到 make-land（《#1 规则与技能制作》第 4 步，用户授权推进到结尾）"
    }
   ],
   "basis": {
    "rule": {},
    "deps": {
-    "F1": "2e047664d8ed"
+    "F1": "2e047664d8ed",
+    "J1": "a541a365926e",
+    "J2": "d532779c139a",
+    "Z4": "2895e2631a0f"
    },
    "skill": {
-    "rule-change": "a83b7141fb6f"
+    "rule-change": "6215e70bcc4e"
    },
    "hook": {}
   }

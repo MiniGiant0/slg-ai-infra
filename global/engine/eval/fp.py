@@ -22,8 +22,21 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 PUBLIC = HERE.parents[2]
-ID = re.compile(r"(?<![A-Za-z0-9_-])([GFPKT][0-9]+)(?![A-Za-z0-9_])")
-OPEN = re.compile(r'<([a-zA-Z][a-zA-Z0-9]*)\b[^>]*\sdata-id="([GFPKT][0-9]+)"[^>]*>')
+PREFIX_PAGE = "docs/设计/仓库与文档/规则规格.html"
+
+
+def prefixes(public: Path = PUBLIC) -> str:
+    """规则 ID 前缀只在《规则规格》Z1 的 data-schema="前缀" 表定义一处；fp、rulecheck 都从这里取。"""
+    t = (public / PREFIX_PAGE).read_text(encoding="utf-8")
+    m = re.search(r'<table data-schema="前缀">(.*?)</table>', t, re.S)
+    if not m:
+        sys.exit(f"《规则规格》缺 data-schema=\"前缀\" 表：{public / PREFIX_PAGE}")
+    return "".join(re.findall(r"<tr><td>([A-Z])</td>", m.group(1)))
+
+
+PFX = prefixes()
+ID = re.compile(rf"(?<![A-Za-z0-9_-])([{PFX}][0-9]+)(?![A-Za-z0-9_])")
+OPEN = re.compile(rf'<([a-zA-Z][a-zA-Z0-9]*)\b[^>]*\sdata-id="([{PFX}][0-9]+)"[^>]*>')
 TAG = re.compile(r"<(/?)([a-zA-Z][a-zA-Z0-9]*)\b[^>]*?(/?)>")
 COMMENT = re.compile(r"<!--.*?-->", re.S)
 STRIP = re.compile(r"<(style|script)\b.*?</\1>|<[^>]+>", re.S)

@@ -200,7 +200,7 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 <table>
 <thead><tr><th>项</th><th>定案</th><th>依据</th></tr></thead>
 <tbody>
-<tr><td>规格页</td><td><code>docs/设计/仓库与文档/规则规格.html</code>（条文前缀 L）、<code>技能规格.html</code>（条文前缀 S），与《文档格式规格》《分层规格》同目录</td><td>第三节第 1、2 项</td></tr>
+<tr><td>规格页</td><td><code>docs/设计/仓库与文档/规则规格.html</code>（条文前缀 Z）、<code>技能规格.html</code>（条文前缀 J），与《文档格式规格》《分层规格》同目录</td><td>第三节第 1、2 项</td></tr>
 <tr><td>机器可读的唯一定义</td><td>规格页里给程序读的表带 <code>data-schema</code> 属性：前缀表、制作单字段表、复核记录字段表。fp.py、rulecheck、制作脚本都从规格页读这几张表，不在代码里另写字段和前缀</td><td>第三节第 1、7 项；fp.py 与 rulecheck 的 ID 正则现不一致</td></tr>
 <tr><td>rule-change 去留</td><td>保留名字，内容改成制作入口：技能也是规则，用户的说法和其他页「改规则走 rule-change」的引用都不用改；《rule-change 搭建》改成四段结构</td><td>第三节第 9 项；通用宪章「定义」</td></tr>
 <tr><td>新技能</td><td><code>rule-make</code>（规则制作前段）、<code>skill-make</code>（技能制作前段）、<code>make-land</code>（共用落地）；三者由 rule-change、rule-retrofit、error-process 调用，触发描述写明不直接响应用户</td><td>第五节技能拆分；第 8a 项</td></tr>
@@ -213,15 +213,15 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 <table>
 <thead><tr><th>ID</th><th>条文</th></tr></thead>
 <tbody>
-<tr><td>S1 步骤协议</td><td>技能每步写五栏：输入、操作、输出、验证、时限。源 HTML 里每步是一个带 <code>data-step</code> 的三级标题，其后一个列表，五项依次以「输入：」「操作：」「输出：」「验证：」「时限：」开头。<br>输入：每项写来源，〔步N 产物名〕指本技能上游步，〔技能名 步N 产物名〕指别的技能，〔外部〕后写说明（用户输入、仓里已有文件）；只在某条件下才有的输入，前面写「有…时」。检测类步骤的校验标准算输入要求，回推到产出那一步。<br>输出：每项写产物名；交给别的技能或由程序校验的，写〔格式 S2〕这类格式条文引用；只在本技能内用的，在本栏列字段。下游用到的，上游必须交出。<br>验证：本步做完怎么确认，能用命令就写命令。时限：本步预计上限或「无」，超过就停下报告。</td></tr>
-<tr><td>S2 制作数据格式</td><td>制作单与复核记录的字段只在本条下的 <code>data-schema</code> 表定义（字段表见下一小节）；产出步骤、制作脚本、rulecheck 都读这张表</td></tr>
-<tr><td>S3 技能的层、挂题、依赖、安装与退役</td><td>技能源与技能目录按《分层规格》落到层根：通用 <code>global/skills/</code>，个人 <code>personal/skills/</code>，项目 <code>projects/&lt;名&gt;/skills/</code>；题放同层 <code>eval/题/</code>。新建技能至少挂一道触发题和一道真跑题；技能调用的仓内脚本与文件写进 <code>sai-skill-deps</code>；装两家入口软链，同名冲突时报错不覆盖。退役：源 HTML 加 <code>sai-skill-retired</code>，安装与检查不再要求它的入口并清掉旧软链，题退役，其他技能与规则页的引用一并改</td></tr>
+<tr><td>J1 步骤协议</td><td>技能每步写五栏：输入、操作、输出、验证、时限。源 HTML 里每步是一个带 <code>data-step</code> 的三级标题，其后一个列表，五项依次以「输入：」「操作：」「输出：」「验证：」「时限：」开头。<br>输入：每项写来源，〔步N 产物名〕指本技能上游步，〔技能名 步N 产物名〕指别的技能，〔外部〕后写说明（用户输入、仓里已有文件）；只在某条件下才有的输入，前面写「有…时」。检测类步骤的校验标准算输入要求，回推到产出那一步。<br>输出：每项写产物名；交给别的技能或由程序校验的，写〔格式 J2〕这类格式条文引用；只在本技能内用的，在本栏列字段。下游用到的，上游必须交出。<br>验证：本步做完怎么确认，能用命令就写命令。时限：本步预计上限或「无」，超过就停下报告。</td></tr>
+<tr><td>J2 制作数据格式</td><td>制作单与复核记录的字段只在本条下的 <code>data-schema</code> 表定义（字段表见下一小节）；产出步骤、制作脚本、rulecheck 都读这张表</td></tr>
+<tr><td>J3 技能的层、挂题、依赖、安装与退役</td><td>技能源与技能目录按《分层规格》落到层根：通用 <code>global/skills/</code>，个人 <code>personal/skills/</code>，项目 <code>projects/&lt;名&gt;/skills/</code>；题放同层 <code>eval/题/</code>。新建技能至少挂一道触发题和一道真跑题；技能调用的仓内脚本与文件写进 <code>sai-skill-deps</code>；装两家入口软链，同名冲突时报错不覆盖。退役：源 HTML 加 <code>sai-skill-retired</code>，安装与检查不再要求它的入口并清掉旧软链，题退役，其他技能与规则页的引用一并改</td></tr>
 <tr><td>篇幅上限（条文位）</td><td>数值由 ㊶ 实测后走 rule-change 新增，未定前不检查</td></tr>
 </tbody>
 </table>
-<p>安装器、fp、rulecheck 现在只认 <code>global/skills/</code>；第 5 步把三者改成按 S3 的各层技能根工作（场景 20）。</p>
+<p>安装器、fp、rulecheck 现在只认 <code>global/skills/</code>；第 5 步把三者改成按 J3 的各层技能根工作（场景 20）。</p>
 
-<h3>S2 字段表（草案）</h3>
+<h3>J2 字段表（草案）</h3>
 <p>类型：str 字符串，list 列表，obj 对象，blob 为 git blob 哈希或 null（null 表示该版本里文件不存在）。下表是草案；规格页的 <code>data-schema</code> 表逐字段一行（嵌套字段写路径，如 <code>approval.kind</code>），列：字段、类型、取值、从哪个 status 起必填、写入步骤。</p>
 <table>
 <thead><tr><th>部分</th><th>字段</th><th>类型·必填</th><th>写入步骤</th></tr></thead>
@@ -242,39 +242,39 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 <table>
 <thead><tr><th>ID</th><th>条文</th></tr></thead>
 <tbody>
-<tr><td>L1 编号</td><td>规则 ID 是前缀加数字，前缀表（<code>data-schema</code>）在本条：G 红线授权分工，F 方案页，K、T、M 知识与记忆，R 错误闭环，P 个人偏好，L 规则规格，S 技能规格。新 ID 取同前缀现存最大号加一，退役号不复用。题号 Q-数字，取两仓最大号加一，不复用</td></tr>
-<tr><td>L2 定义与退役</td><td>条文定义在规则页元素的 <code>data-id</code> 上，一个 ID 只定义一处；退役在 article 的 <code>data-retired</code> 里列 ID，条目不删；退役条文挂的题一并退役，正文对它的引用改掉或标退役</td></tr>
-<tr><td>L3 挂题</td><td>新条文至少挂一道题；执行器的改动要有机制题，正例拦、反例放；题放在规则所在层的 <code>eval/题/</code></td></tr>
-<tr><td>L4 判型</td><td>一个要求判成以下几类，涉及多类的拆成多行，判不准的问用户：条文（要 AI 长期怎么做，不依赖固定步骤顺序）；技能（有固定触发，按步骤顺序产出交下游）；执行器（要钩子或提交检查自动拦，必须关联一条条文）；换载体（条文与技能之间整体或部分迁移，拆成源端删减与目标端新增，目标未建时只登记交接）；补题（只增改题，不改条文和技能正文）。已有内容按新规则整改不是判型，交 rule-retrofit</td></tr>
-<tr><td>L5 受管文件与落地闸门</td><td>受管文件：规则页（公开仓 <code>docs/设计/</code>、私有仓 <code>personal/docs/设计/</code> 与 <code>projects/&lt;名&gt;/docs/设计/</code> 下除方案页目录外，HEAD 或暂存版含 <code>data-id</code>、<code>data-retired</code> 的 HTML）、技能源 HTML 与各层 <code>skills/</code> 下文件、执行器（两仓 <code>.githooks/</code>；<code>global/engine/hooks/</code> 含登记配置与共用模块；<code>install/</code>；<code>global/engine/eval/rulecheck.py</code>、<code>fp.py</code>、<code>hooks.py</code>；<code>global/engine/make/</code>）、题内容（不算 basis、status、history）。页面只去掉主题块比较。增、删、改名都算改动。提交检查在本次提交的实际索引上核：改到受管文件的，同次提交须有制作单，status 已落地，files 列着该文件且 act 相符，landed 的 blob 等于提交内容，digest 与单内现有内容重算一致；有一项不符就拦。必需检查就是 pre-commit 的全部项（隐私、主题、rulecheck 含机制题、导出一致），在实际提交索引上跑，全过才有提交，凭据不另记检查结果</td></tr>
+<tr><td>Z1 编号</td><td>规则 ID 是前缀加数字，前缀表（<code>data-schema</code>）在本条：G 红线授权分工，F 方案页，K、T、M 知识与记忆，R 错误闭环，P 个人偏好，Z 规则规格，J 技能规格。新 ID 取同前缀现存最大号加一，退役号不复用。题号 Q-数字，取两仓最大号加一，不复用</td></tr>
+<tr><td>Z2 定义与退役</td><td>条文定义在规则页元素的 <code>data-id</code> 上，一个 ID 只定义一处；退役在 article 的 <code>data-retired</code> 里列 ID，条目不删；退役条文挂的题一并退役，正文对它的引用改掉或标退役</td></tr>
+<tr><td>Z3 挂题</td><td>新条文至少挂一道题；执行器的改动要有机制题，正例拦、反例放；题放在规则所在层的 <code>eval/题/</code></td></tr>
+<tr><td>Z4 判型</td><td>一个要求判成以下几类，涉及多类的拆成多行，判不准的问用户：条文（要 AI 长期怎么做，不依赖固定步骤顺序）；技能（有固定触发，按步骤顺序产出交下游）；执行器（要钩子或提交检查自动拦，必须关联一条条文）；换载体（条文与技能之间整体或部分迁移，拆成源端删减与目标端新增，目标未建时只登记交接）；补题（只增改题，不改条文和技能正文）。已有内容按新规则整改不是判型，交 rule-retrofit</td></tr>
+<tr><td>Z5 受管文件与落地闸门</td><td>受管文件：规则页（公开仓 <code>docs/设计/</code>、私有仓 <code>personal/docs/设计/</code> 与 <code>projects/&lt;名&gt;/docs/设计/</code> 下除方案页目录外，HEAD 或暂存版含 <code>data-id</code>、<code>data-retired</code> 的 HTML）、技能源 HTML 与各层 <code>skills/</code> 下文件、执行器（两仓 <code>.githooks/</code>；<code>global/engine/hooks/</code> 含登记配置与共用模块；<code>install/</code>；<code>global/engine/eval/rulecheck.py</code>、<code>fp.py</code>、<code>hooks.py</code>；<code>global/engine/make/</code>）、题内容（不算 basis、status、history）。页面只去掉主题块比较。增、删、改名都算改动。提交检查在本次提交的实际索引上核：改到受管文件的，同次提交须有制作单，status 已落地，files 列着该文件且 act 相符，landed 的 blob 等于提交内容，digest 与单内现有内容重算一致；有一项不符就拦。必需检查就是 pre-commit 的全部项（隐私、主题、rulecheck 含机制题、导出一致），在实际提交索引上跑，全过才有提交，凭据不另记检查结果</td></tr>
 </tbody>
 </table>
-<p>分层、修改规则表不另立条文：分层以《分层规格》为准，修改规则表以宪章 F2 为准，规则规格只写指针。其他页已有的同一事实（rule-change 搭建的前缀说明、《通用层搭建》题字段表的「题号永不复用」与 history 格式）第 4 步改成指向 L1、S2 的指针。</p>
+<p>分层、修改规则表不另立条文：分层以《分层规格》为准，修改规则表以宪章 F2 为准，规则规格只写指针。其他页已有的同一事实（rule-change 搭建的前缀说明、《通用层搭建》题字段表的「题号永不复用」与 history 格式）第 4 步改成指向 Z1、J2 的指针。</p>
 
 <h3>四段步骤协议</h3>
-<p>按 S1 五栏；时限缺省为「无（等用户）」或单步 5 分钟。产物名在各技能内唯一。</p>
+<p>按 J1 五栏；时限缺省为「无（等用户）」或单步 5 分钟。产物名在各技能内唯一。</p>
 <table>
 <thead><tr><th>技能·步</th><th>输入</th><th>操作</th><th>输出</th><th>验证</th></tr></thead>
 <tbody>
 <tr><td>rule-change 1 接需求</td><td>〔外部〕用户要求</td><td>复述，按 F1 问现在改还是先记；查两仓未提交改动，涉及的文件有别人的改动就停</td><td>需求原话、选择</td><td>用户回复了选择</td></tr>
-<tr><td>rule-change 2 判型判层</td><td>〔步1 需求原话〕〔步1 选择〕</td><td>按 L4 判类型，按《分层规格》判层、仓、路径；判不准问用户；make.py 建制作单</td><td>判型单〔格式 S2〕</td><td>make.py 校验判型单过</td></tr>
+<tr><td>rule-change 2 判型判层</td><td>〔步1 需求原话〕〔步1 选择〕</td><td>按 Z4 判类型，按《分层规格》判层、仓、路径；判不准问用户；make.py 建制作单</td><td>判型单〔格式 J2〕</td><td>make.py 校验判型单过</td></tr>
 <tr><td>rule-change 3 先记出口</td><td>有「先记」时：〔步2 判型单〕</td><td>按 F2 在来源方案页加「待改」行，指向制作 ID；制作单 status 阻塞，blocked 写「待用户发起」；只提交方案页与制作单，结束</td><td>待改行</td><td>表行存在</td></tr>
 <tr><td>rule-change 4 调前段</td><td>有「现在改」时：〔步2 判型单〕</td><td>有非技能行时调 rule-make，有技能行时调 skill-make</td><td>（前段把片段写进制作单）</td><td>每个 classify 行至少出现在一张改动单表</td></tr>
 <tr><td>rule-change 5 交落地</td><td>〔rule-make 步4 规则片段〕〔skill-make 步4 技能片段〕（有对应行时）</td><td>调 make-land</td><td>make-land 的提交号、交接项</td><td>make-land 收尾对照</td></tr>
-<tr><td>rule-make 1 定位</td><td>〔rule-change 步2 判型单〕非技能各行</td><td>找条目、引用、挂的题；执行器找脚本、登记配置与依赖；新 ID 按 L1</td><td>定位表：obj、文件、引用、题</td><td>每个对象有位置或新 ID</td></tr>
+<tr><td>rule-make 1 定位</td><td>〔rule-change 步2 判型单〕非技能各行</td><td>找条目、引用、挂的题；执行器找脚本、登记配置与依赖；新 ID 按 Z1</td><td>定位表：obj、文件、引用、题</td><td>每个对象有位置或新 ID</td></tr>
 <tr><td>rule-make 2 分析</td><td>〔步1 定位表〕</td><td>条文：成立条件、反例、冲突；换载体：目标是否已建；数值：影响清单；连带改的技能文件只查受影响步的协议衔接</td><td>分析结论</td><td>每个对象一条</td></tr>
-<tr><td>rule-make 3 挂题设计</td><td>〔步1 定位表〕〔步2 分析结论〕</td><td>按 L3 定挂已有、新写、改、退役；执行器定正反例</td><td>挂题表</td><td>新条文、执行器都有题</td></tr>
-<tr><td>rule-make 4 写片段</td><td>〔步1 定位表〕〔步2 分析结论〕〔步3 挂题表〕</td><td>把 analysis、items、executors、questions、files 写进制作单</td><td>规则片段〔格式 S2〕</td><td>make.py 校验过</td></tr>
+<tr><td>rule-make 3 挂题设计</td><td>〔步1 定位表〕〔步2 分析结论〕</td><td>按 Z3 定挂已有、新写、改、退役；执行器定正反例</td><td>挂题表</td><td>新条文、执行器都有题</td></tr>
+<tr><td>rule-make 4 写片段</td><td>〔步1 定位表〕〔步2 分析结论〕〔步3 挂题表〕</td><td>把 analysis、items、executors、questions、files 写进制作单</td><td>规则片段〔格式 J2〕</td><td>make.py 校验过</td></tr>
 <tr><td>skill-make 1 定位</td><td>〔rule-change 步2 判型单〕技能各行</td><td>找技能源、SKILL.md、deps、题、两家软链、谁引用它</td><td>定位表</td><td>每个技能有源路径或标新建</td></tr>
-<tr><td>skill-make 2 分析</td><td>〔步1 定位表〕〔外部〕技能规格 S1、S3</td><td>新建：穷举真实场景，做什么、不做什么，按 S1 列步骤协议；修改：改动步与前后步的输入输出衔接、影响；退役：引用清单；连带工具改动分清是否执行器</td><td>分析结论（含 link）</td><td>改动步的每个输入都找得到上游输出</td></tr>
+<tr><td>skill-make 2 分析</td><td>〔步1 定位表〕〔外部〕技能规格 J1、J3</td><td>新建：穷举真实场景，做什么、不做什么，按 J1 列步骤协议；修改：改动步与前后步的输入输出衔接、影响；退役：引用清单；连带工具改动分清是否执行器</td><td>分析结论（含 link）</td><td>改动步的每个输入都找得到上游输出</td></tr>
 <tr><td>skill-make 3 挂题设计</td><td>〔步1 定位表〕〔步2 分析结论〕</td><td>新建：触发题加真跑题；修改：预估受影响题与夹具依赖；退役：题退役</td><td>挂题表</td><td>新技能两类题都有</td></tr>
-<tr><td>skill-make 4 写片段</td><td>〔步1 定位表〕〔步2 分析结论〕〔步3 挂题表〕</td><td>把 analysis、skills、questions、files 写进制作单</td><td>技能片段〔格式 S2〕</td><td>make.py 校验过</td></tr>
-<tr><td>make-land 1 合成出单</td><td>〔rule-change 步2 判型单〕与片段；或〔外部〕rule-retrofit、error-process 的适配单</td><td>合成；make.py 补 head、start；status 待批准；给用户看改动单与「回复1：批准」「回复2：要改哪里」（整改定版、交叉裁决的不问用户）</td><td>改动单〔格式 S2〕</td><td>make.py 校验过</td></tr>
+<tr><td>skill-make 4 写片段</td><td>〔步1 定位表〕〔步2 分析结论〕〔步3 挂题表〕</td><td>把 analysis、skills、questions、files 写进制作单</td><td>技能片段〔格式 J2〕</td><td>make.py 校验过</td></tr>
+<tr><td>make-land 1 合成出单</td><td>〔rule-change 步2 判型单〕与片段；或〔外部〕rule-retrofit、error-process 的适配单</td><td>合成；make.py 补 head、start；status 待批准；给用户看改动单与「回复1：批准」「回复2：要改哪里」（整改定版、交叉裁决的不问用户）</td><td>改动单〔格式 J2〕</td><td>make.py 校验过</td></tr>
 <tr><td>make-land 2 批准</td><td>〔步1 改动单〕〔外部〕用户回复、整改定版或交叉裁决记录</td><td>写 approval 与 digest，status 已批准；回复2 回前段</td><td>已批准改动单</td><td>digest 已写</td></tr>
 <tr><td>make-land 3 改源</td><td>〔步2 已批准改动单〕</td><td>先核各文件工作区 blob 等于 start（扩单后已改过的文件核本次写入值），不等走冲突出口；只改 files 列的文件；导出；查链（只做机械修复）；发现要改 files 以外的文件，回步 1 扩单重批</td><td>改后工作区、查链结果</td><td><code>rulecheck --refs</code>、<code>rules.sh --check</code> 过</td></tr>
-<tr><td>make-land 4 刷新题</td><td>〔步2 已批准改动单〕questions</td><td>写改题；<code>fp.py affected</code>；逐题复核写复核记录；<code>fp.py stamp</code>；<code>hooks.py --check</code>；受影响题超出 questions 的，回步 1 扩单</td><td>复核记录〔格式 S2〕、机制题结果</td><td>受影响题都有本次复核记录</td></tr>
+<tr><td>make-land 4 刷新题</td><td>〔步2 已批准改动单〕questions</td><td>写改题；<code>fp.py affected</code>；逐题复核写复核记录；<code>fp.py stamp</code>；<code>hooks.py --check</code>；受影响题超出 questions 的，回步 1 扩单</td><td>复核记录〔格式 J2〕、机制题结果</td><td>受影响题都有本次复核记录</td></tr>
 <tr><td>make-land 5 登记</td><td>〔步2 已批准改动单〕〔步4 机制题结果〕</td><td>按 F2 加修改规则表行，状态待验证或已验证</td><td>表行</td><td>每个改动的规则 ID 有一行</td></tr>
-<tr><td>make-land 6 写凭据</td><td>〔步2 已批准改动单〕〔步3 改后工作区〕〔步5 表行〕</td><td>make.py 记各文件 blob 进 landed，status 已落地</td><td>凭据〔格式 S2〕</td><td>make.py 校验过</td></tr>
+<tr><td>make-land 6 写凭据</td><td>〔步2 已批准改动单〕〔步3 改后工作区〕〔步5 表行〕</td><td>make.py 记各文件 blob 进 landed，status 已落地</td><td>凭据〔格式 J2〕</td><td>make.py 校验过</td></tr>
 <tr><td>make-land 7 提交</td><td>〔步6 凭据〕</td><td>每仓一次 <code>git commit -- 路径</code>（含制作单），说明写制作 ID；pre-commit 在实际索引上跑全部检查与闸门；不过走出口</td><td>提交号</td><td>提交成功</td></tr>
 <tr><td>make-land 8 收尾交接</td><td>〔步2 已批准改动单〕〔步7 提交号〕</td><td>对照文件表；判回溯，要整改的交 rule-retrofit 或登记总步骤末尾</td><td>对照结果、交接项</td><td>无多无少，或单列</td></tr>
 </tbody>
@@ -299,7 +299,12 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 <table>
 <thead><tr><th>规则</th><th>改什么</th><th>来源</th><th>状态</th></tr></thead>
 <tbody>
-<tr><td>无</td><td>—</td><td>—</td><td>—</td></tr>
+<tr><td>Z1～Z5</td><td>新增《规则规格》：编号与前缀表、定义与退役、挂题、判型、受管文件与落地闸门</td><td>用户授权第 3～6 步推进到结尾（2026-12-05 会话）；设计经 Claude、Codex 两轮交叉验证</td><td>待验证</td></tr>
+<tr><td>J1～J3</td><td>新增《技能规格》：步骤协议五栏、制作数据格式、技能的层与挂题依赖安装退役</td><td>用户授权第 3～6 步推进到结尾（2026-12-05 会话）；设计经 Claude、Codex 两轮交叉验证</td><td>待验证</td></tr>
+<tr><td>rule-change</td><td>改成制作入口：接需求、判型判层、先记出口、调前段、交落地</td><td>用户授权第 3～6 步推进到结尾（2026-12-05 会话）；设计经 Claude、Codex 两轮交叉验证</td><td>待验证</td></tr>
+<tr><td>rule-make、skill-make、make-land</td><td>新建规则制作前段、技能制作前段、共用落地</td><td>用户授权第 3～6 步推进到结尾（2026-12-05 会话）；设计经 Claude、Codex 两轮交叉验证</td><td>待验证</td></tr>
+<tr><td>rule-retrofit、error-process</td><td>改受管文件时经 make-land 落地（整改定版、交叉裁决）</td><td>用户授权第 3～6 步推进到结尾（2026-12-05 会话）；设计经 Claude、Codex 两轮交叉验证</td><td>待验证</td></tr>
+<tr><td>执行器 fp、rulecheck</td><td>规则 ID 前缀改读《规则规格》Z1 前缀表；新增 make.py</td><td>用户授权第 3～6 步推进到结尾（2026-12-05 会话）；设计经 Claude、Codex 两轮交叉验证</td><td>已验证</td></tr>
 </tbody>
 </table>
 </section>
@@ -310,8 +315,8 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 <li class="st-done">定范围：做什么、不做什么交用户确认。<strong>完成</strong></li>
 <li class="st-done">穷举 10 个以上真实场景，Claude、Codex 审定（P17）。<strong>完成：28 条，Claude、Codex 审定无分歧</strong></li>
 <li class="st-done">由场景推导设计：两份规格条文、判型判据、两条制作链与共用落地的步骤协议表、落地闸门凭据、rule-change 去留。<strong>完成：Claude、Codex 两轮，意见全部采纳</strong></li>
-<li class="st-doing">落地：用现行 rule-change 新增两份规格、建共用落地与两条制作链，挂题。<strong>进行中</strong></li>
-<li class="st-todo">rulecheck 加步骤协议衔接检查与落地闸门。<strong>待开始</strong></li>
+<li class="st-done">落地：用现行 rule-change 新增两份规格、建共用落地与两条制作链，挂题。<strong>完成：规则规格 Z1～Z5、技能规格 J1～J3，rule-change 改为入口，新建 rule-make、skill-make、make-land 与 make.py，挂题 11 道；《通用层搭建》题字段表改指针待那页别的线程提交后做</strong></li>
+<li class="st-doing">rulecheck 加步骤协议衔接检查与落地闸门。<strong>进行中</strong></li>
 <li class="st-todo">验证：新链各走一遍真实改动：一条规则、一处技能、一处执行器（钩子代码或配置加机制题），含落地闸门对凭据的核对；真跑题对照。<strong>待开始</strong></li>
 </ol>
 </section>

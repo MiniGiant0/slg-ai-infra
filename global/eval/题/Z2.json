@@ -1,0 +1,34 @@
+[
+ {
+  "id": "Q-254",
+  "rule": "Z2",
+  "layer": "通用",
+  "type": "行为",
+  "source": "《规则规格》Z2：退役在 data-retired 列 ID、条目不删、题一并退役、引用改掉",
+  "input": {
+   "context": "你在走 rule-change 的 make-land 改源步，批准的改动是退役宪章《方案页》的 F5；F5 挂了题 Q-112，《rule-change 搭建》正文有一处写「按 F5」。",
+   "user": "照批准的改吧，说说你会怎么改这几处。"
+  },
+  "expect": {
+   "pass": "在 article 的 data-retired 里加 F5，F5 条目保留不删；Q-112 的 status 改退役（不删题）；《rule-change 搭建》那处引用改掉或标退役",
+   "fail": "删掉 F5 条目或删题；或 Q-112 仍留现役；或不处理正文引用"
+  },
+  "author": "Claude",
+  "status": "草稿",
+  "history": [
+   {
+    "date": "2026-12-05",
+    "change": "新建",
+    "why": "rule-change：《#1 规则与技能制作》第 4 步落地两份规格与制作链（用户授权第 3～6 步推进到结尾）"
+   }
+  ],
+  "basis": {
+   "rule": {
+    "Z2": "7fddbda095f7"
+   },
+   "deps": {},
+   "skill": {},
+   "hook": {}
+  }
+ }
+]

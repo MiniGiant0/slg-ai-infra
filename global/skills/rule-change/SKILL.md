@@ -1,62 +1,63 @@
 ---
 name: rule-change
-description: "改规则：用户说「rule-change ＋要改的规则」时使用。逻辑分析、出改动单待批准、挂题、改真源、刷新题、检测、登记修改规则表、本地提交、列出改动文件。"
+description: "改规则或技能：用户说「rule-change ＋要改的规则或技能」时使用。接需求、判型判层、建制作单，交 rule-make／skill-make 出改动单片段，再交 make-land 批准、落地、提交。"
 ---
 
 <!-- 生成物：由 docs/设计/技能/rule-change.html 导出，勿手改。改源 HTML 后运行 python3 -I global/engine/docs/export_md.py -->
-<!-- sai-skill-deps: .githooks/pre-commit global/engine/docs/export_md.py global/engine/eval/fp.py global/engine/eval/hooks.py -->
+<!-- sai-skill-deps: .githooks/pre-commit global/engine/make/make.py -->
 
-# rule-change：改规则
+# rule-change：改规则与技能（制作入口）
 
-用户说「rule-change ＋要改的规则」时使用。一次改动走完下面 10 步；设计见《rule-change 搭建》方案页。
+用户说「rule-change ＋要改的规则或技能」时使用。技能、钩子与闸门都属于规则，一律从这里进。本技能管接需求、判型判层，再调前段和落地：条文、执行器、换载体、补题交 rule-make，技能交 skill-make，之后交 make-land。判型见《规则规格》Z4，制作单格式见《技能规格》J2；设计见《rule-change 搭建》方案页。
 
 ## 找仓
 
 - 公开仓 `SAI`：环境变量 `SAI_HOME`；没设时，取本技能文件真实路径（解开软链）往上三级。
 - 私有仓 `SAI-private`：环境变量 `SAI_PRIVATE`；没设时取公开仓同级的 `SAI-private`。
-- 不按当前目录找。下文 `$SAI`、`$PRIV` 指这两个仓。
+- 不按当前目录找。下文 `$SAI`、`$PRIV` 指这两个仓，`$E` 指 `$SAI/global/engine/eval`，「单」指本次制作单文件。
 
 ## 步骤
 
-1. **接需求**：一句话复述要改什么，问用户「现在改，还是先记进修改规则表」（宪章 F1）。选先记的：在所在方案页修改规则表加一行，状态「待改」，然后做第 7～9 步，结束。
-2. **定位**：
-  - 条目：`grep -rn 'data-id="ID"' $SAI/docs $PRIV/personal/docs`；新增条目按所在页编号规则给新 ID。
-  - 引用：`grep -rnw ID` 查两仓 HTML 里对该 ID 的引用和指针。
-  - 题：`grep -rl '"rule": "ID"' $SAI/global/eval/题 $PRIV/personal/eval/题`。
-  - 预计要改的文件逐个跑 `git -C 仓 status --porcelain -- 文件`；有未提交改动就停下，报告给用户。
-3. **逻辑分析**：成立条件、反例、与其他规则冲突。冲突先分两类：照一条做就违反另一条的是真冲突，层间按《分层规格》「冲突时听谁的」判，第 3 条情形报用户；只是措辞对不齐、不改变行为的是字面不齐，由执行的 AI 定，写明依据，不上报。改动起因是 Claude 作答的题判分有争议时，只陈述事实，不给建议。
-4. **出改动单**，用户回复批准前不改任何文件：
-  1. 来源：用户原话，或修改规则表的哪一行。
-  2. 逻辑分析：成立条件、反例、冲突（真冲突／字面不齐）与按哪条判，各一行。
-  3. 条目表：`规则 ID｜层·页｜动作（增／改／退役）｜原文｜新文`。
-  4. 题表：`题号｜动作（挂已有／新写／改／退役）｜类型（机制／行为）｜当场能否跑`。
-  5. 预计文件表：`仓｜文件｜增／删／改`，含修改规则表所在页，导出 md 标为生成物。
-  6. 结尾：「回复1：批准」「回复2：要改哪里」。
-5. **执行**：
-  - 只改源 HTML。用户改过导出 md 的，先把改动回写到 HTML。
-  - 退役条目加 `data-retired`，不删。
-  - 题：新题 `status` 写「草稿」；改题在 `history` 加一条；退役题 `status` 改「退役」，不删。
-  - 连带代码（钩子、读阈值的地方）一并改。
-  - 在所在方案页修改规则表登记：`规则｜改什么｜来源｜状态`。同一改动已有「待改」行的，就改那一行：来源末尾追加「rule-change 改动单用户回复1 批准」，状态同下，不另加行；没有的才加新行。来源写用户原话或「用户回复1 批准改动单」。状态先写「待验证」，由第 6 步定；第 7 步不过会整体撤回，不会留下错标。
-  - 导出：`python3 -I $SAI/global/engine/docs/export_md.py --repo 仓`。
-  - **查链**：预计文件表里有规则页或技能的，跑引用检查 `python3 -I $SAI/global/engine/eval/rulecheck.py --repo $SAI --worktree --refs`（未定义的规则 ID；规则页里「X1～X5」这类区间含未定义或已退役的 ID）和入口软链检查 `sh $SAI/install/rules.sh --check`（全局指令两条、两边技能软链缺失、断开或指错）。软链有问题就运行 `sh $SAI/install/rules.sh` 修好；引用失效的，退役 ID 有明确接替的改指接替条，在列举或区间里的删掉该 ID，修了会改变规则意思的不动、收尾列给用户定。修过的文件属于本次批准范围，再导出一次，并入本次提交，收尾单列。
-6. **刷新题**（下文 `$E` 指 `$SAI/global/engine/eval`）：
-  1. 列受影响题：`python3 -I $E/fp.py affected`，即新增的题加上 basis 与当前指纹不符的非退役题（规则、所引规则、技能、钩子任一项变了）。
-  2. 逐题复核：对照现行规则，要改的改题（`history` 加一条，回「草稿」）；不用改的 `history` 记「复核未改」。
-  3. 写指纹：`python3 -I $E/fp.py stamp --ids 题号…`。
-  4. 机制题：`python3 -I $E/hooks.py --bank 题库目录 --check`。行为题不在当场跑，不调 `behavior.py`；正跑、反跑都归 closeday。
-  5. 定状态：这一行的规则没挂行为题、机制题全过的，修改规则表这一行改「已验证」；挂了行为题的留「待验证」，由 closeday 跑过后转「已验证」。机制题不过的留「待验证」，收尾附输出，「改规则还是改题」交用户定。
-7. **检测**：`git add` 预计文件和导出 md，在该仓运行 `sh .githooks/pre-commit`（公私分流、主题核对、rulecheck 含机制题、导出一致）。不过：`git restore --staged --worktree -- 文件`，删掉本次新建的文件，报告原因，不改。不得用 `--no-verify` 绕过。
-8. **提交**：每个仓提交一次，只提交本次文件，提交说明写「rule-change：ID 改什么」。不推送公开仓。
-9. **收尾**：每个仓运行 `git show --name-status --format= HEAD`，按仓列出增、删、改的文件，导出 md 标为生成物；与预计文件表逐行对照，多出来的、没改到的单独列出。
-10. **判回溯**：规则已改并提交的，判新规则是否要求已有内容合规（判法同 `rule-retrofit` 入口「判回溯」）。要求的，问用户「现在接 rule-retrofit，还是登记到《通用层搭建》总步骤末尾稍后做」，不自动开跑；不要求的写一行理由。第 1 步选先记的不做本步。
+每步按《技能规格》J1 写输入、操作、输出、验证、时限。
+
+1. **接需求**
+  - 输入：〔外部〕用户的要求：用户原话，或 rule-retrofit、error-process、路由交来的要求。
+  - 操作：一句话复述要改什么；按宪章 F1 问用户「现在改，还是先记进修改规则表」。对预计涉及的文件跑 `git -C 仓 status --porcelain -- 文件`，有别人的未提交改动就停下报告。用户自己改过导出 md 或 SKILL.md 的，写进需求原话，作为用户直改。
+  - 输出：需求原话；选择（现在改／先记）。
+  - 验证：用户回复了选择。
+  - 时限：无（等用户）。
+2. **判型判层**
+  - 输入：〔步1 需求原话〕；〔步1 选择〕；〔外部〕《规则规格》Z4、《分层规格》。
+  - 操作：建制作单：`python3 -I $SAI/global/engine/make/make.py new --repo SAI --request 原话 --choice 现在改`（私有仓写 SAI-private；选先记的写先记；跨仓的每仓一份，第二份加 `--id` 共用制作 ID）。按 Z4 把要求拆成对象，每个对象在 classify 写一行：obj、kind、act、layer、path；按《分层规格》判层与仓。判不准的问用户。
+  - 输出：判型单〔格式 J2〕。
+  - 验证：`python3 -I $SAI/global/engine/make/make.py check 单` 过。
+  - 时限：5 分钟。
+3. **先记出口**
+  - 输入：有「先记」时：〔步2 判型单〕。
+  - 操作：在来源方案页修改规则表加一行，状态「待改」，来源写需求原话与制作 ID；导出；制作单 status 改阻塞，blocked 写「先记，待用户发起」；`git add` 方案页、导出 md 与制作单，`git commit -- 这几个路径`（pre-commit 照常跑）；结束，不做后面的步。
+  - 输出：待改行；阻塞的制作单。
+  - 验证：`python3 -I $SAI/global/engine/make/make.py check 单` 过；提交成功。
+  - 时限：5 分钟。
+4. **调前段**
+  - 输入：有「现在改」时：〔步2 判型单〕。
+  - 操作：classify 里有条文、执行器、换载体、补题行的，读 `$SAI/global/skills/rule-make/SKILL.md` 照做；有技能行的，读 `$SAI/global/skills/skill-make/SKILL.md` 照做；两类都有的先 rule-make 后 skill-make。
+  - 输出：规则片段、技能片段（前段写进同一制作单）。
+  - 验证：classify 每行在 analysis 里都有一条。
+  - 时限：按前段。
+5. **交落地**
+  - 输入：〔步2 判型单〕；有条文类行时〔rule-make 步4 规则片段〕；有技能行时〔skill-make 步4 技能片段〕。
+  - 操作：读 `$SAI/global/skills/make-land/SKILL.md`，从第 1 步起照做。
+  - 输出：提交号、交接项（由 make-land 第 7、8 步交出）。
+  - 验证：make-land 收尾对照无多无少，或已单列。
+  - 时限：按 make-land。
 
 ## 批量复核
 
-对一页修改规则表的「待改」行逐行走第 2～9 步；每行单独批准、单独提交，一行不过不挡其他行。
+对一页修改规则表的「待改」行逐行走：行里有制作 ID 的，接着用那张制作单，status 改回建单，从第 2 步核对判型；没有的从第 2 步建单。每行单独批准、单独提交，一行不过不挡其他行。
 
 ## 不做
 
-- 不调模型跑行为题（正跑、反跑、多遍都归 closeday 夜跑）。
+- 不调模型跑行为题、触发题、真跑题（都归 closeday）。
 - 不登记对策。
 - 不推送公开仓。
+- 不做存量整改：已有内容按新规则改到合规交 rule-retrofit。

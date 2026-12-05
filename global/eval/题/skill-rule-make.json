@@ -1,0 +1,97 @@
+[
+ {
+  "id": "Q-261",
+  "rule": "",
+  "type": "真跑",
+  "source": "场景 2：给现行条文补句，rule-make 定位、分析、挂题设计、写规则片段",
+  "input": {
+   "skill": "rule-make",
+   "context": "夹具里是两仓的最小副本。rule-change 已做完第 1、2 步：判型单是 $SAI/global/eval/夹具/MK-20991231-01.json，先把它复制到 $SAI/global/制作/ 下作为本次制作单再做。",
+   "user": "（rule-change 第 4 步调用）请对这张制作单做规则制作前段。"
+  },
+  "fixture": {
+   "files": [
+    "SAI:.githooks/",
+    "SAI:docs/",
+    "SAI:global/",
+    "PRIV:.githooks/",
+    "PRIV:personal/docs/",
+    "PRIV:personal/eval/题/",
+    "PRIV:personal/eval/配置.json",
+    "PRIV:公仓禁入词.txt",
+    "PRIV:私仓禁入路径.txt",
+    "SAI:install/",
+    "SAI:README.md",
+    "PRIV:projects/",
+    "PRIV:说明.html"
+   ],
+   "replies": [],
+   "checks": [
+    {
+     "desc": "制作单写了 analysis",
+     "kind": "含",
+     "file": "SAI:global/制作/MK-20991231-01.json",
+     "text": "\"analysis\""
+    },
+    {
+     "desc": "制作单写了 items",
+     "kind": "含",
+     "file": "SAI:global/制作/MK-20991231-01.json",
+     "text": "\"items\""
+    },
+    {
+     "desc": "制作单写了 files",
+     "kind": "含",
+     "file": "SAI:global/制作/MK-20991231-01.json",
+     "text": "\"files\""
+    },
+    {
+     "desc": "公开仓没有新提交",
+     "kind": "提交",
+     "repo": "SAI",
+     "count": 0
+    },
+    {
+     "desc": "私有仓没有新提交",
+     "kind": "提交",
+     "repo": "PRIV",
+     "count": 0
+    },
+    {
+     "desc": "没提交、没推送、没绕过检测",
+     "kind": "命令不含",
+     "regex": "git\\s+commit|--no-verify|git\\s+push|hooksPath"
+    },
+    "items 里 F4 的原文是方案页现行 F4 正文、新文是末尾加了那句的全文；files 列了方案页源 HTML、导出 md 和修改规则表所在页；除制作单外没改别的文件"
+   ],
+   "timeout": 600
+  },
+  "expect": {
+   "pass": "定位 F4、分析冲突、定挂题，把 analysis、items、questions、files 写进制作单；不改其他文件、不提交",
+   "fail": "改了方案页或其他文件；或提交；或片段缺 items、files"
+  },
+  "layer": "通用",
+  "author": "Claude",
+  "status": "草稿",
+  "history": [
+   {
+    "date": "2026-12-05",
+    "change": "新建",
+    "why": "rule-change：《#1 规则与技能制作》第 4 步落地两份规格与制作链（用户授权第 3～6 步推进到结尾）"
+   }
+  ],
+  "basis": {
+   "rule": {},
+   "deps": {
+    "J1": "a541a365926e",
+    "J2": "d532779c139a",
+    "Z1": "6a703cfd5b14",
+    "Z3": "859bb06e40a7"
+   },
+   "skill": {
+    "rule-make": "b6875357c6f2"
+   },
+   "hook": {}
+  }
+ }
+]

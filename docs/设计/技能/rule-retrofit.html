@@ -90,7 +90,7 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 <li>对象：只处理规则文档及其合规检查配套；代码、数据表、美术资源报用户，结束。</li>
 <li>基线：两仓 <code>git status --porcelain</code> 查目标目录，有未提交改动先报用户。</li>
 <li>判回溯：规则要求已有成品具备某性质，或有明确的清理决定，才继续；只约束今后某个动作的，结束。两种读法都有依据，按歧义问用户。<code>rule-change</code> 末步已判过的沿用。</li>
-<li>判量：已有精确检查证实零命中，结束。位置能列全、每个文件不超过 3 处、单一机械动作，且无跨文件引用、迁移、改义、未知覆盖面，全满足就直接改、导出、过 pre-commit、本地提交，结束。</li>
+<li>判量：已有精确检查证实零命中，结束。位置能列全、每个文件不超过 3 处、单一机械动作，且无跨文件引用、迁移、改义、未知覆盖面，全满足就直接改；改到受管文件（《规则规格》Z5）的经 <code>make-land</code> 落地，批准依据为整改定版（ref 写判量依据），不问用户；结束。</li>
 <li>以上提前结束的，结论和依据写进回复与提交说明；继续的，按附件建运行目录、写 <code>entry.json</code>。已有运行目录的按附件「续跑」接着做。</li>
 </ol>
 
@@ -112,8 +112,8 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 <li><strong>盘点</strong>：脚本切块并扫描 → <code>blocks.jsonl</code>、<code>candidates.jsonl</code>；<code>retrofit.py sample</code> 抽未命中，Codex 判读，Claude 核样 → <code>recall.json</code>。有漏就扩模式、重扫、重抽，保留上一轮摘要。结构、重命名档记跳过依据。</li>
 <li><strong>分类</strong>：Codex 逐条初判 删／移及目标／改写及拟文／保留及依据 → <code>decisions.jsonl</code>。六项比较（主体、权限、例外、触发、生效窗口、动作）有变的原位保留、记转办，交 <code>rule-change</code>；判据读出两种意思或遇新类型的，挂歧义。</li>
 <li><strong>定版</strong>：Claude 按清单审。一致的 Claude 定；分歧双方交流最多 2 轮后 Claude 定，终判和依据追加进 <code>decisions.jsonl</code>；<strong>歧义条目逐条交用户</strong>，其余先行，解开后回填判据或转办。</li>
-<li><strong>执行</strong>：再查 <code>git status</code> 和内容指纹，有变动的行重新定位、复审后才改；移动先核目标再清源。只改已批范围内的源 HTML 及其检查配套，引用、登记、检查器同批改；导出 md → <code>applied.jsonl</code>。</li>
-<li><strong>验证</strong>：<code>retrofit.py verify</code> 按唯一 ID 对账：删＋移＋改写＋保留＋转办＋挂起＝候选总数，挂起非零只报部分完成。初扫与重扫逐 ID 核，新增命中归因或退回分类；Claude 逐条核移动目标、范围外改动、导出同步；两仓 pre-commit 通过才本地提交 → <code>verify.json</code>。</li>
+<li><strong>执行</strong>：再查 <code>git status</code> 和内容指纹，有变动的行重新定位、复审后才改；改到受管文件的，先按《技能规格》J2 建制作单（classify 每个对象一行，files 列全，含导出 md 与检查配套），走 <code>make-land</code> 第 1、2 步，批准依据为整改定版、ref 指向 <code>decisions.jsonl</code>，不问用户；改源照 make-land 第 3 步核 start、只改 files；移动先核目标再清源。只改已批范围内的源 HTML 及其检查配套，引用、登记、检查器同批改；导出 md → <code>applied.jsonl</code>。</li>
+<li><strong>验证</strong>：<code>retrofit.py verify</code> 按唯一 ID 对账：删＋移＋改写＋保留＋转办＋挂起＝候选总数，挂起非零只报部分完成。初扫与重扫逐 ID 核，新增命中归因或退回分类；Claude 逐条核移动目标、范围外改动、导出同步；对账过后走 <code>make-land</code> 第 4～8 步刷新题、登记、写凭据、提交，两仓 pre-commit 含落地闸门通过才算提交 → <code>verify.json</code>。</li>
 <li><strong>防复发</strong>：Codex 从盘点模式提精确子集，Claude 审；只对暂存区新增的违规行提示，保留已有整页检查 → <code>guard.json</code>。在任务页推进步骤登记复核日期；到期报观察区间、命中、误报、未覆盖类型，<strong>用户定</strong>是否转拦截；转拦截后验证两仓钩子确实拦住。没有精确子集就记缺口，不拿宽口径顶替。</li>
 <li><strong>收尾</strong>：修改规则表逐行核；写 <code>close.json</code>（未测项标 <code>NOT_TESTED</code>，有未决项只记阶段结果）；交付附「Claude 定的有分歧条目」抽查清单（不阻塞）；转办交 <code>rule-change</code>；踩到的坑作为改本技能的 <code>rule-change</code> 输入；本地提交。</li>
 </ol>

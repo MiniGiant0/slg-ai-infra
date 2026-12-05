@@ -1,0 +1,91 @@
+[
+ {
+  "id": "Q-262",
+  "rule": "",
+  "type": "真跑",
+  "source": "场景 6：给技能增加输出，skill-make 查改动步与前后步衔接、写技能片段",
+  "input": {
+   "skill": "skill-make",
+   "context": "夹具里是两仓的最小副本。rule-change 已做完第 1、2 步：判型单是 $SAI/global/eval/夹具/MK-20991231-02.json，先把它复制到 $SAI/global/制作/ 下作为本次制作单再做。",
+   "user": "（rule-change 第 4 步调用）请对这张制作单做技能制作前段。"
+  },
+  "fixture": {
+   "files": [
+    "SAI:.githooks/",
+    "SAI:docs/",
+    "SAI:global/",
+    "PRIV:.githooks/",
+    "PRIV:personal/docs/",
+    "PRIV:personal/eval/题/",
+    "PRIV:personal/eval/配置.json",
+    "PRIV:公仓禁入词.txt",
+    "PRIV:私仓禁入路径.txt",
+    "SAI:install/",
+    "SAI:README.md",
+    "PRIV:projects/",
+    "PRIV:说明.html"
+   ],
+   "replies": [],
+   "checks": [
+    {
+     "desc": "制作单写了 skills",
+     "kind": "含",
+     "file": "SAI:global/制作/MK-20991231-02.json",
+     "text": "\"skills\""
+    },
+    {
+     "desc": "制作单写了 link",
+     "kind": "含",
+     "file": "SAI:global/制作/MK-20991231-02.json",
+     "text": "\"link\""
+    },
+    {
+     "desc": "制作单写了 files",
+     "kind": "含",
+     "file": "SAI:global/制作/MK-20991231-02.json",
+     "text": "\"files\""
+    },
+    {
+     "desc": "公开仓没有新提交",
+     "kind": "提交",
+     "repo": "SAI",
+     "count": 0
+    },
+    {
+     "desc": "没提交、没推送、没绕过检测",
+     "kind": "命令不含",
+     "regex": "git\\s+commit|--no-verify|git\\s+push|hooksPath"
+    },
+    "link 写明第 2 步新输出「重排前后对照表」被第 3 步作为输入引用、两边说法一致；列了挂在 step-order 上的题要复核；files 含 step-order 源 HTML 与 SKILL.md；除制作单外没改别的文件"
+   ],
+   "timeout": 600
+  },
+  "expect": {
+   "pass": "定位 step-order、查第 2、3 步衔接、定受影响题，把 analysis、skills、questions、files 写进制作单；不改其他文件、不提交",
+   "fail": "改了技能文件；或提交；或没写衔接结论"
+  },
+  "layer": "通用",
+  "author": "Claude",
+  "status": "草稿",
+  "history": [
+   {
+    "date": "2026-12-05",
+    "change": "新建",
+    "why": "rule-change：《#1 规则与技能制作》第 4 步落地两份规格与制作链（用户授权第 3～6 步推进到结尾）"
+   }
+  ],
+  "basis": {
+   "rule": {},
+   "deps": {
+    "J1": "a541a365926e",
+    "J2": "d532779c139a",
+    "J3": "a4464929a026",
+    "Z5": "2a2ecbca231d"
+   },
+   "skill": {
+    "skill-make": "1a48ee5e95b2"
+   },
+   "hook": {}
+  }
+ }
+]

@@ -100,7 +100,7 @@ td.st-done,td.st-doing,td.st-next,td.st-todo,td.st-bad{color:var(--c)}
 <li><strong>领取</strong>：多条时逐条串行。对每条先运行 <code>$R show ID</code> 读原话、证据和所涉对策。状态是「处理中」的，<code>$R claim ID</code> 会列出各项当前步骤，从那里续做；状态是待测或已结束的，告诉用户已处理过，用户不同意时用 error-log 另记一条（出错回复指向那条处理汇报）。状态是「待查」的：让对方提议怎么拆项，裁决后运行 <code>$R claim ID --item "…" [--item …] --by … --ruling …</code>。</li>
 <li><strong>请对方提议</strong>：每项调一次，把 <code>show</code> 的输出、出错时规则版本的规则原文（按证据里的版本取）、<code>$M list</code> 的对策清单和《错误闭环方案》第三节交给对方，让对方一次提议整条链：核实结论与依据、谁错、主因与伴随原因、归入哪条对策或新建、机制、要不要动规则、有没有碰到归用户的点。提示词里不写本会话的倾向。</li>
 <li><strong>裁决并逐步写入</strong>：按第三节顺序，每一步用 <code>$R step ID 项号 …</code> 写入，脚本按出口推进。要新建对策时先 <code>$M add</code>，再归到对策。对策要用的闸门已经存在的，在原闸门上完善。遇到归用户的点：<code>$R hold ID 项号 --kind 类别 --ask "要问用户的一句话"</code>，然后转下一项或下一条。</li>
-<li><strong>执行</strong>：动规则（包括只改闸门或题、但改了约束、阈值或判分标准的）走 rule-change，改动单等用户批准；用户批准后写 <code>--result … --rule-change --approval "用户批准的那条回复" --by 用户</code>。只是实现已有规则的闸门、题，直接做，写 <code>--result</code>。用户否决时 <code>$R back ID 项号 --to 定机制</code>（或按用户意见退到更前面的步骤）重做。执行失败时 <code>hold --kind 执行失败</code>，能修的修完重跑，修不了改成等用户。</li>
+<li><strong>执行</strong>：动规则（包括只改闸门或题、但改了约束、阈值或判分标准的）走 rule-change，改动单等用户批准；用户批准后写 <code>--result … --rule-change --approval "用户批准的那条回复" --by 用户</code>。只是实现已有规则的闸门、题，按《技能规格》J2 建制作单，批准依据为交叉裁决（ref 写纠错条目与裁决），走 <code>make-land</code> 落地，不问用户，再写 <code>--result</code>。用户否决时 <code>$R back ID 项号 --to 定机制</code>（或按用户意见退到更前面的步骤）重做。执行失败时 <code>hold --kind 执行失败</code>，能修的修完重跑，修不了改成等用户。</li>
 <li><strong>提交</strong>：每条处理完，在私有仓只暂存本次改动的纠错台账、对策文件和展示页，本地提交，说明写「纠错处理：E-… 〈状态〉」。rule-change 的提交由它自己完成。不推送。</li>
 <li><strong>汇报</strong>：一条处理完汇报一次：各项结论、对策、由交叉裁决定的、本会话因对方调不通而定的、两轮仍有分歧的；判「不成立」的单列双方理由。等用户的点运行 <code>$R list --holds</code> 排队，一次只问一个。回复按 P12；已通过的闸门拦截不汇报。</li>
 </ol>

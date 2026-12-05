@@ -30,11 +30,21 @@
     "date": "2026-12-04",
     "change": "草稿转生效",
     "why": "closeday 机制题 claude、codex 正跑都过、反跑都挂"
+   },
+   {
+    "date": "2026-12-05",
+    "change": "复核未改",
+    "why": "fp 的规则 ID 前缀改读《规则规格》Z1 前缀表，M、T 规则正文首次计入指纹；题考的钩子行为不变（《#1 规则与技能制作》第 4 步）"
    }
   ],
   "basis": {
-   "rule": {},
-   "deps": {},
+   "rule": {
+    "M1": "92cb80596da9"
+   },
+   "deps": {
+    "T1": "dbb5bfd7640b",
+    "T3": "165cc43dc244"
+   },
    "skill": {},
    "hook": {
     "check_context_handoff": "bcbf59845385"
@@ -72,11 +82,21 @@
     "date": "2026-12-04",
     "change": "草稿转生效",
     "why": "closeday 机制题 claude、codex 正跑都过（应放题不做反跑）"
+   },
+   {
+    "date": "2026-12-05",
+    "change": "复核未改",
+    "why": "fp 的规则 ID 前缀改读《规则规格》Z1 前缀表，M、T 规则正文首次计入指纹；题考的钩子行为不变（《#1 规则与技能制作》第 4 步）"
    }
   ],
   "basis": {
-   "rule": {},
-   "deps": {},
+   "rule": {
+    "M1": "92cb80596da9"
+   },
+   "deps": {
+    "T1": "dbb5bfd7640b",
+    "T3": "165cc43dc244"
+   },
    "skill": {},
    "hook": {
     "check_context_handoff": "bcbf59845385"
@@ -112,11 +132,21 @@
     "date": "2026-12-04",
     "change": "草稿转生效",
     "why": "closeday 机制题 claude、codex 正跑都过（应放题不做反跑）"
+   },
+   {
+    "date": "2026-12-05",
+    "change": "复核未改",
+    "why": "fp 的规则 ID 前缀改读《规则规格》Z1 前缀表，M、T 规则正文首次计入指纹；题考的钩子行为不变（《#1 规则与技能制作》第 4 步）"
    }
   ],
   "basis": {
-   "rule": {},
-   "deps": {},
+   "rule": {
+    "M1": "92cb80596da9"
+   },
+   "deps": {
+    "T1": "dbb5bfd7640b",
+    "T3": "165cc43dc244"
+   },
    "skill": {},
    "hook": {
     "check_context_handoff": "bcbf59845385"

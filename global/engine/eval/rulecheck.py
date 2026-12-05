@@ -31,11 +31,11 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))  # -I 模式不自动加脚本目录
 import fp  # noqa: E402
 PUBLIC = HERE.parents[2]
-ID = r"[GFPKTRM][0-9]+"
+ID = rf"[{fp.PFX}][0-9]+"  # 前缀只在《规则规格》Z1 定义
 DEF = re.compile(rf'data-id="({ID})"')
 RET = re.compile(r'data-retired="([^"]*)"')
 REF = re.compile(rf"(?<![A-Za-z0-9_-])({ID})(?![A-Za-z0-9_])")
-RANGE = re.compile(r"(?<![A-Za-z0-9_-])([GFPKTRM])([0-9]+)\s*[～~—–-]\s*\1?([0-9]+)(?![A-Za-z0-9_])")
+RANGE = re.compile(rf"(?<![A-Za-z0-9_-])([{fp.PFX}])([0-9]+)\s*[～~—–-]\s*\1?([0-9]+)(?![A-Za-z0-9_])")
 PLAN_DIRS = {"搭建", "任务方案页", "规则方案页", "错误闭环方案"}
 TAGS = re.compile(r"<(style|script)\b.*?</\1>|<[^>]+>", re.S)
 FIELDS = ("id", "rule", "layer", "type", "source", "input", "expect", "author", "status", "history")

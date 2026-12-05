@@ -1,0 +1,16 @@
+{
+ "id": "MK-20991231-02",
+ "repo": "SAI",
+ "request": "step-order 第 2 步的输出加一项「重排前后对照表」，交给第 3 步核对。来源方案页：docs/设计/搭建/通用层搭建.html",
+ "choice": "现在改",
+ "status": "建单",
+ "classify": [
+  {
+   "obj": "step-order",
+   "kind": "技能",
+   "act": "改",
+   "layer": "通用",
+   "path": "docs/设计/技能/step-order.html"
+  }
+ ]
+}
