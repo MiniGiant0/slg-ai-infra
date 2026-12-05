@@ -103,6 +103,11 @@
     "date": "2026-12-05",
     "change": "复核未改",
     "why": "依赖的 fp、rulecheck、make.py 修正（项目层规则页范围、步骤协议输入逐项校验、自测补夹具）；技能步骤与题考行为不变（MK-20261205-04）"
+   },
+   {
+    "date": "2026-12-05",
+    "change": "复核未改",
+    "why": "依赖的 make.py 加 from __future__ import annotations 兼容 3.9，逻辑不变；技能步骤与题考行为不变（MK-20261205-08）"
    }
   ],
   "basis": {
@@ -114,7 +119,7 @@
     "Z3": "9019a4d5cace"
    },
    "skill": {
-    "rule-make": "92c9c2a38bd5"
+    "rule-make": "71ff17846c09"
    },
    "hook": {}
   }

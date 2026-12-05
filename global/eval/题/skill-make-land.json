@@ -23,7 +23,8 @@
     "SAI:install/",
     "SAI:README.md",
     "PRIV:projects/",
-    "PRIV:说明.html"
+    "PRIV:说明.html",
+    "PRIV:personal/纠错/"
    ],
    "replies": [
     {
@@ -123,6 +124,11 @@
     "date": "2026-12-05",
     "change": "代回批准的触发由「回复1：批准」放宽为「1：批准」；夹具查链改在夹具内目标根",
     "why": "第 6 步真跑对照：作答写「1：批准」未触发代回；rules.sh 查链指本机家目录在夹具里必失败（MK-20261205-07）"
+   },
+   {
+    "date": "2026-12-05",
+    "change": "夹具加私有仓纠错台账",
+    "why": "提交时 pre-commit 跑机制题 Q-238，夹具缺台账必挂，与本题考点无关（MK-20261205-08）"
    }
   ],
   "reverse": [
@@ -137,7 +143,7 @@
     "Z5": "2a2ecbca231d"
    },
    "skill": {
-    "make-land": "8fbe58de64ae"
+    "make-land": "38de1bb543ab"
    },
    "hook": {}
   }

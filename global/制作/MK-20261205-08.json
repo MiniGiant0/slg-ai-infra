@@ -1,0 +1,179 @@
+{
+ "id": "MK-20261205-08",
+ "repo": "SAI",
+ "request": "rule-change 第 6 步真跑重跑暴露两处：①make.py 用 str | None 运行时注解，系统 python3（3.9）下 rulecheck 导入即报错，夹具与未配 Homebrew PATH 的环境 pre-commit 全挂；②Q-226、Q-263 夹具不带私有仓纠错台账，提交时机制题 Q-238（要台账里真有 E-20261204-01）必挂。来源方案页：docs/设计/任务方案页/2026-12-05/01-规则与技能制作.html（第 6 步真跑对照）。",
+ "choice": "现在改",
+ "status": "已落地",
+ "classify": [
+  {
+   "obj": "make.py",
+   "kind": "执行器",
+   "act": "改",
+   "layer": "通用",
+   "path": "global/engine/make/make.py"
+  },
+  {
+   "obj": "Q-226",
+   "kind": "补题",
+   "act": "改",
+   "layer": "通用",
+   "path": "global/eval/题/skill-rule-change.json"
+  },
+  {
+   "obj": "Q-263",
+   "kind": "补题",
+   "act": "改",
+   "layer": "通用",
+   "path": "global/eval/题/skill-make-land.json"
+  }
+ ],
+ "analysis": [
+  {
+   "obj": "make.py",
+   "text": "定位：global/engine/make/make.py，rulecheck 第 17、19 项导入它，pre-commit 用 PATH 上的 python3 跑。分析：函数签名里的 str | None 在 3.10 以下定义时就求值报 TypeError；macOS 自带 /usr/bin/python3 是 3.9，登录 shell 的 path_helper 把它排在 Homebrew 前，夹具里第一次提交直接崩。加 from __future__ import annotations 让注解不求值，不改逻辑；验收：用 /usr/bin/python3 跑 rulecheck 与 make.py selftest 都通过。"
+  },
+  {
+   "obj": "Q-226",
+   "text": "夹具 files 加 PRIV:personal/纠错/：提交时 pre-commit 跑全部生效机制题，Q-238 要台账里有真实编号才放行，夹具缺台账则必挂，与本题考点无关。判据不变。"
+  },
+  {
+   "obj": "Q-263",
+   "text": "同 Q-226，夹具 files 加 PRIV:personal/纠错/。"
+  }
+ ],
+ "executors": [
+  {
+   "obj": "make.py",
+   "path": "global/engine/make/make.py",
+   "act": "改",
+   "note": "关联 Z5、J2；兼容 3.9 注解"
+  }
+ ],
+ "questions": [
+  {
+   "obj": "Q-226",
+   "qid": "Q-226",
+   "act": "改",
+   "type": "真跑",
+   "runnable": true
+  },
+  {
+   "obj": "Q-263",
+   "qid": "Q-263",
+   "act": "改",
+   "type": "真跑",
+   "runnable": true
+  },
+  {
+   "obj": "make.py",
+   "qid": "Q-225",
+   "act": "挂已有",
+   "type": "触发",
+   "runnable": true
+  },
+  {
+   "obj": "make.py",
+   "qid": "Q-261",
+   "act": "挂已有",
+   "type": "真跑",
+   "runnable": true
+  },
+  {
+   "obj": "make.py",
+   "qid": "Q-262",
+   "act": "挂已有",
+   "type": "真跑",
+   "runnable": true
+  }
+ ],
+ "files": [
+  {
+   "path": "global/engine/make/make.py",
+   "act": "改",
+   "head": "bb1c89cae624bee03c7ad450bd74d6776bc40c29",
+   "start": "bb1c89cae624bee03c7ad450bd74d6776bc40c29",
+   "done": "488ada9f419bdf9fb8120d3c1c855a25583aaae5"
+  },
+  {
+   "path": "global/eval/题/skill-rule-change.json",
+   "act": "改",
+   "head": "4cd7ed9ef8a4de40129304e1b289a02f9a8085c5",
+   "start": "4cd7ed9ef8a4de40129304e1b289a02f9a8085c5",
+   "done": "eb5b9d2878bd71d4283dc144540e8c6151101dc0"
+  },
+  {
+   "path": "global/eval/题/skill-make-land.json",
+   "act": "改",
+   "head": "7fe4444e92e7cc7b722c3dc2b794baf001e4c29e",
+   "start": "7fe4444e92e7cc7b722c3dc2b794baf001e4c29e",
+   "done": "95d9783444eaa660913f9dffda3302e9b5de1a09"
+  },
+  {
+   "path": "docs/设计/任务方案页/2026-12-05/01-规则与技能制作.html",
+   "act": "改",
+   "head": "fd521ac084c3cfac81917c433d5717e64c15b526",
+   "start": "fd521ac084c3cfac81917c433d5717e64c15b526",
+   "done": "558493f687f95615adb41d928c5ebf471b334301"
+  },
+  {
+   "path": "docs/规格/任务方案页/2026-12-05/01-规则与技能制作.md",
+   "act": "改",
+   "head": "2e5b94287b1ae977dd13b6e384ce2205efad4561",
+   "start": "2e5b94287b1ae977dd13b6e384ce2205efad4561",
+   "done": "9a81464f5b36b0b674801acec459c8347b0520c1"
+  },
+  {
+   "path": "global/eval/题/skill-rule-make.json",
+   "act": "改",
+   "head": "07bc3c51be6397990e93cf8721c99280a720bab3",
+   "start": "07bc3c51be6397990e93cf8721c99280a720bab3",
+   "done": "f3ba19d7f3e2aa331425b6235a68b5d6b627d7a8"
+  },
+  {
+   "path": "global/eval/题/skill-skill-make.json",
+   "act": "改",
+   "head": "7851eda51f8a47f52c6817dfe1a613a0d25d49ab",
+   "start": "7851eda51f8a47f52c6817dfe1a613a0d25d49ab",
+   "done": "b74bab38ec6bd48d53f26f2f44537d517f0e50ff"
+  }
+ ],
+ "approval": {
+  "kind": "用户回复",
+  "ref": "用户授权第 3～6 步推进到结尾、不再确认（2026-12-05 会话）；刷新题发现 Q-225、Q-261、Q-262 受影响，扩单重批",
+  "date": "2026-12-05",
+  "digest": "385daa36d074d124"
+ },
+ "landed": {
+  "date": "2026-12-05",
+  "files": [
+   {
+    "path": "global/engine/make/make.py",
+    "blob": "488ada9f419bdf9fb8120d3c1c855a25583aaae5"
+   },
+   {
+    "path": "global/eval/题/skill-rule-change.json",
+    "blob": "eb5b9d2878bd71d4283dc144540e8c6151101dc0"
+   },
+   {
+    "path": "global/eval/题/skill-make-land.json",
+    "blob": "95d9783444eaa660913f9dffda3302e9b5de1a09"
+   },
+   {
+    "path": "docs/设计/任务方案页/2026-12-05/01-规则与技能制作.html",
+    "blob": "558493f687f95615adb41d928c5ebf471b334301"
+   },
+   {
+    "path": "docs/规格/任务方案页/2026-12-05/01-规则与技能制作.md",
+    "blob": "9a81464f5b36b0b674801acec459c8347b0520c1"
+   },
+   {
+    "path": "global/eval/题/skill-rule-make.json",
+    "blob": "f3ba19d7f3e2aa331425b6235a68b5d6b627d7a8"
+   },
+   {
+    "path": "global/eval/题/skill-skill-make.json",
+    "blob": "b74bab38ec6bd48d53f26f2f44537d517f0e50ff"
+   }
+  ]
+ }
+}

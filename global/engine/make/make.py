@@ -15,6 +15,8 @@
   gate    --repo 仓                                       提交检查：本次索引里改到受管文件的，须有同次暂存、已落地且一致的制作单
   selftest                                                提交检查的夹具自测（《规则规格》Z3）：闸门与步骤协议的正例拦、反例放；rulecheck 每次都跑
 """
+from __future__ import annotations  # 注解不求值：系统 python3（3.9）也能导入（pre-commit 用 PATH 上的 python3）
+
 import argparse, datetime, hashlib, html, json, os, re, subprocess, sys
 from pathlib import Path
 

@@ -102,6 +102,11 @@
     "date": "2026-12-05",
     "change": "复核未改",
     "why": "依赖的 install/rules.sh 安装目标根可由 SAI_LINK_HOME 指定，缺省不变；skill-make 步骤与题考行为不变（MK-20261205-07）"
+   },
+   {
+    "date": "2026-12-05",
+    "change": "复核未改",
+    "why": "依赖的 make.py 加 from __future__ import annotations 兼容 3.9，逻辑不变；技能步骤与题考行为不变（MK-20261205-08）"
    }
   ],
   "basis": {
@@ -113,7 +118,7 @@
     "Z5": "2a2ecbca231d"
    },
    "skill": {
-    "skill-make": "753d0ebc155b"
+    "skill-make": "f226f0ef12e9"
    },
    "hook": {}
   }
