@@ -55,6 +55,8 @@ def private_root():
 def pages(public: Path, private: Path):
     yield from sorted((public / "docs").rglob("*.html"))
     yield from (p for p in sorted((private / "personal/docs").rglob("*.html")) if "交接" not in p.parts)
+    for d in sorted((private / "projects").glob("*/docs")):  # 项目层（《技能规格》J3、《分层规格》）
+        yield from (p for p in sorted(d.rglob("*.html")) if "交接" not in p.parts)
 
 
 def element_body(text: str, start: int, end: int, tag: str) -> str:
@@ -226,7 +228,8 @@ def diff(q, rules: Rules):
 
 def banks(public=PUBLIC, private=None):
     private = private or private_root()
-    return sorted((public / "global/eval/题").glob("*.json")) + sorted((private / "personal/eval/题").glob("*.json"))
+    return sorted((public / "global/eval/题").glob("*.json")) + sorted((private / "personal/eval/题").glob("*.json")) + \
+        sorted(p for d in sorted((private / "projects").glob("*/eval/题")) for p in d.glob("*.json"))
 
 
 def affected(rules: Rules, ids=None, public=PUBLIC, private=None):

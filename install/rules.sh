@@ -44,15 +44,18 @@ if [ "$1" = "--check" ]; then
   done
   skill_dirs | while read -r st src; do
     name="$(basename "$src")"
-    case "$st" in
-      dup) echo "技能同名（不同层）：${src}"; echo x ;;
-      retired) for dst in "$HOME/.claude/skills/$name" "$HOME/.codex/skills/$name"; do
-                 [ -L "$dst" ] && [ "$(cd "$dst" 2>/dev/null && pwd -P)" = "$(cd "$src" && pwd -P)" ] && { echo "退役技能仍有软链：$dst"; echo x; }
-               done ;;
-      live) for dst in "$HOME/.claude/skills/$name" "$HOME/.codex/skills/$name"; do
-              if [ ! -L "$dst" ] || [ "$(cd "$dst" 2>/dev/null && pwd -P)" != "$(cd "$src" && pwd -P)" ]; then echo "技能软链缺失或指错：$dst"; echo x; fi
-            done ;;
-    esac
+    if [ "$st" = dup ]; then echo "技能同名（不同层）：${src}"; echo x; fi
+    for dst in "$HOME/.claude/skills/$name" "$HOME/.codex/skills/$name"; do
+      same=0
+      if [ -L "$dst" ] && [ "$(cd "$dst" 2>/dev/null && pwd -P)" = "$(cd "$src" && pwd -P)" ]; then same=1; fi
+      if [ "$st" = dup ]; then
+        if [ "$same" = 1 ]; then echo "同名冲突的技能仍有软链：${dst}"; fi
+      elif [ "$st" = retired ]; then
+        if [ "$same" = 1 ]; then echo "退役技能仍有软链：${dst}"; echo x; fi
+      elif [ "$same" = 0 ]; then
+        echo "技能软链缺失或指错：${dst}"; echo x
+      fi
+    done
   done > "${TMPDIR:-/tmp}/rules-check-$$"
   grep -v '^x$' "${TMPDIR:-/tmp}/rules-check-$$" || true
   grep -q '^x$' "${TMPDIR:-/tmp}/rules-check-$$" && bad=1
@@ -77,12 +80,18 @@ link() {  # link <源> <目标>
 link "$PREF" "$HOME/.claude/CLAUDE.md"
 link "$PREF" "$HOME/.codex/AGENTS.md"
 
+DUPFLAG="${TMPDIR:-/tmp}/rules-dup-$$"; rm -f "$DUPFLAG"
 skill_dirs | while read -r st src; do
   name="$(basename "$src")"
-  if [ "$st" = dup ]; then echo "跳过 ${src}：不同层有同名技能，请改名" >&2; continue; fi
+  if [ "$st" = dup ] || [ "$st" = retired ]; then
+    for dst in "$HOME/.claude/skills/$name" "$HOME/.codex/skills/$name"; do
+      if [ -L "$dst" ] && [ "$(cd "$dst" 2>/dev/null && pwd -P)" = "$(cd "$src" && pwd -P)" ]; then rm "$dst"; echo "删技能软链（${st}） ${dst}"; fi
+    done
+  fi
+  if [ "$st" = dup ]; then echo "跳过 ${src}：不同层有同名技能，请改名" >&2; : > "$DUPFLAG"; continue; fi
   if [ "$st" = retired ]; then
     for dst in "$HOME/.claude/skills/$name" "$HOME/.codex/skills/$name"; do
-      if [ -L "$dst" ] && [ "$(cd "$dst" 2>/dev/null && pwd -P)" = "$(cd "$src" && pwd -P)" ]; then rm "$dst"; echo "删退役技能软链 $dst"; fi
+      :
     done
     continue
   fi
@@ -152,3 +161,5 @@ def install(path: Path, suffix: str):
 install(Path.home() / ".claude/settings.json", "")
 install(Path.home() / ".codex/hooks.json", " --client codex")
 PY
+
+if [ -f "$DUPFLAG" ]; then rm -f "$DUPFLAG"; echo "有不同层同名的技能没装，改名后重跑" >&2; exit 1; fi

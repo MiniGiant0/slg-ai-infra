@@ -93,6 +93,11 @@
     "date": "2026-12-05",
     "change": "复核未改",
     "why": "依赖 make.py 改动；rule-make 步骤不变（MK-20261205-01 扩单）"
+   },
+   {
+    "date": "2026-12-05",
+    "change": "复核未改",
+    "why": "依赖 make.py 修正；rule-make 步骤不变（MK-20261205-02）"
    }
   ],
   "basis": {
@@ -104,7 +109,7 @@
     "Z3": "9019a4d5cace"
    },
    "skill": {
-    "rule-make": "a33d36269da0"
+    "rule-make": "ec13d6a9364f"
    },
    "hook": {}
   }

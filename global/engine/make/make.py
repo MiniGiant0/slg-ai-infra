@@ -248,6 +248,13 @@ def cmd_approve(a):
         for e in drift:
             print("停：" + e)
         return 1
+    repo = repo_of(d["repo"])
+    bad = [f"{f['path']}：{k} {f[k]} 不是本仓库里的 blob" for f in d.get("files") or [] for k in ("head", "start")
+           if f.get(k) and git(repo, "cat-file", "-t", f[k], check=False) != "blob"]
+    if bad:
+        for e in bad:
+            print("停：" + e)
+        return 1
     d["approval"] = {"kind": a.kind, "ref": a.ref, "date": today(), "digest": digest(d)}
     d["status"] = "已批准"
     errs = check(d)
@@ -395,8 +402,12 @@ def governed(path: str, old, new) -> str | None:
 def gate_errors(repo: Path, public: Path = PUBLIC) -> list[str]:
     """落地闸门（《规则规格》Z5）：本次索引里改到受管文件的，须有同次暂存、已落地且一致的制作单。"""
     repo = repo.resolve()
-    raw = git(repo, "diff", "--cached", "--name-status", "--no-renames", "-z", "HEAD", check=False, raw=True)
-    tok = raw.decode("utf-8").split("\0")
+    base = "HEAD" if rev(repo, "HEAD") else "4b825dc642cb6eb9a060e54bf8d69288fbee4904"  # 首次提交对空树比较
+    r = subprocess.run(["git", "-C", str(repo), "diff", "--cached", "--name-status", "--no-renames", "-z", base],
+                       capture_output=True, env=env_for(repo))
+    if r.returncode:
+        return [f"读不出本次提交的改动（git diff 失败）：{r.stderr.decode(errors='replace').strip()}"]
+    tok = r.stdout.decode("utf-8").split("\0")
     changes = {tok[i + 1]: tok[i][0] for i in range(0, len(tok) - 1, 2) if tok[i]}
     mk_dir = MAKE_DIR[repo_name(repo)]
     sheets, errs = [], []
@@ -410,7 +421,7 @@ def gate_errors(repo: Path, public: Path = PUBLIC) -> list[str]:
         errs += [f"制作单 {path}：{e}" for e in check(d, public)]
     act = {"A": "增", "D": "删", "M": "改", "T": "改"}
     for path, st in sorted(changes.items()):
-        old = show(repo, f"HEAD:{path}") if st != "A" else None
+        old = show(repo, f"{base}:{path}") if st != "A" else None
         new = show(repo, f":{path}") if st != "D" else None
         kind = governed(path, old, new)
         if not kind:
@@ -449,6 +460,7 @@ def selftest(public: Path = PUBLIC) -> list[str]:
     sys.path.insert(0, str(HERE.parents[1] / "eval"))
     import rulecheck as rc
     fails = []
+    clean = {k: v for k, v in os.environ.items() if k not in GIT_VARS}
     with tempfile.TemporaryDirectory(prefix="make-selftest-") as td:
         repo = Path(td) / "SAI"
         (repo / "docs/设计/宪章").mkdir(parents=True)
@@ -457,7 +469,6 @@ def selftest(public: Path = PUBLIC) -> list[str]:
         page.write_text('<style data-theme>a</style><article data-export><p data-id="F9">旧</p></article>\n', encoding="utf-8")
         qf = repo / "global/eval/题/F9.json"
         qf.write_text(json.dumps([{"id": "Q-1", "rule": "F9", "input": {"user": "x"}, "status": "草稿", "history": []}]), encoding="utf-8")
-        clean = {k: v for k, v in os.environ.items() if k not in GIT_VARS}
         g = lambda *a: subprocess.run(["git", "-C", str(repo), *a], capture_output=True, check=True, env=clean)
         g("init", "-q"); g("add", "-A"); g("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "base")
 
@@ -495,11 +506,76 @@ def selftest(public: Path = PUBLIC) -> list[str]:
         x = json.loads(json.dumps(d)); x["items"][0]["new"] = "别的"; put(x); expect("批准后改了范围（digest 不符）", True)
         x = json.loads(json.dumps(d)); x["status"] = "已批准"; put(x); expect("制作单未落地", True)
 
+        def kind_case(label, rel, content, want_kind):
+            f = repo / rel; f.parent.mkdir(parents=True, exist_ok=True); f.write_text(content, encoding="utf-8")
+            g("add", "-A")
+            errs = gate_errors(repo, public)
+            if not any(e.startswith(want_kind + " ") for e in errs):
+                fails.append(f"闸门 {label}：应按「{want_kind}」拦，实际：{errs[:1] or '放'}")
+            g("reset", "-q"); g("checkout", "-q", "--", "."); g("clean", "-qfd")
+        kind_case("技能目录文件无制作单", "global/skills/甲/SKILL.md", "# 甲\n", "技能")
+        kind_case("技能源 HTML 无制作单", "docs/设计/技能/甲.html",
+                  '<meta name="sai-export" content="global/skills/甲/SKILL.md"><article data-export><p>x</p></article>\n', "技能")
+        kind_case("执行器无制作单", "install/甲.sh", "echo\n", "执行器")
+        kind_case("钩子无制作单", "global/engine/hooks/甲.py", "pass\n", "执行器")
+
+        # 部分提交：钩子环境里的 GIT_INDEX_FILE 指向本仓临时索引，闸门要读它而不是主索引
+        page.write_text(page.read_text(encoding="utf-8").replace("旧", "新"), encoding="utf-8")
+        tmp_idx = repo / ".git" / "next-index-selftest"
+        envi = dict(clean, GIT_INDEX_FILE=str(tmp_idx))
+        subprocess.run(["git", "-C", str(repo), "read-tree", "HEAD"], env=envi, check=True)
+        subprocess.run(["git", "-C", str(repo), "update-index", "--add", "--", "docs/设计/宪章/测.html"], env=envi, check=True)
+        old = os.environ.get("GIT_INDEX_FILE"); os.environ["GIT_INDEX_FILE"] = str(tmp_idx)
+        try:
+            errs = gate_errors(repo, public)
+        finally:
+            os.environ.pop("GIT_INDEX_FILE") if old is None else os.environ.__setitem__("GIT_INDEX_FILE", old)
+        if not any("测.html" in e for e in errs):
+            fails.append(f"闸门 部分提交临时索引：应读临时索引并拦，实际：{errs[:1] or '放'}")
+        g("checkout", "-q", "--", ".")
+
+    with tempfile.TemporaryDirectory(prefix="make-selftest-priv-") as td:
+        repo = Path(td) / "SAI-private"
+        (repo / "personal/docs/设计/偏好").mkdir(parents=True)
+        page = repo / "personal/docs/设计/偏好/测.html"
+        page.write_text('<article data-export><p data-id="P99">旧</p></article>\n', encoding="utf-8")
+        g = lambda *a: subprocess.run(["git", "-C", str(repo), *a], capture_output=True, check=True, env=clean)
+        g("init", "-q"); g("add", "-A"); g("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "base")
+        page.write_text(page.read_text(encoding="utf-8").replace("旧", "新"), encoding="utf-8")
+        d = dict(SELF_SHEET, id="MK-20000101-02", repo="SAI-private",
+                 classify=[{"obj": "P99", "kind": "条文", "act": "改", "layer": "个人", "path": "personal/docs/设计/偏好/测.html"}],
+                 analysis=[{"obj": "P99", "text": "自测"}],
+                 items=[{"obj": "P99", "rule": "P99", "page": "personal/docs/设计/偏好/测.html", "act": "改", "old": "旧", "new": "新"}],
+                 files=[{"path": "personal/docs/设计/偏好/测.html", "act": "改"}])
+        h = rev(repo, "HEAD:personal/docs/设计/偏好/测.html")
+        d["files"] = [dict(d["files"][0], head=h, start=h)]
+        d["approval"] = {"kind": "用户回复", "ref": "回复1", "date": "2000-01-01", "digest": digest(d)}
+        d["landed"] = {"date": "2000-01-01", "files": [{"path": "personal/docs/设计/偏好/测.html",
+                                                        "blob": git(repo, "hash-object", "-w", "--", "personal/docs/设计/偏好/测.html")}]}
+        d["status"] = "已落地"
+        g("add", "-A")
+        if not gate_errors(repo, public):
+            fails.append("闸门 私有仓规则页无制作单：应拦，实际放")
+        sheet = repo / "personal/制作/MK-20000101-02.json"; sheet.parent.mkdir(parents=True)
+        sheet.write_text(json.dumps(d, ensure_ascii=False), encoding="utf-8"); g("add", "-A")
+        errs = gate_errors(repo, public)
+        if errs:
+            fails.append(f"闸门 私有仓有制作单（personal/制作）：应放，实际拦：{errs[0]}")
+
     md = "## 步骤\n\n1. **甲**\n  - 输入：〔外部〕用户\n  - 操作：做\n  - 输出：清单〔格式 J2〕\n  - 验证：看\n  - 时限：无\n2. **乙**\n  - 输入：{inp}\n  - 操作：做\n  - 输出：结果\n  - 验证：看\n  - 时限：{lim}\n"
     for label, inp, lim, want in (("输入对得上", "〔步1 清单〕", "无", False), ("输入指向不存在的产物", "〔步1 文件表〕", "无", True),
-                                  ("缺时限栏", "〔步1 清单〕", "", True), ("引用下游步", "〔步2 结果〕", "无", True)):
-        st = rc.parse_steps(md.format(inp=inp, lim=lim))
-        errs = rc.protocol_errors("自测", st, {"自测": st}, {"J2"})
+                                  ("缺时限栏", "〔步1 清单〕", "", True), ("引用下游步", "〔步2 结果〕", "无", True),
+                                  ("输入没写来源", "用户给的清单", "无", True), ("来源写法不对", "〔第一步的清单〕", "无", True)):
+        st, probs = rc.parse_steps(md.format(inp=inp, lim=lim))
+        errs = probs + rc.protocol_errors("自测", st, {"自测": st}, {"J2"})
+        if bool(errs) != want:
+            fails.append(f"步骤协议 {label}：应{'拦' if want else '放'}，实际{'拦：' + errs[0] if errs else '放'}")
+    for label, text, want in (("步名没加粗", "## 步骤\n\n1. 甲\n  - 输入：〔外部〕x\n", True),
+                              ("步号重复", md.format(inp="〔步1 清单〕", lim="无").replace("2. **乙**", "1. **乙**"), True),
+                              ("产物重名", md.format(inp="〔步1 清单〕", lim="无").replace("输出：结果", "输出：清单"), True),
+                              ("并列产物各带格式", md.format(inp="〔步1 乙表〕", lim="无").replace("输出：清单〔格式 J2〕", "输出：清单〔格式 J2〕、乙表〔格式 J2〕"), False)):
+        st, probs = rc.parse_steps(text)
+        errs = probs + rc.protocol_errors("自测", st, {"自测": st}, {"J2"})
         if bool(errs) != want:
             fails.append(f"步骤协议 {label}：应{'拦' if want else '放'}，实际{'拦：' + errs[0] if errs else '放'}")
     return fails

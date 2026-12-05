@@ -87,6 +87,11 @@
     "date": "2026-12-05",
     "change": "复核未改",
     "why": "依赖 make.py 改动；skill-make 步骤不变（MK-20261205-01 扩单）"
+   },
+   {
+    "date": "2026-12-05",
+    "change": "复核未改",
+    "why": "依赖 make.py 修正；skill-make 步骤不变（MK-20261205-02）"
    }
   ],
   "basis": {
@@ -98,7 +103,7 @@
     "Z5": "2a2ecbca231d"
    },
    "skill": {
-    "skill-make": "711a24ed6f4f"
+    "skill-make": "a461805ef5a8"
    },
    "hook": {}
   }

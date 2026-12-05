@@ -1,7 +1,7 @@
 """改规则当场验证的脚本检测（《通用层搭建》eval 落地策略《原理与落地使用方案》「两道检查」的当场验证）。
 
 用法：python3 -I global/engine/eval/rulecheck.py --repo <正在提交的仓库>
-两仓都读：公开仓（本脚本所在仓）docs/ 与 global/eval/题，私有仓 personal/docs/ 与 personal/eval/题。
+两仓都读：公开仓（本脚本所在仓）docs/ 与 global/eval/题，私有仓 personal/docs/、personal/eval/题 与项目层 projects/*/docs/、projects/*/eval/题。
 缺省读两仓暂存区快照（fp.snapshot：本仓与另一仓都取 git add 过的内容），检测的就是将要提交的内容（S12）；--worktree 改读工作区。
   拦  1 题库每道题的 rule 指向现存或退役的规则 ID
   拦  2 本次提交新增的规则 ID（暂存区比 HEAD 多出的 data-id）至少挂一道题
@@ -51,6 +51,8 @@ ENUM = {"layer": {"通用", "个人", "项目"}, "type": {"机制", "行为", "�
 def pages(public: Path, private: Path):
     yield from sorted((public / "docs").rglob("*.html"))
     yield from (p for p in sorted((private / "personal/docs").rglob("*.html")) if "交接" not in p.parts)
+    for d in sorted((private / "projects").glob("*/docs")):  # 项目层（《技能规格》J3、《分层规格》）
+        yield from (p for p in sorted(d.rglob("*.html")) if "交接" not in p.parts)
 
 
 def ids(text):
@@ -72,7 +74,7 @@ def load_rules(public: Path, private: Path):
 
 
 def banks(public: Path, private: Path):
-    for root in (public / "global/eval/题", private / "personal/eval/题"):
+    for root in (public / "global/eval/题", private / "personal/eval/题", *sorted((private / "projects").glob("*/eval/题"))):
         for f in sorted(root.glob("*.json")):
             for q in json.loads(f.read_text(encoding="utf-8")):
                 yield f, q
@@ -114,60 +116,103 @@ def skills(pub: Path, priv: Path):
 
 
 STEP_HEAD = re.compile(r"^(\d+)\. \*\*(.+?)\*\*\s*$")
+TOP_ITEM = re.compile(r"^(\d+)\. ")
 COLS = ("输入", "操作", "输出", "验证", "时限")
-REF_IN = re.compile(r"〔(?:([A-Za-z][\w-]*) )?步(\d+) ([^〔〕]+)〕")
+BRACKET = re.compile(r"〔([^〔〕]*)〕")
+REF_BODY = re.compile(r"^(?:([A-Za-z][\w-]*) )?步(\d+) (.+)$")
 FMT = re.compile(r"〔格式 ([A-Z][0-9]+)〕")
 
 
 def parse_steps(md: str):
-    """SKILL.md「## 步骤」节 → {步号: {"name", 栏名: 文本}}；只认 J1 写法（一级编号项加粗步名，其下 - 输入：… 五项）。"""
-    lines, out, cur, on = md.split("\n"), {}, None, False
-    for l in lines:
+    """SKILL.md「## 步骤」节 → ({步号: {"name", 栏名: 文本}}, 问题列表)。只认《技能规格》J1 写法：
+    一级编号项是加粗步名，其下「  - 输入：…」等五项。一级编号项不是这种写法、步号重复，都记问题。"""
+    out, probs, cur, on = {}, [], None, False
+    for l in md.split("\n"):
         if l.startswith("## "):
-            on = l.strip() == "## 步骤"; continue
+            on = l.strip() == "## 步骤"; cur = None; continue
         if not on:
             continue
         m = STEP_HEAD.match(l)
         if m:
-            cur = out.setdefault(int(m.group(1)), {"name": m.group(2)}); continue
+            n = int(m.group(1))
+            if n in out:
+                probs.append(f"步号 {n} 重复")
+            cur = out.setdefault(n, {"name": m.group(2)}); continue
+        if TOP_ITEM.match(l):
+            probs.append(f"一级编号项不是「N. **步名**」写法：{l[:40]}"); cur = None; continue
         m = re.match(r"^  - (输入|操作|输出|验证|时限)：(.*)$", l)
         if m and cur is not None:
+            if m.group(1) in cur:
+                probs.append(f"第 {[k for k, v in out.items() if v is cur][0]} 步「{m.group(1)}」栏重复")
             cur[m.group(1)] = m.group(2).strip()
-    return out
+    return out, probs
+
+
+def split_top(text: str, sep: str):
+    """按 sep 分项，〔〕和（）里的不分。"""
+    parts, depth, buf = [], 0, ""
+    for ch in text:
+        if ch in "〔（(":
+            depth += 1
+        elif ch in "〕）)":
+            depth = max(0, depth - 1)
+        if ch == sep and depth == 0:
+            parts.append(buf); buf = ""
+        else:
+            buf += ch
+    return parts + [buf]
 
 
 def outputs(text: str):
-    """输出栏 → {产物名: 格式 ID 或 None}：按「；」分项，名取〔、：、（之前，「、」并列的各算一个。"""
-    res = {}
-    for part in filter(None, (x.strip().rstrip("。") for x in text.split("；"))):
-        f = FMT.search(part)
-        name = re.split(r"[〔：（(]", part, maxsplit=1)[0].strip()
-        for n in filter(None, (x.strip() for x in name.split("、"))):
-            res[n] = f.group(1) if f else None
+    """输出栏 → [(产物名, 格式 ID 或 None)]：按「；」分项；项里「：」后是字段说明；按「、」分的每个名各带自己的〔格式 X〕。"""
+    res = []
+    for part in split_top(text.strip().rstrip("。"), "；"):
+        part = split_top(part, "：")[0]
+        for item in split_top(part, "、"):
+            f = FMT.search(item)
+            name = re.split(r"[〔（(]", item, maxsplit=1)[0].strip()
+            if name:
+                res.append((name, f.group(1) if f else None))
     return res
 
 
 def protocol_errors(name: str, steps: dict, parsed: dict, defined: set):
-    errs = []
+    errs, seen = [], {}
+    if not steps:
+        return ["「## 步骤」里没有按 J1 写的步"]
+    if sorted(steps) != list(range(1, len(steps) + 1)):
+        errs.append(f"步号不连续：{sorted(steps)}")
     for n, st in sorted(steps.items()):
         for c in COLS:
             if not st.get(c):
                 errs.append(f"第 {n} 步缺「{c}」栏")
-        for m in REF_IN.finditer(st.get("输入", "")):
+        for prod, f in outputs(st.get("输出", "")):
+            if prod in seen:
+                errs.append(f"产物名「{prod}」在第 {seen[prod]}、{n} 步重名")
+            seen.setdefault(prod, n)
+            if f and f not in defined:
+                errs.append(f"第 {n} 步输出「{prod}」引用的格式 {f} 不是现存规则 ID")
+        inp = st.get("输入", "")
+        refs = BRACKET.findall(inp)
+        if inp and not refs:
+            errs.append(f"第 {n} 步输入没写来源（〔步N 名〕〔技能 步N 名〕或〔外部〕）")
+        for body in refs:
+            if body == "外部" or body.startswith("格式 "):
+                continue
+            m = REF_BODY.match(body)
+            if not m:
+                errs.append(f"第 {n} 步输入〔{body}〕：来源写法不对"); continue
             sk, k, prod = m.group(1) or name, int(m.group(2)), m.group(3).strip()
             src = parsed.get(sk)
             if src is None:
-                errs.append(f"第 {n} 步输入〔{m.group(0)[1:-1]}〕：技能 {sk} 不存在或没按 J1 写步骤"); continue
+                errs.append(f"第 {n} 步输入〔{body}〕：技能 {sk} 不存在或没按 J1 写步骤"); continue
             if sk == name and k >= n:
                 errs.append(f"第 {n} 步输入引用了本步或下游的第 {k} 步"); continue
-            outs = outputs(src.get(k, {}).get("输出", ""))
+            outs = dict(outputs(src.get(k, {}).get("输出", "")))
             if prod not in outs:
-                errs.append(f"第 {n} 步输入〔{m.group(0)[1:-1]}〕：{sk} 第 {k} 步输出里没有「{prod}」（有：{'、'.join(outs) or '无'}）")
+                errs.append(f"第 {n} 步输入〔{body}〕：{sk} 第 {k} 步输出里没有「{prod}」（有：{'、'.join(outs) or '无'}）")
             elif sk != name and not outs[prod]:
-                errs.append(f"第 {n} 步输入〔{m.group(0)[1:-1]}〕：跨技能交接的产物要在 {sk} 第 {k} 步输出写〔格式 X〕")
-        for prod, f in outputs(st.get("输出", "")).items():
-            if f and f not in defined:
-                errs.append(f"第 {n} 步输出「{prod}」引用的格式 {f} 不是现存规则 ID")
+                errs.append(f"第 {n} 步输入〔{body}〕：跨技能交接的产物要在 {sk} 第 {k} 步输出写〔格式 X〕")
     return errs
 
 
@@ -410,7 +455,9 @@ def main():
             block.append(f"12 现役题挂退役规则：{where} 挂在 {q.get('rule')}；题随之退役或改挂接替规则")
     hung = rule_map(qs)
 
-    for repo_, rel in ((PUBLIC, "global/eval/题"), (private, "personal/eval/题")):  # 生效题内容改了须回草稿（S14）
+    bank_rels = [(PUBLIC, "global/eval/题"), (private, "personal/eval/题")] + \
+        [(private, d.relative_to(private).as_posix()) for d in sorted((private / "projects").glob("*/eval/题"))]
+    for repo_, rel in bank_rels:  # 生效题内容改了须回草稿（S14）
         head = {}
         for name in filter(None, (git(repo_, "ls-tree", "--name-only", "-z", f"HEAD:{rel}") or "").split("\0")):
             try:
@@ -463,7 +510,7 @@ def main():
 
     note += ref_issues(texts, defined, retired, base)
 
-    for bank in (pub / "global/eval/题", priv / "personal/eval/题"):  # 两仓机制题都跑：钩子在公开仓，机制题在私有仓（S8）
+    for bank in (pub / "global/eval/题", priv / "personal/eval/题", *sorted((priv / "projects").glob("*/eval/题"))):  # 两仓机制题都跑：钩子在公开仓，机制题在私有仓（S8）
         if any(q.get("type") == "机制" and q.get("status") != "退役" for f, q in qs if f.parent == bank):
             r = subprocess.run([sys.executable, "-I", str(HERE / "hooks.py"), "--bank", str(bank), "--check",
                                 "--private", str(priv), "--hooks-root", str(pub / "global/engine")], capture_output=True, text=True)
@@ -483,16 +530,25 @@ def main():
 
     srcs = skill_sources(pub, priv)
     opted = {n for n, t in srcs.items() if "<li data-step" in t and not sk.get(n)}
-    parsed = {n: parse_steps((fp.skill_dir(n, pub, priv) / "SKILL.md").read_text(encoding="utf-8")) for n in opted
-              if (fp.skill_dir(n, pub, priv) / "SKILL.md").is_file()}
+    parsed, probs = {}, {}
+    for n in opted:
+        md = fp.skill_dir(n, pub, priv) / "SKILL.md"
+        if md.is_file():
+            parsed[n], probs[n] = parse_steps(md.read_text(encoding="utf-8"))
+            src_n = len(re.findall(r"<li data-step\b", srcs[n]))
+            if src_n != len(parsed[n]):
+                probs[n].append(f"源 HTML 有 {src_n} 个 data-step，导出的 SKILL.md 认出 {len(parsed[n])} 步")
     for n in sorted(parsed):
-        for e in protocol_errors(n, parsed[n], parsed, defined):
+        for e in probs[n] + protocol_errors(n, parsed[n], parsed, defined):
             block.append(f"18 技能 {n} 步骤协议：{e}")
     for n in sorted(x for x in sk if not sk[x] and x not in opted):
         (block if n in new_sk else note).append(f"18 技能 {n} 没按《技能规格》J1 写步骤协议（源 HTML 无 data-step）" + ("" if n in new_sk else "，存量整改归 ㊶"))
 
-    for e in make.selftest(pub):
-        block.append("19 提交检查自测不符：" + e)
+    st = subprocess.run([sys.executable, "-I", str(pub / "global/engine/make/make.py"), "selftest"], capture_output=True, text=True,
+                        env=dict({k: v for k, v in os.environ.items() if k not in ("GIT_INDEX_FILE", "GIT_DIR", "GIT_WORK_TREE")},
+                                 SAI_HOME=str(pub), SAI_PRIVATE=str(priv)))
+    if st.returncode:
+        block.append("19 提交检查自测不符（跑的是本次提交版本的 make.py 与 rulecheck）：\n" + (st.stdout + st.stderr).strip())
     if not a.worktree:
         for e in make.gate_errors(Path(a.repo), pub):
             block.append("17 落地闸门：" + e)
