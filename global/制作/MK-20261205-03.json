@@ -1,0 +1,109 @@
+{
+ "id": "MK-20261205-03",
+ "repo": "SAI",
+ "request": "rule-change Z2 末尾加一句：技能的退役另见《技能规格》J3。来源方案页：docs/设计/任务方案页/2026-12-05/01-规则与技能制作.html（第 6 步验证：规则一条）。冲突重审：方案页被 MK-20261205-04 先行提交，Z2 改动与分析不受影响，方案页重取基线后重批。",
+ "choice": "现在改",
+ "status": "已落地",
+ "classify": [
+  {
+   "obj": "Z2",
+   "kind": "条文",
+   "act": "改",
+   "layer": "通用",
+   "path": "docs/设计/仓库与文档/规则规格.html"
+  }
+ ],
+ "analysis": [
+  {
+   "obj": "Z2",
+   "text": "成立条件：技能也是规则，但退役方式不同（源 HTML 加 sai-skill-retired，不是 data-retired），只看 Z2 会照条文的办法去退技能。补一句指针，不改条文退役办法；与 J3 不冲突（J3 是技能退役的唯一定义处，这里只写指针，不重写）。反例：无。"
+  }
+ ],
+ "items": [
+  {
+   "obj": "Z2",
+   "rule": "Z2",
+   "page": "docs/设计/仓库与文档/规则规格.html",
+   "act": "改",
+   "old": "条文定义在规则页元素的 data-id 上，一个 ID 只定义一处。退役在 article 的 data-retired 里列 ID，条目不删。退役条文挂的题一并退役，正文对它的引用改掉或标退役。",
+   "new": "条文定义在规则页元素的 data-id 上，一个 ID 只定义一处。退役在 article 的 data-retired 里列 ID，条目不删。退役条文挂的题一并退役，正文对它的引用改掉或标退役。技能的退役另见《技能规格》J3。"
+  }
+ ],
+ "questions": [
+  {
+   "obj": "Z2",
+   "qid": "Q-254",
+   "act": "挂已有",
+   "type": "行为",
+   "runnable": false
+  }
+ ],
+ "files": [
+  {
+   "path": "docs/设计/仓库与文档/规则规格.html",
+   "act": "改",
+   "head": "be2aac3b2e2104fb1383ab35e29f85570d5ea2fd",
+   "start": "be2aac3b2e2104fb1383ab35e29f85570d5ea2fd",
+   "done": "b762367923098538a6de26d46509b23acbda6998"
+  },
+  {
+   "path": "docs/规格/仓库与文档/规则规格.md",
+   "act": "改",
+   "head": "7b4857a3daa570fb56056a5c33bc2672d7e315e0",
+   "start": "7b4857a3daa570fb56056a5c33bc2672d7e315e0",
+   "done": "93443a082ccd18e85a06b00cef1e532be07774c4"
+  },
+  {
+   "path": "global/eval/题/Z2.json",
+   "act": "改",
+   "head": "06d68a2199e5c9f5166de116aed6e94bb7dc5f3b",
+   "start": "06d68a2199e5c9f5166de116aed6e94bb7dc5f3b",
+   "done": "de106627d97970cb44c2e4c83b153687e29b51f1"
+  },
+  {
+   "path": "docs/设计/任务方案页/2026-12-05/01-规则与技能制作.html",
+   "act": "改",
+   "head": "3ce5a0627242af40a3909be3f2d3a19586322a28",
+   "start": "3ce5a0627242af40a3909be3f2d3a19586322a28",
+   "done": "7eb7ebc26f844fb707ae25c8245818df5c8c7fee"
+  },
+  {
+   "path": "docs/规格/任务方案页/2026-12-05/01-规则与技能制作.md",
+   "act": "改",
+   "head": "6348921d0897ca715d27babb96e6571719f4d932",
+   "start": "6348921d0897ca715d27babb96e6571719f4d932",
+   "done": "fb25ceb2c2f129afed06bec9693ffe619a032b00"
+  }
+ ],
+ "approval": {
+  "kind": "用户回复",
+  "ref": "用户授权第 3～6 步推进到结尾、不再确认（2026-12-05 会话）；冲突重审后重批",
+  "date": "2026-12-05",
+  "digest": "895aa95eb22ccd0a"
+ },
+ "landed": {
+  "date": "2026-12-05",
+  "files": [
+   {
+    "path": "docs/设计/仓库与文档/规则规格.html",
+    "blob": "b762367923098538a6de26d46509b23acbda6998"
+   },
+   {
+    "path": "docs/规格/仓库与文档/规则规格.md",
+    "blob": "93443a082ccd18e85a06b00cef1e532be07774c4"
+   },
+   {
+    "path": "global/eval/题/Z2.json",
+    "blob": "de106627d97970cb44c2e4c83b153687e29b51f1"
+   },
+   {
+    "path": "docs/设计/任务方案页/2026-12-05/01-规则与技能制作.html",
+    "blob": "7eb7ebc26f844fb707ae25c8245818df5c8c7fee"
+   },
+   {
+    "path": "docs/规格/任务方案页/2026-12-05/01-规则与技能制作.md",
+    "blob": "fb25ceb2c2f129afed06bec9693ffe619a032b00"
+   }
+  ]
+ }
+}
